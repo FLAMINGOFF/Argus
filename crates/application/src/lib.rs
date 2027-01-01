@@ -1,4 +1,6 @@
 //! Local application services. Every workspace owns an independent SQLite file.
+mod exchange;
+pub use exchange::*;
 mod export;
 pub use export::*;
 mod docx;

@@ -6,6 +6,11 @@ use std::{
 };
 struct Headless(std::path::PathBuf);
 impl Host for Headless {
+    fn choose_folder(&self) -> Result<std::path::PathBuf> {
+        let path = self.0.join("Reading Room");
+        std::fs::create_dir_all(&path)?;
+        Ok(path.canonicalize()?)
+    }
     fn save_as(&self, suggested: &str) -> Result<std::path::PathBuf> {
         if !suggested.starts_with("Argus-") || suggested.contains(['/', '\\']) {
             return Err(err("native_required"));

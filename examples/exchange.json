@@ -1,0 +1,26 @@
+[
+  {
+    "id": "CEDAR-012",
+    "title": "Cedar training record A",
+    "product": "Cedar",
+    "url": "https://example.org/training/cedar-012",
+    "indicator": {
+      "kind": "filename", "value": "cedar-example.txt", "verified": true, "confidence": 75,
+      "valid_from": "2026-11-01T00:00:00Z", "valid_until": "2099-02-01T00:00:00Z"
+    }
+  },
+  {
+    "id": "CEDAR-013",
+    "title": "Cedar training record B",
+    "product": "Cedar",
+    "url": "https://example.org/training/cedar-013",
+    "indicator": {
+      "kind": "sha256", "value": "c57708c895f9b1ca395cbff203bcceeaffd58cd0adb5a97b842da2150d0d9724",
+      "verified": true, "valid_from": "2026-11-01T00:00:00Z", "valid_until": "2099-02-01T00:00:00Z"
+    }
+  },
+  {"id":"CVE-2099-70321","title":"Advisory without any indicator","url":"https://example.org/advisory"},
+  {"id":"CEDAR-014","title":"Unsupported condition","indicator":{"complex":true}},
+  {"id":"CEDAR-015","title":"Withdrawn test record","withdrawn":true},
+  {"id":"CEDAR-016","title":"Draft for review","indicator":{"kind":"filename","value":"draft.txt","verified":false,"valid_from":"2026-11-01T00:00:00Z"}}
+]

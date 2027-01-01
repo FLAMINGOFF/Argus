@@ -490,13 +490,58 @@ try {
   );
   await shot("paper-mobile");
   await page.setViewportSize({ width: 1440, height: 920 });
+  await click("Archive to Aether");
+  await click("Choose folder");
+  await see("Reading Room");
+  assert.equal(await page.locator("dialog").count(), 1);
+  await click("Save card");
+  await see("Delivery manifest");
+  await shot("aether");
+  await click("Save card");
+  await see("Already archived");
+  await click("Revoke access");
+  await see("No folder authorized");
+  await click("Save card");
+  await see("Authorize a folder first");
+  await page.keyboard.press("Escape");
   await click("Library");
   await click(/^Saved$/);
   await see("Time Windows for Cloud");
+  await page.locator("nav").getByRole("button", { name: "Exchange" }).click();
+  await click("Import advisory");
+  await click("Paste text");
+  await page
+    .locator("dialog textarea")
+    .fill(readFileSync(resolve(root, "examples/exchange.json"), "utf-8"));
+  await page.getByLabel("Allow redistribution").check();
+  await click("Preview import");
+  await click("Save import");
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  await see("Cedar training record A");
+  await page.getByLabel("Filter advisories").fill("CEDAR-");
+  assert.equal(
+    await page.getByLabel("Filter advisories").inputValue(),
+    "CEDAR-",
+  );
+  await page.locator(".transfer-list .check").first().waitFor();
+  await page.waitForFunction(
+    () => document.querySelectorAll(".transfer-list .check").length === 5,
+  );
+  await click("Select page");
+  await click("Preview fields");
+  await see("cedar-example.txt");
+  await see("Included 2 · Skipped 3");
+  await page.locator(".toast button").click();
+  await page.getByLabel("I verified the fields").check();
+  await shot("trace");
+  await click("Choose folder and export");
+  await see("indicators.json");
+  await see("summary.txt");
+  await see("manifest.json");
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
-    "PASS offline UI / timeline / import / notes / locale / mobile / verification / graph / pagination / appendix / review / research. Unrequested network calls: 0",
+    "PASS offline UI / timeline / import / notes / locale / mobile / verification / graph / pagination / appendix / review / research / archive / exchange. Unrequested network calls: 0",
   );
 } catch (error) {
   console.error(errors, external);

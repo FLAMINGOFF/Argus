@@ -1,3 +1,5 @@
+import { Exchange } from "./Exchange";
+import { FolderOutput } from "lucide-react";
 import { Graph } from "./Graph";
 import { Network } from "lucide-react";
 import { Assets, Tasks } from "./Assets";
@@ -475,6 +477,7 @@ function Alerts({ close }: { close: () => void }) {
   );
 }
 const icons = {
+  exchange: FolderOutput,
   reports: Newspaper,
   research: Library,
   graph: Network,
@@ -633,6 +636,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
     fail,
   };
   const nav = {
+    exchange: t("文件交接", "Exchange"),
     research: t("研究中心", "Research"),
     reports: t("安全简报", "Reports"),
     graph: t("证据图谱", "Evidence graph"),
@@ -720,6 +724,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
             {link("graph")}
             {link("research")}
             {link("reports")}
+            {link("exchange")}
             <p>{t("管理", "Manage")}</p>
             {link("sources")}
             {link("settings")}
@@ -763,6 +768,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
           {page === "tasks" && <Tasks />}
           {page === "graph" && <Graph />}
           {page === "research" && <Research />}
+          {page === "exchange" && <Exchange />}
           {page === "reports" && <Reports />}
           {page === "sources" && <SourcePage />}
           {page === "settings" && <Settings />}

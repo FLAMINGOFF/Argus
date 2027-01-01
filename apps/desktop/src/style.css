@@ -1228,7 +1228,11 @@ dialog::backdrop,
 .modal-body > .row:first-child {
   margin-bottom: 18px;
 }
+.toast button {
+  pointer-events: auto;
+}
 .toast {
+  pointer-events: none;
   display: flex;
   gap: 14px;
   align-items: center;
@@ -2005,4 +2009,57 @@ dialog .tablewrap {
 summary > svg {
   margin-right: 6px;
   vertical-align: middle;
+}
+
+.exchange-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+.exchange-grid .pane {
+  min-width: 0;
+}
+.transfer-list {
+  max-height: 49vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.transfer-list > .check,
+.transfer-row {
+  border-block-end: 1px solid var(--line);
+  padding: 13px 4px;
+}
+.transfer-list > .check {
+  align-items: start;
+}
+.transfer-list > .check > input {
+  margin-top: 4px;
+}
+.transfer-list > .check small,
+.transfer-row small,
+.notice small {
+  display: block;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.wire {
+  margin-top: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  max-height: 42vh;
+  overflow: auto;
+}
+@media (max-width: 960px) {
+  .exchange-grid {
+    grid-template-columns: 100%;
+  }
+  .transfer-list {
+    max-height: 36vh;
+  }
 }

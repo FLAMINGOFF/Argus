@@ -159,8 +159,23 @@ fn layout<'a>(p: &'a Publication, m: &Metrics) -> Result<Vec<Vec<Line<'a>>>> {
         let lines = m.wrap(&b.text, size);
         let next = p.blocks.get(index + 1).map(|b| b.style);
         let reserve = match (b.style, next) {
-            (Style::Title | Style::Heading, _) => leading * lines.len().min(6) as f32 + 27.,
-            (Style::Body, Some(Style::Caption)) => leading * lines.len().min(7) as f32 + 36.,
+            (Style::Title | Style::Heading, _) => {
+                let follow = p
+                    .blocks
+                    .get(index + 1)
+                    .map(|b| {
+                        let (sz, step, _, _) = sizing(b.style);
+                        let paired = b.style == Style::Body
+                            && p.blocks
+                                .get(index + 2)
+                                .is_some_and(|c| c.style == Style::Caption);
+                        let (limit, extra) = if paired { (7, 45.) } else { (2, 0.) };
+                        step * m.wrap(&b.text, sz).len().min(limit) as f32 + extra
+                    })
+                    .unwrap_or(0.);
+                leading * lines.len().min(6) as f32 + after + follow
+            }
+            (Style::Body, Some(Style::Caption)) => leading * lines.len().min(7) as f32 + 45.,
             (Style::Caption, Some(Style::Link)) => 34.,
             _ => leading * lines.len().min(2) as f32,
         };

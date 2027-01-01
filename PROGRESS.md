@@ -56,3 +56,8 @@
 - V6-06、07、09 已实现。发布预览使用不可变简报和实时来源授权两次核对。本地记录每次导出状态与摘要。新文件同目录暂存并校验，重名时不覆盖，支持新请求重试。SQLite 第 6 版支持单份证据撤权及交换账本。
 - 工作区 cargo test --workspace --locked 通过 49 项，含中途写入 2 KiB 后磁盘不足或中断的模拟、写入截断、预览后撤回、中文与空格路径以及重复请求。Clippy、桌面构建与端到端检查通过。离线演示外的本地工作区完成三次导出与一次同名拒绝。
 - cargo run -p argus-application --example documents -- artifacts/docs2 生成同一虚构月报。scripts/check_documents.py 用 PyMuPDF、python-docx、markdown-it-py 和 LibreOffice 渲染文件逐项复验 60 段、9 条链接、全部 6 个版面，未发现截断或隐私标记。源字体由 scripts/build_font.py 从指定校验值构建，保留 SIL OFL 许可。下一步为 TraceGraph 与 Aether 文件交接。
+
+### V6 · 文件交接
+
+- 完成 V6-01、02、08。交接页逐项预览，导出采用白名单、明确授权、再次核对与独立清单。目录授权仅存于当前桌面进程。51 项工作区测试及 Clippy 通过，另在端到端测试中验收筛选、点击导入、归档、重复去重及撤权后的拒绝。
+- 使用脚本独立验证 STIX 2.1，另只读加载 TraceGraph 7.0.0 原始模块 operations.parse，2 项导入、0 项失败、4 项预先排除，另通过其实际命令行转换。Aether 的目录契约与 PDF 独立读取通过，原生软件未实测。依据和复现步骤见 docs/decisions/006-exchange.md。下一步为 V7 个人加密恢复与独立团队服务。

@@ -145,6 +145,22 @@ export function errorLabel(t: T, error: unknown) {
       "请使用所选格式的扩展名。",
       "Use the selected file extension.",
     ),
+    batch_size: t(
+      "批次过大或为空，请分批选择。",
+      "Select a smaller non-empty batch.",
+    ),
+    archive_restricted: t(
+      "该版本受限或已撤回，无法归档。",
+      "Restricted or withdrawn edition.",
+    ),
+    folder_required: t(
+      "请先授权一个现有的归档目录。",
+      "Authorize a folder first.",
+    ),
+    folder_changed: t(
+      "目录发生变化，请重新选择。",
+      "Folder identity changed. Select it again.",
+    ),
     disk_full: t(
       "磁盘空间不足，请释放空间后重试。",
       "Free disk space and retry.",

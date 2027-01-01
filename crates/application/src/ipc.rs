@@ -156,6 +156,25 @@ pub enum Command {
         block_ai: bool,
         block_copy: bool,
     },
+    TracePreview {
+        references: Vec<String>,
+    },
+    TraceExport {
+        references: Vec<String>,
+        fingerprint: String,
+        verified: bool,
+    },
+    ArchivePreview {
+        reference: String,
+    },
+    ArchiveFolder,
+    ArchiveGrant {
+        revoke: bool,
+    },
+    Archive {
+        reference: String,
+        fingerprint: String,
+    },
     Artifacts,
     Publication {
         id: String,
@@ -224,6 +243,7 @@ pub struct Desktop {
     pub root: WorkspaceRoot,
     pub host: Arc<dyn Host>,
     pub previews: Previews,
+    pub archives: ArchiveFolders,
 }
 impl Desktop {
     pub fn new(root: WorkspaceRoot, host: Arc<dyn Host>) -> Self {
@@ -231,6 +251,7 @@ impl Desktop {
             root,
             host,
             previews: Previews::default(),
+            archives: ArchiveFolders::default(),
         }
     }
     pub fn execute(&self, request: Request) -> Result<Value> {
@@ -372,6 +393,40 @@ impl Desktop {
                 block_ai,
                 block_copy,
             } => json!(store.restrict(rid, &reference, block_ai, block_copy, now)?),
+            Command::TracePreview { references } => json!(store.trace_preview(&references, now)?),
+            Command::TraceExport {
+                references,
+                fingerprint,
+                verified,
+            } => {
+                if !verified {
+                    return Err(err("confirmation_required"));
+                }
+                let dir = self.host.choose_folder()?;
+                json!(store.export_trace(rid, &references, &fingerprint, &dir, now)?)
+            }
+            Command::ArchivePreview { reference } => json!(store.archive_preview(&reference)?),
+            Command::ArchiveFolder => json!(self.archives.label(&workspace)?),
+            Command::ArchiveGrant { revoke } => {
+                if revoke {
+                    self.archives.revoke(&workspace)?;
+                } else {
+                    let path = self.host.choose_folder()?;
+                    self.archives.allow(&workspace, &path)?;
+                }
+                audit(
+                    db,
+                    now,
+                    "archive_folder",
+                    "aether",
+                    if revoke { "revoked" } else { "granted" },
+                )?;
+                json!(self.archives.label(&workspace)?)
+            }
+            Command::Archive {
+                reference,
+                fingerprint,
+            } => json!(store.archive_paper(rid, &reference, &fingerprint, now, &self.archives)?),
             Command::Artifacts => json!(store.artifacts()?),
             Command::Publication { id } => json!(store.publication(&id)?),
             Command::ExportReport {

@@ -1,0 +1,4 @@
+PDF 3 pages, 9 active HTTPS links, all blocks, in bounds
+DOCX 60 editable paragraphs
+Markdown 60 blocks
+DOCX rendered by LibreOffice 3 pages, 9 active HTTPS links, all blocks, in bounds

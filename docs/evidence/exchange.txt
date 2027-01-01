@@ -1,0 +1,5 @@
+STIX 2.1 and restricted reader: 2 indicators with provenance and periods, 4 explicit exclusions
+TraceGraph 7.0.0 f725e109be8c495e07106d6be4bcc11f2e386a4c operations.parse: imported 2 failed 0
+CEDAR-012 · Argus file https://example.org/training/cedar-012
+CEDAR-013 · Argus sha256 https://example.org/training/cedar-013
+Aether folder contract: 1 PDF, 2 pages, 1 sidecar, 8 locators. No PDFKit runtime used.

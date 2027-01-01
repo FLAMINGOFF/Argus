@@ -1,3 +1,4 @@
+import { ArchiveCard } from "./Exchange";
 import { UseControl } from "./Publication";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -297,6 +298,7 @@ function Reader({
     [quote, show] = useState<Passage>(),
     [note, write] = useState(""),
     [prior, compare] = useState("");
+  const [archiving, archive] = useState(false);
   const book = state.data;
   if (!book) return <Load {...state} />;
   const papers = book.articles.filter((a) => a.kind === "paper").reverse();
@@ -434,6 +436,24 @@ function Reader({
             "Original missing or damaged. Showing an extracted copy. Restore the original from backup.",
           )}
         </p>
+      )}
+      <div className="row wrap">
+        <button
+          onClick={() => archive(true)}
+          disabled={!a.redistributable || a.withdrawn}
+        >
+          <FileUp /> {t("归档至 Aether", "Archive to Aether")}
+        </button>
+        {!a.redistributable && (
+          <small>{t("该版本未获再分发授权", "No redistribution grant")}</small>
+        )}
+      </div>
+      {archiving && (
+        <ArchiveCard
+          key={"archive-" + a.evidence_id}
+          reference={a.evidence_id}
+          close={() => archive(false)}
+        />
       )}
       <UseControl key={a.evidence_id} reference={a.evidence_id} />
       <div className="study-guide">
