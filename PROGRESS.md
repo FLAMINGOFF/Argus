@@ -256,3 +256,14 @@
 - 从 `296583f` 同步完整历史。删去两份一次性启动说明，首页和手册直接使用验收目录的同一批截图。设计正文、带图 PDF、三份验收表和原始证据保留。程序、安装包与部署输入没有变化。
 - 将仍需校验的 10 份基准文件列入 [acceptance/SHA256SUMS](acceptance/SHA256SUMS)。编号、模板与摘要由 `python3 scripts/check_acceptance.py --history` 一起核对。两份 Schema、五个回放时点及引文范围随 `python3 -m unittest discover -s tests` 执行。早期日志和实测表保留原版本的命令。
 - 核对 72 个编号、120 份证据，20 项 Python 单元测试、OpenAPI 和工作流检查通过。`cargo test --locked -p argus-domain --test replay` 三项通过。`python3 tests/replay_contract.py` 的 12 条业务记录与归档逐字节一致。
+
+### 界面重新设计
+
+- 从 `7570722` 起重做个人版和团队版的全部页面，取舍见[界面决定](docs/decisions/009-interface.md)。Rust、迁移和契约没有改动。新增的运行依赖只有 @fontsource/commit-mono 6.0.3，许可清单与声明已重新生成，`python3 scripts/licenses.py --check` 通过。
+- 7 组界面测试在未修改的测试文件上全部通过，包括 `test:languages`、`test:quickstart`、`test:sources`、`test:models`、`test:installation`、`test:e2e` 和 `python3 tests/team_desktop.py --ui`。20 项 Python 单元测试、`python3 scripts/check_acceptance.py --history`、Prettier 检查与前端编译通过。
+- 用一次性脚本逐页检查文字重叠、截断和对比度，覆盖浅色与深色、中文与英文，以及 1440、1180、900、390 像素宽和 560 像素高的窗口。修正了 390 像素下版本表的状态列被截断、优先级标记压住资产名、两处对比度略低于 4.5:1，以及 1024 像素以下详情没有占满单列的问题。
+- 修正快速搜索打开后焦点停在关闭按钮、无法直接输入的旧问题。对话框关闭后，焦点回到打开它的按钮。`test:e2e` 改为打开后直接键入，修正前在这一步失败，修正后 7 组界面测试再次全部通过。
+- 在同一份十万修订合成库上用 `apps/desktop/tests/performance.mjs` 前后各量一遍。中位数依次为旧界面、新界面：冷启动 572.6、522.7 ms，检索 66.3、50.0 ms，详情 100.1、100.1 ms，图谱 191.2、217.6 ms。详情 P95 为 100.4、100.5 ms。这组数据来自 Linux 开发容器，不替代三平台的完整计量。
+- 用 `npm run tauri -- build --no-bundle --ci` 编译 Linux 桌面程序，在断网的 WebKitGTK 2.52.6 窗口中完成首次启动和重开各 9 步自检。另在 WebKitGTK 中逐页核对 24 个画面的浅色、深色和窄窗口布局。
+- 首页与手册改用 [docs/images](docs/images) 中的当前截图。`docs/evidence/ui` 保留 7.0.0 验收时的画面。
+- 下一步在 macOS 和 Windows 重新构建安装包，复验首次启动、重开、卸载与读屏，并按三平台重新计量。7.0.0 的原生记录对应改动前的界面。

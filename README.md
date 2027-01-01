@@ -6,7 +6,7 @@ Match security advisories to your software inventory and SBOMs, replay changes, 
 
 [中文手册](docs/manual-zh-CN.md) · [English quick start](docs/quickstart.md) · [构建与试装](docs/build.md) · [团队部署](deploy/README.md) · [验收结果](acceptance/results.csv) · [交付清单](docs/DELIVERY.md)
 
-![虚构公告 SC-042 在 12 月 29 日 08:30 的回放，macOS 需要升级，Windows 已满足](docs/evidence/ui/reopened.png)
+![虚构公告 SC-042 在 12 月 29 日 08:30 的回放，macOS 需要升级，Windows 已满足](docs/images/replay.png)
 
 ## 第一次使用
 
@@ -28,6 +28,14 @@ Match security advisories to your software inventory and SBOMs, replay changes, 
 - 合并查询公告、资产和任务。支持设备清单、CycloneDX、SPDX、npm、Cargo 与 uv 锁文件。可按来源、产品、关键词和日期筛选，回放历史并核对图谱上的每条关系。
 - 在本地做模板简报或选择已授权的模型，逐条展开引文、比较分歧。支持中文 PDF、DOCX、Markdown、受限 STIX 2.1 和 Aether 文件夹归档。
 - 个人资料保存在本机，可创建加密备份。团队服务独立部署，通过系统浏览器登录，使用成员权限、独立审批和审计。个人工作区不会自动上传。
+
+|启动页|今日概览|
+|---|---|
+|![启动页，三个入口后面是一圈会跟随指针的孔雀翎眼](docs/images/launcher.png)|![今日概览，按优先级列出未结事项和最近判断](docs/images/today.png)|
+|**证据图谱**|**深色外观**|
+|![SC-042 的一跳关系，实线已确认，虚线需核对，点线已被取代](docs/images/graph.png)|![深色外观下的情报流和一条公告的详情](docs/images/dark.png)|
+
+截图中的厂商、产品、设备和公告均为虚构。
 
 ## 开发与检查
 
@@ -53,7 +61,7 @@ cargo test --locked --workspace
 |[crates/domain](crates/domain) · [crates/application](crates/application)|纯规则与时点回放、存储、导入、模型、调度、研究和导出|
 |[migrations](migrations) · [contracts](contracts)|SQLite 和 PostgreSQL 迁移、JSON Schema、[团队 OpenAPI](contracts/team-v1.openapi.yaml)|
 |[examples](examples) · [tests](tests) · [scripts](scripts)|合成样本、界面和服务契约测试、打包与验证工具|
-|[docs/decisions](docs/decisions) · [docs/evidence](docs/evidence)|技术取舍、可复核的测试记录和构建检查|
+|[docs/decisions](docs/decisions) · [docs/evidence](docs/evidence) · [docs/images](docs/images)|技术取舍、可复核的测试记录和构建检查、当前界面的截图|
 
 ## 发布资料
 

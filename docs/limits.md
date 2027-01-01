@@ -10,6 +10,7 @@
 - [Apple Silicon DMG](evidence/native-aarch64-apple-darwin.json)在 macOS 15 上只读挂载，通过严格的应用包签名完整性检查。使用临时签名，没有 Developer ID 签名，未提交公证，未附公证票据。试装在临时目录，不能推断受管理系统或 Gatekeeper 会放行。
 - 两端原生试装关闭了应用联网与模型，运行器有网络。另以真实 Tauri WebView 在无外网网卡的 [Linux 容器](evidence/native-linux-container.json)中首启与重开。自检覆盖合成资料和固定的导出路径，未用真实密钥、原生文件选择器或生产身份。复验命令见[原生检查](build.md)。
 - 旧结构验收从合成的 SQLite 5 和 7 副本开始，检查升级及失败回退。原始仓库未提供已分发旧版安装程序或真实旧用户库。尚未执行客户现场的就地升级。
+- 7.0.0 之后[重新设计的界面](decisions/009-interface.md)在 Chromium 和 Linux 的 WebKitGTK 窗口中检查过。上述 Windows 与 macOS 试装记录对应改动前的界面，新界面在两端安装包和读屏软件中的表现需另行复验。
 - [容量测量](performance.md)使用各平台 Chromium 和 release 应用核心。平台原生 WebView、系统输入法、读屏软件及不同显卡的完整组合需单独验证。
 
 ## 来源、判断和处置
