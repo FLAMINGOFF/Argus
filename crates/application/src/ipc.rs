@@ -118,6 +118,13 @@ pub enum Command {
     ImportPreview {
         options: ImportOptions,
     },
+    ImportStatus {
+        preview_id: String,
+    },
+    CancelImport {
+        preview_id: String,
+        attempt: String,
+    },
     ImportCommit {
         preview_id: String,
         hash: String,
@@ -310,6 +317,20 @@ impl Desktop {
                     self.root.restore(rid, &name, &path, passphrase, now)?
                 ));
             }
+            Command::ImportStatus { preview_id } => {
+                return Ok(json!(self.previews.status(&workspace, &preview_id)?));
+            }
+            Command::CancelImport {
+                preview_id,
+                attempt,
+            } => {
+                if !valid_id(rid) || !valid_id(&attempt) {
+                    return Err(err("missing_request_id"));
+                }
+                return Ok(
+                    json!({"cancelled":self.previews.cancel(&workspace,&preview_id,&attempt)?}),
+                );
+            }
             Command::List => return Ok(json!(self.root.list()?)),
             Command::Create { name, demo } => {
                 return Ok(json!(self.root.create(rid, &name, demo, now)?));
@@ -394,6 +415,7 @@ impl Desktop {
                 };
                 json!(self.previews.preview(&store, &options, path, now)?)
             }
+
             Command::ImportCommit { preview_id, hash } => {
                 json!(
                     self.previews
@@ -562,6 +584,8 @@ impl Desktop {
                 json!(true)
             }
             Command::Team { .. }
+            | Command::ImportStatus { .. }
+            | Command::CancelImport { .. }
             | Command::List
             | Command::Create { .. }
             | Command::Restore { .. }

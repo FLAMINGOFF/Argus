@@ -199,6 +199,22 @@ try {
     await page.locator("dialog button.primary").last().click();
     await page.getByRole("dialog").waitFor({ state: "detached" });
   }
+  await click("Import data");
+  await page.getByLabel(/^Format/).selectOption("device_csv");
+  await click("Preview import");
+  await page.getByRole("dialog", { name: "Confirm import" }).waitFor();
+  await see("10000");
+  await click("Save import");
+  await page.locator("dialog progress").waitFor();
+  await shot("bulk");
+  await click("Cancel import");
+  await see(/Import cancelled/);
+  await page.keyboard.press("Escape");
+  await click("Inventory");
+  await see("Latest observation");
+  await page.locator("main tbody tr").first().waitFor();
+  assert.equal(await page.getByText("Willow", { exact: true }).count(), 0);
+  await click(/Intelligence/);
   await paste(
     "vendor",
     JSON.stringify({
@@ -516,7 +532,7 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
-    "PASS offline UI / timeline / import / notes / locale / mobile / verification / graph / pagination / appendix / review / research / archive / exchange / diagnostic counters / encrypted backup & restore / scoped deletion. Unrequested network calls: 0",
+    "PASS offline UI / timeline / import / cancel 10000 rows / notes / locale / mobile / verification / graph / pagination / appendix / review / research / archive / exchange / diagnostic counters / encrypted backup & restore / scoped deletion. Unrequested network calls: 0",
   );
 } catch (error) {
   console.error(errors, external);

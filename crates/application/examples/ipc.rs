@@ -59,6 +59,20 @@ impl Host for Headless {
         Ok(self.0.join(suggested))
     }
     fn choose_file(&self, format: &str) -> Result<std::path::PathBuf> {
+        if format == "device_csv" {
+            let path = self.0.join("测试 大批次.csv");
+            let mut data = String::from("asset,product,platform,version,collected_at,coverage\n");
+            use std::fmt::Write;
+            for n in 0..10000 {
+                writeln!(
+                    data,
+                    "Lab-{n},Willow,linux,2.3.4,2024-01-01T00:00:00Z,complete"
+                )
+                .unwrap();
+            }
+            std::fs::write(&path, data)?;
+            return Ok(path);
+        }
         if format == "backup" {
             return std::fs::read_dir(&self.0)?
                 .filter_map(|v| v.ok().map(|d| d.path()))
@@ -84,6 +98,21 @@ fn main() {
         Arc::new(Headless(dir.path().to_owned())),
     );
     let input = io::stdin();
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--concurrent")) {
+        // Exercise out-of-order responses like Tauri's spawn_blocking handler.
+        std::thread::scope(|workers| {
+            for line in input.lock().lines().map_while(std::result::Result::ok) {
+                let (seq, request): (u64, Request) = serde_json::from_str(&line).unwrap();
+                let app = &app;
+                let run = move || {
+                    let result = app.execute(request);
+                    println!("{}", serde_json::to_string(&(seq, result)).unwrap());
+                };
+                workers.spawn(run);
+            }
+        });
+        return;
+    }
     for line in input.lock().lines().map_while(std::result::Result::ok) {
         let result: Result<serde_json::Value> = serde_json::from_str::<Request>(&line)
             .map_err(Error::from)

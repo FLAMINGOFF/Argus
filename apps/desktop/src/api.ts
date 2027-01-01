@@ -292,6 +292,22 @@ export type ImportOptions = {
     formal?: boolean;
   };
 };
+export type ImportProgress = {
+  phase:
+    | "ready"
+    | "checking"
+    | "writing"
+    | "recomputing"
+    | "cancelling"
+    | "committing"
+    | "done"
+    | "cancelled"
+    | "failed";
+  completed: number;
+  total: number;
+  projection_ms: number;
+  error?: string | null;
+};
 type Empty = Record<never, never>;
 export interface Commands {
   list: [Empty, Workspace[]];
@@ -320,6 +336,11 @@ export interface Commands {
     ComponentRow[],
   ];
   import_preview: [{ options: ImportOptions }, Preview];
+  import_status: [{ preview_id: string }, ImportProgress];
+  cancel_import: [
+    { preview_id: string; attempt: string },
+    { cancelled: boolean },
+  ];
   import_commit: [{ preview_id: string; hash: string }, Stats];
   export_issues: [{ issues: Issue[] }, { saved: boolean }];
   save_preferences: [{ preferences: Preferences }, Preferences];

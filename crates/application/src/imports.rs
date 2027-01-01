@@ -4,7 +4,7 @@ use std::{
     collections::HashMap,
     io::Read,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
     time::Instant,
 };
 
@@ -32,7 +32,8 @@ pub struct Preview {
     pub sample: Value,
     pub coverage: Vec<String>,
 }
-pub struct Pending {
+struct Pending {
+    job: ImportJob,
     workspace: String,
     source: String,
     path: Option<PathBuf>,
@@ -41,7 +42,7 @@ pub struct Pending {
     parsed: Parsed,
 }
 #[derive(Default)]
-pub struct Previews(Mutex<HashMap<String, Pending>>);
+pub struct Previews(Mutex<HashMap<String, Arc<Pending>>>);
 
 pub fn read_selected(path: &Path, limit: usize) -> Result<Vec<u8>> {
     let stat = path.symlink_metadata()?;
@@ -210,25 +211,30 @@ impl Previews {
                           "components":components.iter().take(5).collect::<Vec<_>>()}),
         };
         let mut cache = self.0.lock().map_err(|_| err("busy"))?;
-        cache.retain(|_, p| p.created.elapsed().as_secs() < 900);
+        cache.retain(|_, p| Arc::strong_count(p) > 1 || p.created.elapsed().as_secs() < 900);
         if cache.len() >= 8
             && let Some(old) = cache
                 .iter()
+                .filter(|(_, p)| Arc::strong_count(p) == 1)
                 .min_by_key(|(_, p)| p.created)
                 .map(|(k, _)| k.clone())
         {
             cache.remove(&old);
         }
+        if cache.len() >= 8 {
+            return Err(err("busy"));
+        }
         cache.insert(
             id,
-            Pending {
+            Arc::new(Pending {
+                job: ImportJob::default(),
                 workspace: store.id()?,
                 source: opts.format.clone(),
                 created: Instant::now(),
                 hash: result.hash.clone(),
                 parsed,
                 path,
-            },
+            }),
         );
         Ok(result)
     }
@@ -240,37 +246,56 @@ impl Previews {
         fingerprint: &str,
         at: Time,
     ) -> Result<Stats> {
+        let p = self.get(&store.id()?, id)?;
+        if p.hash != fingerprint {
+            return Err(err("expired_preview"));
+        }
+        p.job.run(request, || {
+            if let Some(path) = &p.path {
+                let bytes = read_selected(path, MAX_DOWNLOAD)?;
+                if hash(&bytes) != fingerprint {
+                    return Err(err("file_changed"));
+                }
+                if p.source == "paper_pdf" {
+                    store_pdf(&store.db, fingerprint, &bytes)?
+                }
+            }
+            if p.parsed.batch.articles.is_empty() && p.parsed.batch.components.is_empty() {
+                return Err(err("empty_preview"));
+            }
+            store.accept(
+                request,
+                &p.parsed.batch,
+                Run {
+                    source: &p.source,
+                    raw_hash: fingerprint,
+                    issues: &p.parsed.issues,
+                    job: Some(&p.job),
+                    ..Run::default()
+                },
+                at,
+            )
+        })
+    }
+    fn get(&self, workspace: &str, id: &str) -> Result<Arc<Pending>> {
         let cache = self.0.lock().map_err(|_| err("busy"))?;
         let p = cache.get(id).ok_or_else(|| err("expired_preview"))?;
-        if p.workspace != store.id()?
-            || p.created.elapsed().as_secs() > 900
-            || p.hash != fingerprint
+        if p.workspace != workspace
+            || (p.created.elapsed().as_secs() >= 900 && !p.job.status()?.running())
         {
             return Err(err("expired_preview"));
         }
-        if let Some(path) = &p.path {
-            let bytes = read_selected(path, MAX_DOWNLOAD)?;
-            if hash(&bytes) != fingerprint {
-                return Err(err("file_changed"));
-            }
-            if p.source == "paper_pdf" {
-                store_pdf(&store.db, fingerprint, &bytes)?
-            }
+        Ok(Arc::clone(p))
+    }
+    pub fn status(&self, workspace: &str, id: &str) -> Result<ImportProgress> {
+        self.get(workspace, id)?.job.status()
+    }
+    pub fn cancel(&self, workspace: &str, id: &str, attempt: &str) -> Result<bool> {
+        let p = self.get(workspace, id)?;
+        if p.source == "paper_pdf" {
+            return Ok(false);
         }
-        if p.parsed.batch.articles.is_empty() && p.parsed.batch.components.is_empty() {
-            return Err(err("empty_preview"));
-        }
-        store.accept(
-            request,
-            &p.parsed.batch,
-            Run {
-                source: &p.source,
-                raw_hash: fingerprint,
-                issues: &p.parsed.issues,
-                ..Run::default()
-            },
-            at,
-        )
+        p.job.cancel(attempt)
     }
     pub fn clear(&self, workspace: &str) {
         if let Ok(mut cache) = self.0.lock() {

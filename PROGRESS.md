@@ -81,3 +81,8 @@
 
 - 部署入口、独立 PostgreSQL 与 Caddy 代理见 deploy/README.md。Docker Engine 29.9.2 和 Compose v2.40.3 实测 API 非 root、迁移成功、应用角色非超级用户、HTTP 与校验证书的 HTTPS 健康响应、匿名拒绝。测试中发现并修复代理路径优先级、官方 Caddy 文件能力与内部桥接问题。新建第二套隔离容器，由 deploy/database.py --via-compose 流式备份恢复，逐表摘要相同。已停止测试项目，未删除数据卷。记录在 docs/evidence/deployment.txt。
 - 采用 OpenAPI 3.1.0，文件 contracts/team-v1.openapi.yaml 经 openapi-spec-validator 0.8.5 校验。python3 tests/team_contract.py 使用 34 个操作的实测请求与响应验证 Schema，补充成功的成员列表查询后全部通过。脱敏记录见 docs/evidence/team-contracts.txt。未连接生产身份系统。下一步为第 21 章的大规模测量、异常回归和安装包核验。
+
+### 第 21 章 · 长任务与测量工具
+
+- 导入确认使用后台线程。在写入、重算过程中无需等待 SQLite 写锁就能查看进度和按尝试号取消。提交阶段拒绝迟到的取消。发生取消时整批回滚，重试仍校验文件。cargo test --locked -p argus-application --test import_job -- --nocapture 实测重算 1/800 时取消，原图未改变且清单和提醒均未新增，再次确认只写入一次。浏览器与并发 IPC 已完成 1 万条 CSV 的中途取消。单一 PDF 原件保存不提供中途取消。
+- 发布模式 benchmark 在真实导入、投影和索引路径建立合成库。种子 764203，10 万修订、2 万组件、2 万事件、3 千任务、30 万关系。容量断言全部通过，界面预跑核对 120 节点、240 条边及表格行数。下一步由 scripts/performance.py 记录全量分布。

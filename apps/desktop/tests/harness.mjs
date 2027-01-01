@@ -5,26 +5,42 @@ import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { strict as assert } from "node:assert";
 
-export async function harness() {
+export async function harness({ fixture } = {}) {
   const root = resolve("../.."),
     out = resolve(root, "artifacts/ui");
   mkdirSync(out, { recursive: true });
-  execFileSync(
-    "cargo",
-    ["build", "--locked", "-p", "argus-application", "--example", "ipc"],
-    { cwd: root, stdio: "inherit" },
+  if (!fixture)
+    execFileSync(
+      "cargo",
+      ["build", "--locked", "-p", "argus-application", "--example", "ipc"],
+      { cwd: root, stdio: "inherit" },
+    );
+  const proc = spawn(
+    resolve(
+      root,
+      fixture
+        ? "target/release/examples/benchmark"
+        : "target/debug/examples/ipc",
+    ),
+    fixture ? ["serve", fixture] : ["--concurrent"],
+    {
+      stdio: ["pipe", "pipe", "inherit"],
+    },
   );
-  const proc = spawn(resolve(root, "target/debug/examples/ipc"), [], {
-    stdio: ["pipe", "pipe", "inherit"],
+  const pending = new Map();
+  let sequence = 0;
+  createInterface({ input: proc.stdout }).on("line", (s) => {
+    const [key, result] = fixture
+      ? [pending.keys().next().value, JSON.parse(s)]
+      : JSON.parse(s);
+    pending.get(key)(result);
+    pending.delete(key);
   });
-  const pending = [];
-  createInterface({ input: proc.stdout }).on("line", (s) =>
-    pending.shift()(JSON.parse(s)),
-  );
   const ipc = (input) =>
     new Promise((resolve) => {
-      pending.push(resolve);
-      proc.stdin.write(JSON.stringify(input) + "\n");
+      const key = ++sequence;
+      pending.set(key, resolve);
+      proc.stdin.write(JSON.stringify(fixture ? input : [key, input]) + "\n");
     });
   const browser = await chromium.launch({
     executablePath:
@@ -42,7 +58,7 @@ export async function harness() {
   });
   const errors = [],
     external = [];
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(fixture ? 15000 : 6000);
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") console.error(m.text());

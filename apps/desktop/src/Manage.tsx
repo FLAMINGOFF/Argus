@@ -2,7 +2,7 @@ import { PaperFields, quality } from "./Research";
 import { PolicySettings } from "./Review";
 import { LocalData } from "./Recovery";
 import { ModelSettings } from "./Analysis";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ArrowRight,
   Check,
@@ -36,6 +36,7 @@ import type {
   Preferences,
   Source,
   ImportOptions,
+  ImportProgress,
   Failure,
 } from "./api";
 
@@ -56,6 +57,41 @@ export function ImportBox({
     [paste, toggle] = useState(initial === "paper_id"),
     [error, fail] = useState<unknown>(),
     [busy, wait] = useState(false);
+  const [attempt, track] = useState<string>();
+  const [progress, report] = useState<ImportProgress>();
+  const [cancelled, setCancelled] = useState(false);
+  useEffect(() => {
+    if (!preview || !attempt) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const inspect = async () => {
+      try {
+        const result = await call("import_status", { preview_id: preview.id });
+        if (!stopped) report(result);
+      } catch {
+        // The main commit response is authoritative, including preview expiry.
+      }
+      if (!stopped) timer = setTimeout(inspect, 160);
+    };
+    timer = setTimeout(inspect, 120);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [preview, attempt, call]);
+  async function cancel() {
+    if (!attempt || !preview) return;
+    try {
+      const result = await call("cancel_import", {
+        preview_id: preview.id,
+        attempt,
+      });
+      if (result.cancelled)
+        report((p) => (p ? { ...p, phase: "cancelling" } : undefined));
+    } catch (e) {
+      fail(e);
+    }
+  }
   const formats: Record<string, string> = {
     device_csv: t("设备清单 · CSV", "Device inventory · CSV"),
     device_json: t("设备清单 · JSON", "Device inventory · JSON"),
@@ -108,6 +144,7 @@ export function ImportBox({
   async function submit() {
     if (busy) return;
     fail(null);
+    setCancelled(false);
     wait(true);
     try {
       if (!preview) {
@@ -118,10 +155,18 @@ export function ImportBox({
         );
         return;
       }
-      const stats = await call("import_commit", {
-        preview_id: preview.id,
-        hash: preview.hash,
-      });
+      const id = crypto.randomUUID();
+      track(id);
+      report(undefined);
+      const stats = await call(
+        "import_commit",
+        {
+          preview_id: preview.id,
+          hash: preview.hash,
+        },
+        undefined,
+        id,
+      );
       notify(
         t(
           "已保存 " +
@@ -144,7 +189,9 @@ export function ImportBox({
       close();
     } catch (e) {
       if ((e as Failure).code !== "cancelled") fail(e);
+      else if (preview) setCancelled(true);
     } finally {
+      track(undefined);
       wait(false);
     }
   }
@@ -153,7 +200,9 @@ export function ImportBox({
       title={
         preview ? t("确认导入", "Confirm import") : t("导入资料", "Import data")
       }
-      close={close}
+      close={() => {
+        if (!busy) close();
+      }}
     >
       <form
         className="stack"
@@ -443,8 +492,54 @@ export function ImportBox({
             {errorLabel(t, error)}
           </p>
         )}
+        {cancelled && (
+          <div role="status" className="notice">
+            {t(
+              "导入已取消，未保存这批资料。可重新确认。",
+              "Import cancelled. No changes were saved. You can retry.",
+            )}
+          </div>
+        )}
+        {attempt && progress && (
+          <section className="stack" role="status">
+            <div className="row between">
+              <b>
+                {progress.phase === "recomputing"
+                  ? t("重算受影响的事件", "Recomputing affected events")
+                  : progress.phase === "committing"
+                    ? t("正在提交", "Committing")
+                    : progress.phase === "cancelling"
+                      ? t("正在回滚", "Rolling back")
+                      : t("核对并写入资料", "Checking and saving records")}
+              </b>
+              {progress.total > 0 && (
+                <small>
+                  {progress.completed} / {progress.total}
+                </small>
+              )}
+            </div>
+            <progress
+              style={{ width: "100%", accentColor: "var(--accent)" }}
+              aria-label={t("导入进度", "Import progress")}
+              max={progress.total || 1}
+              value={progress.total ? progress.completed : undefined}
+            />
+          </section>
+        )}
         <div className="row right">
-          {preview && (
+          {attempt && opts.format !== "paper_pdf" && (
+            <button
+              type="button"
+              onClick={cancel}
+              disabled={
+                !progress ||
+                !["writing", "checking", "recomputing"].includes(progress.phase)
+              }
+            >
+              {t("取消导入", "Cancel import")}
+            </button>
+          )}
+          {preview && !busy && (
             <button
               type="button"
               onClick={() => {

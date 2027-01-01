@@ -42,6 +42,7 @@ pub(crate) struct Run<'a> {
     pub etag: Option<&'a str>,
     pub issues: &'a [Issue],
     pub next_due: Option<i64>,
+    pub job: Option<&'a ImportJob>,
 }
 pub(crate) fn integrity(db: &Connection) -> Result<()> {
     if db.query_row("PRAGMA quick_check", [], |r| r.get::<_, String>(0))? != "ok"
@@ -292,7 +293,13 @@ fn apply_batch(
             .execute(params![id, issue.row, issue.code])?;
     }
 
+    let total = batch.articles.len() + batch.components.len();
+    let mut written = 0;
     for a in &batch.articles {
+        if let Some(job) = run.job {
+            job.advance("writing", written, total)?;
+        }
+        written += 1;
         if !valid_id(&a.evidence_id)
             || !valid_id(&a.event_id)
             || !valid_id(&a.external_id)
@@ -394,6 +401,7 @@ fn apply_batch(
             if existing != fingerprint {
                 return Err(err("snapshot_conflict"));
             }
+            written += items.len();
             stats.duplicates += items.len();
             continue;
         }
@@ -408,6 +416,10 @@ fn apply_batch(
             ])?;
         let mut keys = HashSet::new();
         for c in items {
+            if let Some(job) = run.job {
+                job.advance("writing", written, total)?;
+            }
+            written += 1;
             let k = c.key();
             if !keys.insert(k.clone()) {
                 return Err(err("ambiguous_component"));
@@ -422,6 +434,10 @@ fn apply_batch(
             stats.components += 1;
         }
     }
+    if let Some(job) = run.job {
+        job.advance("writing", total, total)?;
+    }
+    let projection = std::time::Instant::now();
     for product in products {
         for item in tx
             .prepare_cached("SELECT event_id FROM affected_product WHERE product=?")?
@@ -431,8 +447,14 @@ fn apply_batch(
         }
     }
     stats.events = affected.len();
-    for event_id in affected {
+    for (index, event_id) in affected.into_iter().enumerate() {
+        if let Some(job) = run.job {
+            job.advance("recomputing", index, stats.events)?;
+        }
         stats.alerts += project(tx, &event_id, now, true)?;
+    }
+    if let Some(job) = run.job {
+        job.commit_gate(projection)?;
     }
     tx.execute(
         "UPDATE sync_run SET added=?,duplicates=? WHERE id=?",
