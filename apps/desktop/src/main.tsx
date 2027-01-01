@@ -1,3 +1,5 @@
+import { Reports } from "./Reports";
+import { Newspaper } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -469,6 +471,7 @@ function Alerts({ close }: { close: () => void }) {
   );
 }
 const icons = {
+  reports: Newspaper,
   today: LayoutDashboard,
   feed: Radio,
   sources: Globe2,
@@ -618,6 +621,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
     fail,
   };
   const nav = {
+    reports: t("安全简报", "Reports"),
     today: t("今日概览", "Today"),
     feed: t("情报流", "Intelligence"),
     sources: t("数据源", "Sources"),
@@ -694,6 +698,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
             <p>{t("工作区", "Workspace")}</p>
             {link("today")}
             {link("feed")}
+            {link("reports")}
             <p>{t("管理", "Manage")}</p>
             {link("sources")}
             {link("settings")}
@@ -729,6 +734,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
           )}
           {page === "today" && <Today />}
           {page === "feed" && <Feed />}
+          {page === "reports" && <Reports />}
           {page === "sources" && <SourcePage />}
           {page === "settings" && <Settings />}
         </main>

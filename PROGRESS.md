@@ -21,3 +21,9 @@
 - cargo test -p argus-domain 通过 5 项，包括 5040 种排列与重复输入。M1 曾丢失公告修复版本，已修复。cargo test -p argus-application 通过 9 项，含来源重试、预览摘要、跨库隔离、事务强制退出、恢复和历史只读。脚本用进程退出模拟中止，未模拟硬件断电。
 - npm run build 与 npm run test:e2e（apps/desktop）通过。Playwright 驱动生产前端及 Rust 测试进程，检测到 0 个非预期请求。窄屏裁切已修复并加边界断言。Linux Tauri 编译、Windows GNU 目标 cargo check 通过，尚非安装测试。
 - 真实来源响应通过 curl（CISA 镜像）、gh api（GitHub 公告）获取并交给 check_feed，记录在 docs/evidence/feed-online.jsonl。仅证明来源读取及解析入库，未验证桌面网络链路。下一步为 V2 模型与日历。
+
+### V2
+
+- 接入本机模型与 Responses 适配器。策略默认关闭，前端只显示凭据状态。版本化分析、字段预览和任务隔离见 models.rs、budget.rs、Analysis.tsx。未调用付费模型，实际凭据存储仅在原生平台提供。
+- cargo test -p argus-application --lib --test models --test calendar 通过。检查包括回环 HTTP 替身、假引用、拒答、超时对账、余额竞争、时区、补发、旧版引用。cargo clippy --workspace --all-targets --locked -- -D warnings 和扩展浏览器回归通过，已从旧日报打开首版证据并查看去除清单和笔记的模型请求。
+- Tauri 自动生成的目标平台 Schema 移出版本控制，保留原始验收 Schema。接下来为 V3 导入适配、匹配、处置及其界面。

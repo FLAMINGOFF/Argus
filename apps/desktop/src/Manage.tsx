@@ -1,3 +1,4 @@
+import { ModelSettings } from "./Analysis";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -716,6 +717,7 @@ export function Settings() {
           </button>
         </div>
       </form>
+      <ModelSettings />
       <section className="pane stack">
         <div className="row between wrap">
           <h2>{t("同步与诊断", "Sync diagnostics")}</h2>

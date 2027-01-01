@@ -1,3 +1,4 @@
+import { AnalysisPanel } from "./Analysis";
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowRight,
@@ -836,6 +837,7 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
           </div>
         </Modal>
       )}
+      <AnalysisPanel id={id} articles={d.articles} open={setOpen} />
       <section className="detail-section">
         <h3>{t("私人笔记", "Private notes")}</h3>
         {d.notes.map((n) => (

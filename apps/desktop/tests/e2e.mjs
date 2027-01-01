@@ -132,6 +132,7 @@ try {
   input.events[1].text +=
     '<img src="https://tracking.invalid/test" onerror="window.scriptRan=true">';
   await page.locator("textarea").fill(JSON.stringify(input));
+  await page.getByLabel("允许将公开原文用于模型分析").check();
   await click("预览导入");
   await see("确认导入");
   await shot("preview");
@@ -159,6 +160,35 @@ try {
     .click();
   await see("CISA KEV");
   await shot("sources");
+  await click(/安全简报/);
+  await page.getByLabel(/截至时刻/).fill("2026-12-29T08:00:00+11:00");
+  await click("生成简报");
+  await see("[adv-v1]");
+  await shot("daily");
+  await page.locator(".report .link").first().click();
+  await see("当前版本满足公告要求");
+  assert(!(await page.locator(".detail").innerText()).includes("4.8.4"));
+  await click("返回最新");
+  await see("已验证修复");
+  await click(/设置与诊断/);
+  await page.getByLabel(/处理策略/).selectOption("local");
+  await page.getByLabel("本机模型").fill("test-offline");
+  await click("保存模型设置");
+  await see("已保存模型策略");
+  await page
+    .locator("nav")
+    .getByRole("button", { name: /情报流/ })
+    .click();
+  await page.locator(".event-row").first().click();
+  await click("预览发送字段");
+  const evidence = await page.locator("dialog pre").innerText();
+  assert(
+    evidence.includes("adv-v2") &&
+      !evidence.includes("仅限本机") &&
+      !evidence.includes("inv-2"),
+  );
+  await shot("analysis");
+  await page.keyboard.press("Escape");
   await click(/设置与诊断/);
   await page.getByLabel(/界面语言/).selectOption("en");
   await page.getByLabel(/外观/).selectOption("dark");

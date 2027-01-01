@@ -1,4 +1,10 @@
 //! Local application services. Every workspace owns an independent SQLite file.
+mod reports;
+pub use reports::*;
+mod models;
+pub use models::*;
+mod budget;
+pub use budget::*;
 mod ipc;
 pub use ipc::*;
 mod imports;

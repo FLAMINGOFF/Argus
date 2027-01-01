@@ -6,6 +6,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub trait Host: Send + Sync {
+    fn api_key(&self, _workspace: &str) -> Result<zeroize::Zeroizing<String>> {
+        Err(err("credential_unavailable"))
+    }
+    fn import_key(&self, _workspace: &str) -> Result<()> {
+        Err(err("credential_unavailable"))
+    }
+    fn clear_key(&self, _workspace: &str) -> Result<()> {
+        Err(err("credential_unavailable"))
+    }
     fn choose_file(&self, _format: &str) -> Result<PathBuf> {
         Err(err("native_required"))
     }
@@ -91,6 +100,33 @@ pub enum Command {
     Cancel {
         job: String,
     },
+    Reports,
+    Generate {
+        kind: ReportKind,
+        at: Option<Time>,
+    },
+    Models,
+    ModelConfig {
+        config: ModelConfig,
+    },
+    ModelProbe,
+    Credential {
+        clear: bool,
+    },
+    AnalysisPreview {
+        args: AnalysisArgs,
+    },
+    Analyze {
+        args: AnalysisArgs,
+        cache_key: String,
+    },
+    Analyses {
+        event_id: String,
+    },
+    Reconcile {
+        id: String,
+        amount: u64,
+    },
     Diagnostics,
     Notifications,
     OpenSource {
@@ -108,6 +144,7 @@ impl Command {
                 | Self::Detail { .. }
                 | Self::Inventory { .. }
                 | Self::OpenSource { .. }
+                | Self::Analyses { .. }
         )
     }
 }
@@ -223,6 +260,39 @@ impl Desktop {
             Command::Sync { source } => json!(store.sync(rid, &source, now, &Https)?),
             Command::Cancel { job } => store.cancel(rid, &job, now)?,
             Command::Rebuild => json!({"events":store.rebuild(rid,now)?}),
+            Command::Reports => json!(store.reports()?),
+            Command::Generate { kind, at } => {
+                json!(store.generate(rid, kind, at.unwrap_or(now), now)?)
+            }
+            Command::Models => {
+                json!({"config":store.model_config()?,"budget":store.budget(now)?,"credential":self.host.api_key(&workspace).is_ok()})
+            }
+            Command::ModelConfig { config } => json!(store.configure_models(rid, config, now)?),
+            Command::Credential { clear } => {
+                if demo {
+                    return Err(err("access_denied"));
+                }
+                if clear {
+                    self.host.clear_key(&workspace)?
+                } else {
+                    self.host.import_key(&workspace)?
+                }
+                json!(true)
+            }
+            Command::ModelProbe => json!(probe_local(&store.model_config()?)?),
+            Command::AnalysisPreview { args } => json!(store.plan(&args, now)?),
+            Command::Analyze { args, cache_key } => json!(store.analyze(
+                rid,
+                &args,
+                &cache_key,
+                now,
+                &ModelHttp {
+                    host: self.host.as_ref(),
+                    workspace: &workspace
+                }
+            )?),
+            Command::Analyses { event_id } => json!(store.analysis_history(&event_id, at)?),
+            Command::Reconcile { id, amount } => store.reconcile(rid, &id, amount, now)?,
             Command::Diagnostics => store.job_log()?,
             Command::Notifications => json!(store.notifications()?),
             Command::OpenSource { reference } => {
@@ -254,6 +324,8 @@ impl Desktop {
         for w in self.root.list()?.into_iter().filter(|w| !w.demo) {
             let now = Utc::now().fixed_offset();
             let mut store = self.root.open(&w.id)?;
+            store.recover_models(now)?;
+            store.catch_up(now)?;
             let expired: Vec<String> = rows(
                 &store.db,
                 "SELECT DISTINCT json_quote(event_id) FROM task WHERE json_extract(body,'$.state')='deferred' AND unixepoch(json_extract(body,'$.until'))<=?",

@@ -1620,3 +1620,48 @@ dialog::backdrop,
     font-size: 29px;
   }
 }
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  padding: 16px;
+  border-radius: 10px;
+  font-size: 12px;
+  max-height: 42vh;
+  overflow: auto;
+}
+.report-layout {
+  display: grid;
+  align-items: start;
+  gap: 20px;
+  grid-template-columns: minmax(215px, 28%) minmax(0, 1fr);
+}
+.report-layout .list-row {
+  background: transparent;
+}
+.report-layout .list-row.active {
+  background: var(--soft);
+}
+.report p {
+  font-size: 14px;
+  margin-top: 8px;
+  line-height: 1.8;
+}
+.report section {
+  padding-block: 12px;
+  border-block-start: 1px solid var(--line);
+}
+.analysis {
+  background: var(--bg);
+  padding: 16px;
+  border-radius: 10px;
+}
+.analysis p {
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .report-layout {
+    display: block;
+  }
+}

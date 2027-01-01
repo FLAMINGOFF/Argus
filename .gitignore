@@ -1,7 +1,7 @@
 /target/
 node_modules/
 dist/
-gen/schemas/
+**/gen/schemas/
 coverage/
 playwright-report/
 test-results/

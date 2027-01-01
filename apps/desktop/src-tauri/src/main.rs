@@ -4,7 +4,40 @@ use std::{path::PathBuf, sync::Arc};
 use tauri::{Manager, State};
 
 struct Native;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn key_entry(workspace: &str) -> Result<keyring::Entry> {
+    keyring::Entry::new("io.github.flamingoff.argus.openai", workspace)
+        .map_err(|_| err("credential_unavailable"))
+}
 impl Host for Native {
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    fn api_key(&self, workspace: &str) -> Result<zeroize::Zeroizing<String>> {
+        key_entry(workspace)?
+            .get_password()
+            .map(zeroize::Zeroizing::new)
+            .map_err(|_| err("credential_missing"))
+    }
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    fn import_key(&self, workspace: &str) -> Result<()> {
+        let file = self.choose_file("credential")?;
+        let bytes = zeroize::Zeroizing::new(read_selected(&file, 2048)?);
+        let key = std::str::from_utf8(&bytes)
+            .map_err(|_| err("invalid_credential"))?
+            .trim();
+        if !key.starts_with("sk-") || key.len() < 16 || !key.bytes().all(|b| b.is_ascii_graphic()) {
+            return Err(err("invalid_credential"));
+        }
+        key_entry(workspace)?
+            .set_password(key)
+            .map_err(|_| err("credential_unavailable"))
+    }
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    fn clear_key(&self, workspace: &str) -> Result<()> {
+        match key_entry(workspace)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            _ => Err(err("credential_unavailable")),
+        }
+    }
     fn choose_file(&self, _format: &str) -> Result<PathBuf> {
         rfd::FileDialog::new()
             .pick_file()
