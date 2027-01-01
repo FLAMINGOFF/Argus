@@ -1,3 +1,4 @@
+import { Metrics } from "./Overview";
 import { UseControl } from "./Publication";
 import { AnalysisPanel } from "./Analysis";
 import { useState, useEffect, useRef } from "react";
@@ -56,6 +57,7 @@ export function Today() {
   return (
     <section className="scroll padded">
       <Title title={t("今日概览", "Today")} subtitle={format(home.now)}>
+        <Metrics />
         <button onClick={() => go("sources")}>
           <Globe2 />
           {t("管理来源", "Sources")}

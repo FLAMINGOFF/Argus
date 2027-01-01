@@ -1,8 +1,8 @@
 //! Calendar-based schedules. Boundaries are computed in the workspace timezone,
 //! not by adding 24 hours to a UTC instant. Report windows are [start, cutoff).
+use crate::paging::Position;
 use crate::*;
 use argus_domain::{Article, Kind, Task};
-use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{Datelike, Duration, NaiveDate, TimeZone, Weekday};
 use chrono_tz::Tz;
 use std::collections::{BTreeMap, BTreeSet};
@@ -578,15 +578,6 @@ pub struct ReportIndex {
     pub items: Vec<ReportEntry>,
     pub next: Option<String>,
 }
-#[derive(Serialize, Deserialize)]
-struct ArchivePosition {
-    through: i64,
-    cutoff: i64,
-    revision: i64,
-    id: String,
-    binding: String,
-}
-
 impl Store {
     /// Seek by immutable issue coordinates, with an append-only high water mark
     /// so an older issue generated during paging cannot shift the next page.
@@ -596,30 +587,7 @@ impl Store {
                 .query_row("SELECT coalesce(max(rowid),0) FROM report", [], |row| {
                     row.get(0)
                 })?;
-        let binding = digest("report-index", &self.id()?)?;
-        let position = if let Some(raw) = cursor {
-            if raw.len() > 1024 {
-                return Err(err("invalid_cursor"));
-            }
-            let p: ArchivePosition = serde_json::from_slice(
-                &URL_SAFE_NO_PAD
-                    .decode(raw)
-                    .map_err(|_| err("invalid_cursor"))?,
-            )
-            .map_err(|_| err("invalid_cursor"))?;
-            if p.binding != binding || p.through > maximum || p.through < 1 {
-                return Err(err("stale_cursor"));
-            }
-            p
-        } else {
-            ArchivePosition {
-                through: maximum,
-                cutoff: i64::MAX,
-                revision: i64::MAX,
-                id: String::new(),
-                binding,
-            }
-        };
+        let position = Position::start(&self.id()?, "report-index", cursor, maximum, i64::MAX)?;
         let mut stmt = self.db.prepare(
             "SELECT cutoff,id,period_key,revision,json_extract(body,'$.body.title'),json_extract(body,'$.body.period.stage')
              FROM report WHERE rowid<=?1 AND (cutoff,revision,id)<(?2,?3,?4)
@@ -634,7 +602,7 @@ impl Store {
         let mut last = position;
         while let Some(row) = rows.next()? {
             if items.len() == 25 {
-                next = Some(URL_SAFE_NO_PAD.encode(encode(&last)?));
+                next = Some(last.token()?);
                 break;
             }
             last.cutoff = row.get(0)?;

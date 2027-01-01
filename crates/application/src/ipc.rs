@@ -6,6 +6,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub trait Host: Send + Sync {
+    /// Native clock. WebView requests have no way to override the current instant.
+    fn now(&self) -> Time {
+        Utc::now().fixed_offset()
+    }
     fn api_key(&self, _workspace: &str) -> Result<zeroize::Zeroizing<String>> {
         Err(err("credential_unavailable"))
     }
@@ -63,6 +67,15 @@ pub enum Command {
         demo: bool,
     },
     Home,
+    Metrics {
+        days: u32,
+    },
+    Inbox {
+        cursor: Option<String>,
+    },
+    MarkRead {
+        keys: Vec<String>,
+    },
     Events {
         query: Query,
     },
@@ -287,7 +300,7 @@ impl Desktop {
         }
     }
     pub fn execute(&self, request: Request) -> Result<Value> {
-        let now = Utc::now().fixed_offset();
+        let now = self.host.now();
         let Request {
             workspace,
             request_id,
@@ -352,18 +365,27 @@ impl Desktop {
         }
         let db = &store.db;
         Ok(match command {
+            Command::Metrics { days } => json!(store.metrics(days, now)?),
+            Command::Inbox { cursor } => json!(store.inbox(cursor.as_deref(), now)?),
+            Command::MarkRead { keys } => json!(store.mark_read(rid, &keys, now)?),
             Command::Home => {
                 let count =
                     |sql: &str| -> Result<usize> { Ok(db.query_row(sql, [], |r| r.get(0))?) };
-                let tasks = store.tasks(200)?;
+                let tasks:Vec<argus_domain::Task>=rows(db,
+                  "SELECT body FROM task WHERE json_extract(body,'$.outstanding')
+                   ORDER BY priority,json_extract(body,'$.critical') DESC,julianday(json_extract(body,'$.since')),id LIMIT 10",[])?;
                 let recent: Vec<Value> = rows(
                     db,
-                    "SELECT json_object('at',at,'task',json(body)) FROM assessment ORDER BY at DESC,task_id LIMIT 25",
+                    "SELECT json_object('at',at,'task',json(body)) FROM assessment ORDER BY at DESC,task_id,version DESC LIMIT 25",
                     [],
                 )?;
                 let source_health = store.sources()?;
                 let last_success = source_health.iter().filter_map(|s| s.last_success).max();
-                let notifications = store.notifications()?;
+                let notifications: usize = db.query_row(
+                    "SELECT count(*) FROM notification WHERE opened_at IS NULL AND at<=?",
+                    [now.timestamp_micros()],
+                    |r| r.get(0),
+                )?;
                 json!({"workspace":workspace,"now":now,"demo":demo,"preferences":store.preferences()?,
                     "events":count("SELECT count(*) FROM event_view")?,
                     "components":count("SELECT count(DISTINCT component_key) FROM component")?,
@@ -372,7 +394,7 @@ impl Desktop {
                     "review":count("SELECT count(*) FROM task WHERE json_extract(body,'$.state')='needs_review'")?,
                     "verified":count("SELECT count(*) FROM task WHERE json_extract(body,'$.state')='verified'")?,
                     "reopened":count("SELECT count(*) FROM task WHERE json_extract(body,'$.state')='reopened'")?,
-                    "tasks":tasks,"changes":recent,"notifications":notifications.len(),"last_success":last_success,
+                    "tasks":tasks,"changes":recent,"notifications":notifications,"last_success":last_success,
                     "views":store.views()?,"failed_sources":source_health.iter().filter(|s|s.error.is_some()).count(),
                     "since":setting::<Option<Time>>(db,"created_at")?})
             }
@@ -604,7 +626,7 @@ impl Desktop {
         self.team.expire();
         let _guard = self.lifecycle.read().map_err(|_| err("busy"))?;
         for w in self.root.list()?.into_iter().filter(|w| !w.demo) {
-            let now = Utc::now().fixed_offset();
+            let now = self.host.now();
             let mut store = self.root.open(&w.id)?;
             store.recover_models(now)?;
             store.catch_up(now)?;

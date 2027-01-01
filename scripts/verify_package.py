@@ -123,7 +123,7 @@ def exercise(exe, report):
         ).fetchone()
         report["verified_counts"] = counts
         report["schema"] = conn.execute("PRAGMA user_version").fetchone()[0]
-        assert report["schema"] == 6
+        assert report["schema"] == 7
     finally:
         conn.close()
     (pdf,) = test.glob("Argus-*.pdf")

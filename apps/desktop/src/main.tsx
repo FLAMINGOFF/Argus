@@ -1,3 +1,4 @@
+import { Alerts } from "./Overview";
 import { Restore } from "./Recovery";
 import { ArchiveRestore } from "lucide-react";
 import { Exchange } from "./Exchange";
@@ -38,13 +39,7 @@ import {
   X,
   RefreshCw,
 } from "lucide-react";
-import {
-  connect,
-  type Home,
-  type Workspace,
-  type Failure,
-  type Alert,
-} from "./api";
+import { connect, type Home, type Workspace, type Failure } from "./api";
 import {
   AppContext,
   Modal,
@@ -56,7 +51,6 @@ import {
   Empty,
   Load,
   errorLabel,
-  platform,
 } from "./ui";
 import { Today, Feed } from "./Feed";
 import { ImportBox, SourcePage, Settings } from "./Manage";
@@ -474,42 +468,6 @@ function SearchBox({ close }: { close: () => void }) {
           <Empty search title={t("未找到相关公告", "No matching advisories")} />
         )}
       </div>
-    </Modal>
-  );
-}
-function Alerts({ close }: { close: () => void }) {
-  const { home, t, format, call, go } = useUI();
-  const state = useData(() => call("notifications", {}), []);
-  function open(a: Alert) {
-    const task = home.tasks.find((v) => v.id === a.task_id);
-    if (task) {
-      go("feed", task.event_id, a.at);
-      close();
-    }
-  }
-  return (
-    <Modal title={t("提醒记录", "Notifications")} close={close}>
-      {!state.data ? (
-        <Load {...state} />
-      ) : state.data.length ? (
-        state.data.map((a) => (
-          <button className="list-row" key={a.key} onClick={() => open(a)}>
-            <Bell />
-            <span>
-              {platform(a.platform)} · {a.priority}
-              <small>
-                {format(a.at)} ·{" "}
-                {a.channel === "in_app"
-                  ? t("应用内", "In app")
-                  : t("摘要", "Digest")}
-              </small>
-            </span>
-            <ChevronRight />
-          </button>
-        ))
-      ) : (
-        <Empty title={t("还没有提醒", "No notifications yet")} />
-      )}
     </Modal>
   );
 }

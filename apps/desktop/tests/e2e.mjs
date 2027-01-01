@@ -121,6 +121,13 @@ try {
   await click(/创建并进入/);
   await see("开始核对第一条公告");
   await shot("new");
+  await click("处置统计");
+  await see("0 / 0");
+  assert.equal(
+    await page.locator("dialog .outcomes strong").first().innerText(),
+    "—",
+  );
+  await page.keyboard.press("Escape");
   await click(/导入公告/);
   await click(/粘贴文本/);
   const input = JSON.parse(
@@ -135,6 +142,41 @@ try {
   await shot("preview");
   await click("确认保存");
   await see("最近判断");
+  await click("处置统计");
+  await see("6 小时 10 分");
+  assert.deepEqual(await page.locator(".outcomes strong").allInnerTexts(), [
+    "0%",
+    "100%",
+    "0 / 2",
+    "6 小时 10 分",
+  ]);
+  await page.getByLabel("统计时间窗").selectOption("7");
+  await see("1 / 7");
+  await shot("outcomes");
+  await page.setViewportSize({ width: 390, height: 820 });
+  await shot("outcomes-compact");
+  assert(
+    await page
+      .locator("dialog")
+      .evaluate((d) => d.scrollWidth <= d.clientWidth),
+  );
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1440, height: 920 });
+  await click("提醒记录");
+  await see("未读 · 1");
+  await shot("inbox");
+  await page.locator(".inbox button").first().click();
+  await see("仅 macOS 需要升级到 4.8.4");
+  await click("提醒记录");
+  await see("未读 · 0");
+  assert.equal(await button("本页标为已读").count(), 0);
+  await page.keyboard.press("Escape");
+  await click("返回最新");
+  await see("已验证修复");
+  await click("提醒记录");
+  await see("未读 · 0");
+  assert(await button("本页标为已读").isDisabled());
+  await page.keyboard.press("Escape");
   await page
     .locator("nav")
     .getByRole("button", { name: /情报流/ })
@@ -563,7 +605,7 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
-    "PASS offline UI / timeline / import / cancel 10000 rows / notes / locale / mobile / verification / graph / pagination / appendix / review / research / archive / exchange / diagnostic counters / encrypted backup & restore / scoped deletion. Unrequested network calls: 0",
+    "PASS offline UI / timeline / archive paging / outcome metrics / inbox read & replay / import / cancel 10000 rows / notes / locale / mobile / verification / graph / pagination / appendix / review / research / archive / exchange / diagnostic counters / encrypted backup & restore / scoped deletion. Unrequested network calls: 0",
   );
 } catch (error) {
   console.error(errors, external);

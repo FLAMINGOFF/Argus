@@ -10,7 +10,7 @@ use std::{
 pub struct Store {
     pub(crate) db: Connection,
 }
-pub const SCHEMA: i64 = 6;
+pub const SCHEMA: i64 = 7;
 pub(crate) const MIGRATIONS: &[&str] = &[
     include_str!("../../../migrations/sqlite/001.sql"),
     include_str!("../../../migrations/sqlite/002.sql"),
@@ -18,6 +18,7 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     include_str!("../../../migrations/sqlite/004.sql"),
     include_str!("../../../migrations/sqlite/005.sql"),
     include_str!("../../../migrations/sqlite/006.sql"),
+    include_str!("../../../migrations/sqlite/007.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -625,8 +626,8 @@ pub(crate) fn project(db: &Connection, id: &str, at: Time, notify: bool) -> Resu
     let mut count = 0;
     if notify {
         for a in &d.frame.alerts {
-            count+=db.prepare_cached("INSERT OR IGNORE INTO notification(key,task_id,channel,at,body) VALUES(?,?,?,?,?)")?
-                .execute(params![a.key,a.task_id,a.channel,a.at.timestamp_micros(),encode(a)?])?;
+            count+=db.prepare_cached("INSERT OR IGNORE INTO notification(key,task_id,channel,at,body,event_id) VALUES(?,?,?,?,?,?)")?
+                .execute(params![a.key,a.task_id,a.channel,a.at.timestamp_micros(),encode(a)?,id])?;
         }
     }
     Ok(count)

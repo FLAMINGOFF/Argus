@@ -2279,3 +2279,27 @@ button.danger:hover:not(:disabled) {
     min-width: 135px;
   }
 }
+
+.inbox {
+  max-height: 50vh;
+}
+.outcomes > div {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.outcomes strong {
+  font-size: 18px;
+  color: var(--teal);
+  font-variant-numeric: tabular-nums;
+}
+.outcomes .row {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.outcomes h3 {
+  font-size: 15px;
+}
+.outcomes small {
+  line-height: 1.6;
+}

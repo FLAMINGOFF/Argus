@@ -4,8 +4,16 @@ use std::{
     io::{self, BufRead},
     sync::Arc,
 };
-struct Headless(std::path::PathBuf);
+struct Headless(std::path::PathBuf, std::time::Instant);
 impl Host for Headless {
+    // Keep UI calendar tests independent of the machine's date without
+    // freezing the ordering of two actions on the same task.
+    fn now(&self) -> argus_domain::Time {
+        "2027-01-01T08:00:00+11:00"
+            .parse::<argus_domain::Time>()
+            .unwrap()
+            + chrono::Duration::from_std(self.1.elapsed()).unwrap()
+    }
     // In the integration suite only, visit our isolated issuer and deliver
     // its redirect to the real native loopback receiver. Never leave loopback.
     fn open_link(&self, url: &str) -> Result<()> {
@@ -95,7 +103,7 @@ fn main() {
     let dir = tempfile::tempdir().unwrap();
     let app = Desktop::new(
         WorkspaceRoot::new(dir.path()).unwrap(),
-        Arc::new(Headless(dir.path().to_owned())),
+        Arc::new(Headless(dir.path().to_owned(), std::time::Instant::now())),
     );
     let input = io::stdin();
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--concurrent")) {
