@@ -322,6 +322,7 @@ export interface Commands {
   create: [{ name: string; demo: boolean }, Workspace];
   home: [Empty, Home];
   events: [{ query: Query }, PageResult];
+  event_sources: [Empty, { id: string; name: string }[]];
   detail: [{ id: string; current_rules?: boolean }, Detail];
   tasks: [{ filter?: string; offset?: number; state?: string }, Task[]];
   coverage: [

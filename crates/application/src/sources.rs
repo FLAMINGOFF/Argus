@@ -484,7 +484,8 @@ impl Store {
                     }
                     if previous.url != s.url {
                         tx.execute(
-                            "UPDATE source SET cursor=NULL,etag=NULL,last_success=NULL WHERE id=?",
+                            "UPDATE source SET cursor=NULL,etag=NULL,last_success=NULL,failures=0,error=NULL,
+                             next_due=NULL,isolated=0 WHERE id=?",
                             [&s.id],
                         )?;
                     }
@@ -492,7 +493,10 @@ impl Store {
                         revoke_analyses(tx, None, Some(&s.id))?;
                     }
                 }
-                tx.execute("INSERT INTO source(id,config) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config,next_due=NULL,failures=0,error=NULL",params![s.id,encode(&s)?])?;
+                // Resaving settings must not clear an outstanding provider cooldown.
+                tx.execute("INSERT INTO source(id,config) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET
+                     config=excluded.config,next_due=CASE WHEN source.error IS NOT NULL THEN source.next_due END",
+                     params![s.id,encode(&s)?])?;
                 audit(tx, at, "source", &s.id, "ok")?;
                 Ok(s)
             },

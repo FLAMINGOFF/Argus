@@ -1,0 +1,4 @@
+asset,product,platform,version,collected_at,coverage,scope,critical
+lab-red,Lumen Memo,linux,1.3.0,2025-09-02T12:00:00Z,complete,deployed,true
+lab-blue,Lumen Memo,linux,1.3.0,2025-09-02T12:00:00Z,complete,deployed,false
+lab-green,Lumen Memo,linux,1.1.9,2025-09-02T12:00:00Z,complete,deployed,false

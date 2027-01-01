@@ -147,3 +147,9 @@
 
 - 1c04325 使用仓库 Dockerfile、可选 BuildKit 证书包和锁定依赖重建。服务部署后，迁移退出 0、API 与数据库健康，HTTP、带证书校验的 HTTPS 和未登录 401 符合预期，服务用户能够读取声明。归档镜像及摘要见 docs/evidence/container.txt。已停止隔离栈，保留测试数据卷。
 - V0-01 至 07。新增远端映射模拟、提交 ID 和邮箱复查、缓存滞后有限重试。发现额外身份直接停止，保留本地交付。python3 -m unittest discover -s tests -v 共 11 项通过。python3 scripts/identity.py --remote 再查 GitHub 仍为原始基线和单一贡献者。远端终验独立进行。下一步检查入门样例和来源过滤。
+
+### 手工导入和在线来源
+
+- V1-05 至 09、V3-03 至 08、V4-02、V5-07。新增 examples/quickstart 的虚构公告与两份 Linux 清单。真实文件走导入预览、摘要、事务及重启。界面首次执行没能选中带发布方的来源，现按观察时点列出真实来源。另查同标题同编号两家厂商、保存组合筛选、返回列表及键盘操作。
+- 回归测试复现手工文件错误清除了在线限流。现只允许持有有效作业租约的同步更新健康状态，配置调整保留限流，历史页不读取未来健康状态。三页受控 EPSS 测试中途强制退出，恢复到游标 10、随后 20、最后完成，30 个事件和来源修订全量一致。
+- cargo clippy --locked --workspace --all-targets -- -D warnings、cargo test --locked -p argus-application --lib --test feeds --test storage --test quickstart --test graph 共 35 项，npm run build、npm run test:quickstart 和 npm run test:sources 通过。下一步重建候选包、整理手册与终验矩阵。

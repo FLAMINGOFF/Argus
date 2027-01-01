@@ -480,8 +480,22 @@ fn apply_batch(
         "UPDATE sync_run SET added=?,duplicates=? WHERE id=?",
         params![stats.added + stats.components, stats.duplicates, id],
     )?;
-    tx.execute("UPDATE source SET last_success=?,cursor=coalesce(?,cursor),etag=coalesce(?,etag),failures=0,error=NULL,isolated=isolated+?,next_due=? WHERE id=?",
-        params![time,run.cursor,run.etag,stats.skipped,run.next_due,run.source])?;
+    // A file import may use the same format as an enabled subscription.
+    // Only an authenticated job lease can advance that subscription's health.
+    if run.lease.is_some() {
+        tx.execute(
+            "UPDATE source SET last_success=?1,cursor=coalesce(?2,cursor),etag=coalesce(?3,etag),
+            failures=0,error=NULL,isolated=isolated+?4,next_due=?5 WHERE id=?6",
+            params![
+                time,
+                run.cursor,
+                run.etag,
+                stats.skipped,
+                run.next_due,
+                run.source
+            ],
+        )?;
+    }
     audit(tx, now, "import", id, "ok")?;
     Ok(stats)
 }
@@ -729,6 +743,151 @@ mod recovery {
         assert_eq!(
             recovered.notifications().unwrap(),
             baseline.notifications().unwrap()
+        );
+    }
+}
+
+#[cfg(test)]
+mod paginated_recovery {
+    use super::*;
+    use url::Url;
+
+    /// Deterministic HTTP-shaped responses, with the same offset rules as FIRST.
+    struct Pages;
+    impl Transport for Pages {
+        fn fetch(&self, url: &Url, tag: Option<&str>) -> Result<Download> {
+            assert_eq!(url.host_str(), Some("api.first.org"));
+            assert!(tag.is_none());
+            let offset: usize = url
+                .query_pairs()
+                .find(|(k, _)| k == "offset")
+                .map(|(_, v)| v.parse().unwrap())
+                .unwrap_or(0);
+            assert!(matches!(offset, 0 | 10 | 20));
+            let data = (offset..offset + 10)
+                .map(|n| {
+                    json!({
+                        "cve":format!("CVE-2099-{}",4000+n),"date":"2026-12-29",
+                        "epss":"0.013","percentile":"0.50"
+                    })
+                })
+                .collect::<Vec<_>>();
+            Ok(Download {
+                status: 200,
+                bytes: serde_json::to_vec(&json!({"data":data,"offset":offset,"total":30}))
+                    .unwrap(),
+                etag: Some("\"training\"".into()),
+                next: None,
+                content_type: "application/json".into(),
+                retry_after: None,
+            })
+        }
+    }
+    fn create(path: &Path, at: Time) -> Store {
+        let mut db = Store::open(path).unwrap();
+        db.save_preferences(
+            "online",
+            Preferences {
+                online: true,
+                ..Default::default()
+            },
+            at,
+        )
+        .unwrap();
+        let mut source = catalog().into_iter().find(|s| s.id == "epss").unwrap();
+        source.enabled = true;
+        db.configure_source("settings", source, at).unwrap();
+        let first = db.sync("page1", "epss", at, &Pages).unwrap();
+        assert_eq!(first.stats.unwrap().added, 10);
+        db
+    }
+    fn state(db: &Store) -> (usize, usize, usize, Option<String>) {
+        let counts = |table: &str| {
+            db.db
+                .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+                .unwrap()
+        };
+        (
+            counts("revision"),
+            counts("observation"),
+            counts("sync_run"),
+            db.sources()
+                .unwrap()
+                .into_iter()
+                .find(|h| h.config.id == "epss")
+                .unwrap()
+                .cursor,
+        )
+    }
+    #[test]
+    fn interrupted_network_page_retains_committed_offset_and_resumes_in_place() {
+        let at: Time = "2026-12-29T15:30:00+11:00".parse().unwrap();
+        let second = at + chrono::Duration::seconds(20);
+        let retry = second + chrono::Duration::seconds(120);
+        let end = retry + chrono::Duration::seconds(20);
+        const CHILD: &str = "ARGUS_TEST_INTERRUPTED_PAGE";
+        if let Some(path) = std::env::var_os(CHILD) {
+            let mut db = Store::open(Path::new(&path)).unwrap();
+            db.db
+                .update_hook(Some(
+                    |_: rusqlite::hooks::Action, _: &str, table: &str, row: i64| {
+                        if table == "revision" && row == 15 {
+                            std::process::exit(75)
+                        }
+                    },
+                ))
+                .unwrap();
+            let _ = db.sync("page2", "epss", second, &Pages);
+            panic!("exit hook was not reached")
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("interrupted.sqlite");
+        let first = create(&path, at);
+        assert_eq!(state(&first), (10, 10, 1, Some("10".to_owned())));
+        drop(first);
+        let status=std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact","store::paginated_recovery::interrupted_network_page_retains_committed_offset_and_resumes_in_place"])
+            .env(CHILD,&path).status().unwrap();
+        assert_eq!(status.code(), Some(75));
+        let mut resumed = Store::open(&path).unwrap();
+        integrity(&resumed.db).unwrap();
+        assert_eq!(state(&resumed), (10, 10, 1, Some("10".to_owned())));
+        assert_eq!(
+            resumed.due_syncs(retry).unwrap(),
+            vec![("page2".to_owned(), "epss".to_owned())]
+        );
+        let mut baseline = create(&temp.path().join("uninterrupted.sqlite"), at);
+        for db in [&mut baseline, &mut resumed] {
+            assert_eq!(
+                db.sync("page2", "epss", retry, &Pages)
+                    .unwrap()
+                    .stats
+                    .unwrap()
+                    .added,
+                10
+            );
+            assert_eq!(state(db), (20, 20, 2, Some("20".to_owned())));
+            assert_eq!(
+                db.sync("page3", "epss", end, &Pages)
+                    .unwrap()
+                    .stats
+                    .unwrap()
+                    .added,
+                10
+            );
+            assert_eq!(state(db), (30, 30, 3, Some(String::new())));
+        }
+        let query = Query::default();
+        assert_eq!(
+            resumed.events(&query, end).unwrap().items,
+            baseline.events(&query, end).unwrap().items
+        );
+        let evidence = |store: &Store| -> Vec<Article> {
+            rows(&store.db, "SELECT body FROM revision ORDER BY id", []).unwrap()
+        };
+        assert_eq!(evidence(&resumed), evidence(&baseline));
+        println!(
+            "After exit 75 on row 15, committed offset 10. Retried offsets 10, 20. All 30 events and source revisions match the uninterrupted database."
         );
     }
 }

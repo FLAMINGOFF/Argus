@@ -207,7 +207,10 @@ export function Feed() {
     () => call("events", { query: q }, asOf),
     [q, cycle, asOf],
   );
-  const sources = useData(() => call("sources", {}), [cycle]);
+  const sources = useData(
+    () => (filters ? call("event_sources", {}, asOf) : Promise.resolve([])),
+    [filters, cycle, asOf],
+  );
   const items = [...previous, ...(results.data?.items ?? [])];
   const full = Boolean(selected && timeline);
   const update = (value: Query) => {
@@ -287,12 +290,15 @@ export function Feed() {
                   onChange={(e) => patch({ source: e.target.value })}
                 >
                   <option value="">{t("全部来源", "All sources")}</option>
-                  {sources.data?.map(({ config: c }) => (
-                    <option key={c.id} value={c.id}>
-                      {labels(t)[c.id] ?? c.name}
-                    </option>
-                  ))}
+                  {!sources.error &&
+                    !sources.loading &&
+                    sources.data?.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {labels(t)[c.id] ?? c.name}
+                      </option>
+                    ))}
                 </select>
+                {sources.error ? <Load {...sources} /> : null}
               </label>
               <label>
                 {t("产品", "Product")}

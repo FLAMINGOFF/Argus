@@ -80,6 +80,7 @@ pub enum Command {
     MarkRead {
         keys: Vec<String>,
     },
+    EventSources,
     Events {
         query: Query,
     },
@@ -274,6 +275,7 @@ impl Command {
         matches!(
             self,
             Self::Events { .. }
+                | Self::EventSources
                 | Self::Detail { .. }
                 | Self::Inventory { .. }
                 | Self::Snapshots { .. }
@@ -423,6 +425,7 @@ impl Desktop {
                 consistent.commit()?;
                 view
             }
+            Command::EventSources => json!(store.event_sources(at, as_of.is_some())?),
             Command::Events { mut query } => {
                 if as_of.is_some() {
                     query.as_of = as_of;

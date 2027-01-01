@@ -418,3 +418,97 @@ fn retry_deadlines_and_four_attempt_ceiling() {
     assert_eq!(db.job_log().unwrap()["jobs"][0]["attempt"], 4);
     assert!(http.0.borrow().is_empty());
 }
+
+#[test]
+fn offline_import_does_not_reset_health_or_retry_limits_or_change_earlier_coverage() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = online(&dir.path().join("local.sqlite"));
+    let initial = now();
+    let failed = initial + chrono::Duration::minutes(1);
+    let manual = failed + chrono::Duration::seconds(10);
+    let http = TestHttp(RefCell::new(vec![
+        response(200, kev()),
+        response(429, vec![]),
+        response(200, kev()),
+    ]));
+    db.sync("real", "kev", initial, &http).unwrap();
+    let due = db
+        .sync("limited", "kev", failed, &http)
+        .unwrap()
+        .next
+        .unwrap();
+    let before = db.sources().unwrap().remove(0);
+    let parsed = parse_feed("kev", &kev(), manual).unwrap();
+    db.ingest("local", "kev", &parsed.batch, manual).unwrap();
+    let after = db.sources().unwrap().remove(0);
+    assert_eq!(after.last_success, Some(initial));
+    assert_eq!(after.cursor, before.cursor);
+    assert_eq!(after.next_due, Some(due));
+    assert_eq!(after.isolated, before.isolated);
+    assert_eq!(after.error.as_deref(), Some("rate_limited"));
+    let mut edited = after.config;
+    edited.interval_minutes += 1;
+    db.configure_source("adjust", edited, manual).unwrap();
+    assert_eq!(
+        db.sync("early", "kev", manual, &http).unwrap_err().code,
+        "rate_limited"
+    );
+    assert_eq!(http.0.borrow().len(), 1);
+    db.sync("again", "kev", due, &http).unwrap();
+    let replay = |at| {
+        db.events(
+            &Query {
+                as_of: Some(at),
+                ..Default::default()
+            },
+            due,
+        )
+        .unwrap()
+    };
+    assert_eq!(replay(initial - chrono::Duration::seconds(1)).coverage, 0);
+    assert!(!replay(initial).stale);
+    assert!(replay(manual).stale);
+    assert!(!replay(due).stale);
+    assert_eq!(replay(due).coverage, 1);
+}
+
+#[test]
+fn source_picker_uses_observed_publishers_instead_of_directory_entries() {
+    let mut db = Store::open(std::path::Path::new(":memory:")).unwrap();
+    let first = now();
+    let second = first + chrono::Duration::hours(1);
+    for (publisher, at) in [("Green", first), ("Orange", second)] {
+        let parsed = parse_feed(
+            "vendor",
+            &serde_json::to_vec(&json!({
+                "publisher":publisher,"id":"LAB-17","title":"Common issue","text":"Read guidance",
+                "product":publisher
+            }))
+            .unwrap(),
+            at,
+        )
+        .unwrap();
+        db.ingest(publisher, "vendor", &parsed.batch, at).unwrap();
+    }
+    assert!(
+        db.event_sources(first - chrono::Duration::seconds(1), true)
+            .unwrap()
+            .is_empty()
+    );
+    let old = db.event_sources(first, true).unwrap();
+    assert_eq!(old.len(), 1);
+    assert_eq!(old[0].id, "vendor/Green");
+    assert_eq!(db.event_sources(second, false).unwrap().len(), 2);
+    let filtered = db
+        .events(
+            &Query {
+                source: old[0].id.clone(),
+                q: "Common".into(),
+                ..Default::default()
+            },
+            second,
+        )
+        .unwrap();
+    assert_eq!(filtered.items.len(), 1);
+    assert_eq!(filtered.items[0].id, "Green/LAB-17");
+}

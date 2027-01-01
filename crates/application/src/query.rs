@@ -69,7 +69,36 @@ fn search_condition(q: &Query, args: &mut Vec<Sql>) -> Result<String> {
     }
     Ok(tests.join(" AND "))
 }
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct EventSource {
+    pub id: String,
+    pub name: String,
+}
 impl Store {
+    /// The registry also contains directory-only links, while imported evidence
+    /// can use a publisher-specific source ID that is absent from the registry.
+    pub fn event_sources(&self, at: Time, historical: bool) -> Result<Vec<EventSource>> {
+        let mut names = std::collections::HashMap::new();
+        for item in catalog() {
+            names.insert(item.id, item.name);
+        }
+        if !historical {
+            for live in self.sources()? {
+                names.insert(live.config.id, live.config.name);
+            }
+        }
+        let mut query = self
+            .db
+            .prepare("SELECT DISTINCT source FROM revision WHERE observed<=? ORDER BY source")?;
+        let sources = query.query_map([at.timestamp_micros()], |r| r.get::<_, String>(0))?;
+        let mut keys = Vec::new();
+        for row in sources {
+            let id = row?;
+            let name = names.remove(&id).unwrap_or_else(|| id.clone());
+            keys.push(EventSource { id, name });
+        }
+        Ok(keys)
+    }
     pub fn events(&self, q: &Query, now: Time) -> Result<Page> {
         let limit = q.limit.unwrap_or(50).clamp(1, 200);
         let mut bare = q.clone();
@@ -170,11 +199,32 @@ impl Store {
         } else {
             None
         };
-        let (coverage, failed): (usize, usize) = self.db.query_row(
-            "SELECT count(last_success),count(error) FROM source",
-            [],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )?;
+        let (coverage, failed): (usize, usize) = if q.as_of.is_some() {
+            // Current health is mutable. Recover past successes from committed
+            // sync jobs and past failures from the ordered local audit trail.
+            self.db.query_row(
+                "WITH attempts AS (
+                     SELECT s.source,s.at,a.seq,1 AS ok FROM sync_run s
+                     JOIN job j ON j.id=s.id AND j.kind='sync' AND j.status='done'
+                     JOIN audit a ON a.subject=s.id AND a.action='import'
+                     WHERE s.at<=?1 AND s.result='ok'
+                     UNION ALL
+                     SELECT subject,at,seq,0 FROM audit WHERE action='sync' AND at<=?1 AND result<>'ok'
+                 ), ranked AS (
+                     SELECT source,ok,row_number() OVER (PARTITION BY source ORDER BY at DESC, seq DESC) AS n
+                     FROM attempts
+                 ) SELECT count(DISTINCT source) FILTER (WHERE ok=1),
+                       count(*) FILTER (WHERE ok=0 AND n=1) FROM ranked",
+                [snapshot.timestamp_micros()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?
+        } else {
+            self.db.query_row(
+                "SELECT count(last_success),count(error) FROM source",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?
+        };
         Ok(Page {
             items,
             next,
