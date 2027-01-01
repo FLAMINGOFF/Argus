@@ -13,6 +13,7 @@ on:
       - 'crates/application/src/store.rs'
       - 'apps/desktop/src/Feed.tsx'
       - 'apps/desktop/src/main.tsx'
+      - 'apps/desktop/src/ui.tsx'
       - 'scripts/performance.py'
       - 'apps/desktop/tests/performance.mjs'
       - 'apps/desktop/tests/harness.mjs'

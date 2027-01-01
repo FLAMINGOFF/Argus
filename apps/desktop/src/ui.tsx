@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { AlertCircle, LoaderCircle, RefreshCw, X } from "lucide-react";
 import type { Call, Failure, Home, Task, Rule } from "./api";
 import { Rest } from "./Brand";
@@ -66,16 +67,19 @@ export function useData<TValue>(load: () => Promise<TValue>, deps: unknown[]) {
     let current = true;
     fail(undefined);
     wait(true);
-    load()
-      .then((v) => {
-        if (current) set(v);
-      })
-      .catch((e) => {
-        if (current) fail(e);
-      })
-      .finally(() => {
-        if (current) wait(false);
-      });
+    // An answer from this computer usually arrives before the next frame. Draw
+    // it at once, so that the frame shows the answer and not a loading state.
+    const settle = (answer: () => void) => {
+      if (current)
+        flushSync(() => {
+          answer();
+          wait(false);
+        });
+    };
+    load().then(
+      (v) => settle(() => set(v)),
+      (e) => settle(() => fail(e)),
+    );
     return () => {
       current = false;
     };

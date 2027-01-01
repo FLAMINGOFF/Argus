@@ -269,3 +269,12 @@
 - 提交 `5014549` 的[原生构建](https://github.com/FLAMINGOFF/Argus/actions/runs/53159077798)通过。macOS 15.8.3 arm64 的 DMG 和 Windows Server 2025 x64 的 NSIS 安装程序各用两份资料完成安装、首启、重开和卸载，每次启动都通过 9 步自检。DMG 的 SHA-256 为 `f693b20cdd8bc36f8c08914dc0bad7ad8ff7a6a07b777242c5aa6c2919cb9492`，安装程序为 `736a1904b08017a79977b3f3426058119c6e513c58fbe232598f0ee5cf3e7898`。
 - 同一提交的[离线计量](https://github.com/FLAMINGOFF/Argus/actions/runs/53159108713)在两端均未超过原定上限。冷启动、检索、详情、图谱的 P95 在 macOS 上为 918.9、228.8、346.6、509.5 ms，在 Windows 上为 539.9、83.6、101.4、263.0 ms。macOS 详情的上限是 350 ms，余量很小。改动前最近三次由近及远为 342.0、348.1、351.7 ms，最早一次超限。这项检查以后仍可能偶尔失败。
 - 下一步逐页查看 macOS 和 Windows 的实际窗口，并试用读屏软件。`docs/evidence` 中的原生记录仍对应 7.0.0，发布新版本时再更新。
+
+### 打开详情少等一帧
+
+- 合并后 `8f0a8f6` 的[原生构建](https://github.com/FLAMINGOFF/Argus/actions/runs/53173850636)全部通过。[离线计量](https://github.com/FLAMINGOFF/Argus/actions/runs/53173850649)的 Windows 作业通过。macOS 作业第一次没有分到运行器，第二次详情 P95 为 352.4 ms，超过 350 ms 上限，其余各项达标。
+- 逐帧跟踪确认，本机查询约 5 ms 就返回，界面却把更新排进后面的任务，先画一帧加载状态，再画详情。`useData` 改为结果一到就更新，所有页面共用。计时测试、样本数和上限都没有改动。
+- 在同一份合成库上用原有的 `apps/desktop/tests/performance.mjs` 前后各量一遍。详情中位数从 100.1 降到 66.8 ms，P95 从 100.4 降到 83.6 ms。检索 P95 从 100.2 降到 66.9 ms。冷启动和图谱没有明显变化。数据来自 Linux 开发容器。
+- `test:e2e` 增加一项检查，要求详情的结果送达后，在同一轮任务内显示在页面上。修改前在这一步失败。修改后 7 组界面测试全部通过，用开发版构建重跑也没有 React 警告。
+- Linux 桌面程序在断网的 WebKitGTK 窗口中完成首启和重开各 9 步自检。24 个画面与上次逐像素比较，只有快速搜索的焦点位置不同，来自前一次修正。
+- `capacity.yml` 的触发路径加入 `apps/desktop/src/ui.tsx`，以后改动取数方式会自动重新计量。
