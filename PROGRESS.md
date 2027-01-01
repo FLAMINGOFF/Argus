@@ -266,4 +266,6 @@
 - 在同一份十万修订合成库上用 `apps/desktop/tests/performance.mjs` 前后各量一遍。中位数依次为旧界面、新界面：冷启动 572.6、522.7 ms，检索 66.3、50.0 ms，详情 100.1、100.1 ms，图谱 191.2、217.6 ms。详情 P95 为 100.4、100.5 ms。这组数据来自 Linux 开发容器，不替代三平台的完整计量。
 - 用 `npm run tauri -- build --no-bundle --ci` 编译 Linux 桌面程序，在断网的 WebKitGTK 2.52.6 窗口中完成首次启动和重开各 9 步自检。另在 WebKitGTK 中逐页核对 24 个画面的浅色、深色和窄窗口布局。
 - 首页与手册改用 [docs/images](docs/images) 中的当前截图。`docs/evidence/ui` 保留 7.0.0 验收时的画面。
-- 下一步在 macOS 和 Windows 重新构建安装包，复验首次启动、重开、卸载与读屏，并按三平台重新计量。7.0.0 的原生记录对应改动前的界面。
+- 提交 `5014549` 的[原生构建](https://github.com/FLAMINGOFF/Argus/actions/runs/53159077798)通过。macOS 15.8.3 arm64 的 DMG 和 Windows Server 2025 x64 的 NSIS 安装程序各用两份资料完成安装、首启、重开和卸载，每次启动都通过 9 步自检。DMG 的 SHA-256 为 `f693b20cdd8bc36f8c08914dc0bad7ad8ff7a6a07b777242c5aa6c2919cb9492`，安装程序为 `736a1904b08017a79977b3f3426058119c6e513c58fbe232598f0ee5cf3e7898`。
+- 同一提交的[离线计量](https://github.com/FLAMINGOFF/Argus/actions/runs/53159108713)在两端均未超过原定上限。冷启动、检索、详情、图谱的 P95 在 macOS 上为 918.9、228.8、346.6、509.5 ms，在 Windows 上为 539.9、83.6、101.4、263.0 ms。macOS 详情的上限是 350 ms，余量很小。改动前最近三次由近及远为 342.0、348.1、351.7 ms，最早一次超限。这项检查以后仍可能偶尔失败。
+- 下一步逐页查看 macOS 和 Windows 的实际窗口，并试用读屏软件。`docs/evidence` 中的原生记录仍对应 7.0.0，发布新版本时再更新。

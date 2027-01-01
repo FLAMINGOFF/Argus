@@ -30,7 +30,7 @@ Match security advisories to your software inventory and SBOMs, replay changes, 
 - 个人资料保存在本机，可创建加密备份。团队服务独立部署，通过系统浏览器登录，使用成员权限、独立审批和审计。个人工作区不会自动上传。
 
 |启动页|今日概览|
-|---|---|
+|:---:|:---:|
 |![启动页，三个入口后面是一圈会跟随指针的孔雀翎眼](docs/images/launcher.png)|![今日概览，按优先级列出未结事项和最近判断](docs/images/today.png)|
 |**证据图谱**|**深色外观**|
 |![SC-042 的一跳关系，实线已确认，虚线需核对，点线已被取代](docs/images/graph.png)|![深色外观下的情报流和一条公告的详情](docs/images/dark.png)|
