@@ -193,6 +193,24 @@ try {
   await click("生成简报");
   await see("[adv-v1]");
   await shot("daily");
+  await click("导出公开版");
+  await page.locator(".public-copy").waitFor();
+  for (const kind of ["PDF", "DOCX", "Markdown"]) {
+    await page
+      .locator("dialog")
+      .getByRole("button", { name: kind, exact: true })
+      .click();
+    await click("保存到文件");
+    await page
+      .locator(".artifact-list small")
+      .filter({ hasText: (kind === "Markdown" ? "MD" : kind) + " · 保存成功" })
+      .waitFor();
+  }
+  await shot("public-copy");
+  await click("保存到文件");
+  await see("该文件已存在");
+  await see("重试导出");
+  await page.keyboard.press("Escape");
   await page.locator(".report .link").first().click();
   await see("当前版本满足公告要求");
   assert(!(await page.locator(".detail").innerText()).includes("4.8.4"));

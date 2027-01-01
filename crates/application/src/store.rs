@@ -10,13 +10,14 @@ use std::{
 pub struct Store {
     pub(crate) db: Connection,
 }
-pub const SCHEMA: i64 = 5;
+pub const SCHEMA: i64 = 6;
 const MIGRATIONS: &[&str] = &[
     include_str!("../../../migrations/sqlite/001.sql"),
     include_str!("../../../migrations/sqlite/002.sql"),
     include_str!("../../../migrations/sqlite/003.sql"),
     include_str!("../../../migrations/sqlite/004.sql"),
     include_str!("../../../migrations/sqlite/005.sql"),
+    include_str!("../../../migrations/sqlite/006.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]

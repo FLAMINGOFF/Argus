@@ -297,6 +297,14 @@ pub fn issues_csv(issues: &[Issue]) -> Result<Vec<u8>> {
     writer.into_inner().map_err(|_| err("io"))
 }
 pub fn atomic_new(file: &Path, bytes: &[u8]) -> Result<()> {
+    use std::io::Write;
+    atomic_with(file, bytes, |f, data| Ok(f.write_all(data)?))
+}
+fn atomic_with(
+    file: &Path,
+    bytes: &[u8],
+    write: impl FnOnce(&mut std::fs::File, &[u8]) -> Result<()>,
+) -> Result<()> {
     let dir = file.parent().ok_or_else(|| err("unsafe_path"))?;
     checked_dir(dir)?;
     if file.exists() || file.is_symlink() {
@@ -305,8 +313,7 @@ pub fn atomic_new(file: &Path, bytes: &[u8]) -> Result<()> {
     let mut tmp = tempfile::Builder::new()
         .prefix(".argus-")
         .tempfile_in(dir)?;
-    use std::io::Write;
-    tmp.write_all(bytes)?;
+    write(tmp.as_file_mut(), bytes)?;
     tmp.as_file().sync_all()?;
     if hash(read_selected(tmp.path(), bytes.len())?) != hash(bytes) {
         return Err(err("write_failed"));
@@ -314,4 +321,40 @@ pub fn atomic_new(file: &Path, bytes: &[u8]) -> Result<()> {
     tmp.persist_noclobber(file)
         .map_err(|e| Error::from(e.error))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+    #[test]
+    fn interrupted_temp_cleanup_and_out_of_space() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("new.pdf");
+        let old = dir.path().join("previous.pdf");
+        let bytes = vec![73; 8192];
+        atomic_new(&old, b"old intact").unwrap();
+        for (code, expected) in [
+            (std::io::ErrorKind::StorageFull, "disk_full"),
+            (std::io::ErrorKind::Interrupted, "interrupted"),
+        ] {
+            let error = atomic_with(&file, &bytes, |f, data| {
+                f.write_all(&data[..2048])?;
+                Err(std::io::Error::from(code).into())
+            })
+            .unwrap_err();
+            assert_eq!(error.code, expected);
+            assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+            assert_eq!(std::fs::read(&old).unwrap(), b"old intact");
+        }
+        assert_eq!(
+            atomic_with(&file, &bytes, |f, data| Ok(f.write_all(&data[..16])?))
+                .unwrap_err()
+                .code,
+            "write_failed"
+        );
+        assert!(!file.exists());
+        atomic_new(&file, &bytes).unwrap();
+        assert_eq!(std::fs::read(file).unwrap(), bytes);
+    }
 }

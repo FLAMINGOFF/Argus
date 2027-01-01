@@ -1,3 +1,5 @@
+import { ExportReport } from "./Publication";
+import { Download } from "lucide-react";
 import { useState } from "react";
 import { CalendarDays, Newspaper, RefreshCw, ArrowUpRight } from "lucide-react";
 import { useData, useUI, Load, Empty, Title } from "./ui";
@@ -45,6 +47,7 @@ export function Reports() {
   const { t, cycle, call, refresh, format, notify, fail, home, go, selected } =
     useUI();
   const list = useData(() => call("reports", {}), [cycle]);
+  const [exporting, show] = useState(false);
   const [id, select] = useState<string | undefined>(selected),
     [kind, setKind] = useState<Kind>("daily"),
     [at, setAt] = useState(""),
@@ -139,7 +142,24 @@ export function Reports() {
             ))}
           </section>
           <article className="pane stack report">
-            <h1>{r.body.title}</h1>
+            <div className="row between wrap">
+              <h1>{r.body.title}</h1>
+              <button onClick={() => show(true)}>
+                <Download />
+                {t("导出公开版", "Export public copy")}
+              </button>
+            </div>
+            {exporting && (
+              <ExportReport key={r.id} id={r.id} close={() => show(false)} />
+            )}
+            {r.body.gaps.length > 0 && (
+              <details>
+                <summary>
+                  {t("缺失日期", "Missing dates")} · {r.body.gaps.length}
+                </summary>
+                <small>{r.body.gaps.join(", ")}</small>
+              </details>
+            )}
             <small>
               {format(r.at)} · {r.body.period.key} · v{r.revision}
             </small>

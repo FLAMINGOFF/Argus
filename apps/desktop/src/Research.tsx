@@ -1,3 +1,4 @@
+import { UseControl } from "./Publication";
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
@@ -434,6 +435,7 @@ function Reader({
           )}
         </p>
       )}
+      <UseControl key={a.evidence_id} reference={a.evidence_id} />
       <div className="study-guide">
         <strong>
           <BookOpen />

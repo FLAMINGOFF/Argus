@@ -1976,3 +1976,33 @@ dialog .tablewrap {
   background: #ffdf8a;
   color: #412906;
 }
+
+.public-copy {
+  max-height: 43vh;
+  overflow: auto;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.public-copy h3 {
+  color: var(--teal);
+  margin: 17px 0 6px;
+}
+.public-copy small,
+.public-copy p {
+  display: block;
+  margin-top: 7px;
+}
+.artifact-list {
+  max-height: 130px;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+.artifact-list > div {
+  padding-block: 9px;
+}
+summary > svg {
+  margin-right: 6px;
+  vertical-align: middle;
+}

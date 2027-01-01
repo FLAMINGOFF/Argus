@@ -4,8 +4,14 @@ use std::{
     io::{self, BufRead},
     sync::Arc,
 };
-struct Headless;
+struct Headless(std::path::PathBuf);
 impl Host for Headless {
+    fn save_as(&self, suggested: &str) -> Result<std::path::PathBuf> {
+        if !suggested.starts_with("Argus-") || suggested.contains(['/', '\\']) {
+            return Err(err("native_required"));
+        }
+        Ok(self.0.join(suggested))
+    }
     fn choose_file(&self, format: &str) -> Result<std::path::PathBuf> {
         if format != "paper_pdf" {
             return Err(err("native_required"));
@@ -21,7 +27,10 @@ fn main() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
-    let app = Desktop::new(WorkspaceRoot::new(dir.path()).unwrap(), Arc::new(Headless));
+    let app = Desktop::new(
+        WorkspaceRoot::new(dir.path()).unwrap(),
+        Arc::new(Headless(dir.path().to_owned())),
+    );
     let input = io::stdin();
     for line in input.lock().lines().map_while(std::result::Result::ok) {
         let result: Result<serde_json::Value> = serde_json::from_str::<Request>(&line)

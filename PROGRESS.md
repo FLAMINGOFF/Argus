@@ -50,3 +50,9 @@
 
 - V6-03 至 05 已接入导入预览、原件校验、独立 PDF 解析进程、版本卡、片段定位、收藏、私人笔记、候选与周报。文章摘录只提取可定位的标题段落，无 OCR 或稳定阅读顺序时显示限制。相似题名不自动合并。SQLite 第 5 版重建标识映射。测试夹具 examples/two-column.pdf 由 scripts/make_paper.py 生成。
 - cargo test -p argus-application --test research -- --nocapture 通过 3 项，核对了 8 处引文和 3 个未知字段。工作区测试与 Clippy 全过。npm run build 和 npm run test:e2e 通过，验证四次引文跳转、收藏、私人笔记以及 390 像素布局。下一步为 V6 简报交换与恢复。
+
+### V6 · 简报与恢复
+
+- V6-06、07、09 已实现。发布预览使用不可变简报和实时来源授权两次核对。本地记录每次导出状态与摘要。新文件同目录暂存并校验，重名时不覆盖，支持新请求重试。SQLite 第 6 版支持单份证据撤权及交换账本。
+- 工作区 cargo test --workspace --locked 通过 49 项，含中途写入 2 KiB 后磁盘不足或中断的模拟、写入截断、预览后撤回、中文与空格路径以及重复请求。Clippy、桌面构建与端到端检查通过。离线演示外的本地工作区完成三次导出与一次同名拒绝。
+- cargo run -p argus-application --example documents -- artifacts/docs2 生成同一虚构月报。scripts/check_documents.py 用 PyMuPDF、python-docx、markdown-it-py 和 LibreOffice 渲染文件逐项复验 60 段、9 条链接、全部 6 个版面，未发现截断或隐私标记。源字体由 scripts/build_font.py 从指定校验值构建，保留 SIL OFL 许可。下一步为 TraceGraph 与 Aether 文件交接。

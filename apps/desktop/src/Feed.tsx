@@ -1,3 +1,4 @@
+import { UseControl } from "./Publication";
 import { AnalysisPanel } from "./Analysis";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -845,6 +846,9 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
                 {r.unsupported ? t("条件待核实", "Unsupported constraint") : ""}
               </p>
             ))}
+            {!asOf && (
+              <UseControl key={open.evidence_id} reference={open.evidence_id} />
+            )}
             {open.url && (
               <>
                 <small>{open.url}</small>

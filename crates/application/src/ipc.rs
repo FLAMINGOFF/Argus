@@ -148,6 +148,23 @@ pub enum Command {
         #[serde(default)]
         offset: usize,
     },
+    Uses {
+        reference: String,
+    },
+    Restrict {
+        reference: String,
+        block_ai: bool,
+        block_copy: bool,
+    },
+    Artifacts,
+    Publication {
+        id: String,
+    },
+    ExportReport {
+        id: String,
+        format: Format,
+        fingerprint: String,
+    },
     Reports,
     Generate {
         kind: ReportKind,
@@ -349,6 +366,26 @@ impl Desktop {
                 favorites,
                 offset,
             } => json!(store.studies(&q, favorites, offset)?),
+            Command::Uses { reference } => json!(store.uses(&reference)?),
+            Command::Restrict {
+                reference,
+                block_ai,
+                block_copy,
+            } => json!(store.restrict(rid, &reference, block_ai, block_copy, now)?),
+            Command::Artifacts => json!(store.artifacts()?),
+            Command::Publication { id } => json!(store.publication(&id)?),
+            Command::ExportReport {
+                id,
+                format,
+                fingerprint,
+            } => json!(store.export_report(
+                rid,
+                &id,
+                format,
+                &fingerprint,
+                now,
+                self.host.as_ref()
+            )?),
             Command::Reports => json!(store.reports()?),
             Command::Generate { kind, at } => {
                 json!(store.generate(rid, kind, at.unwrap_or(now), now)?)

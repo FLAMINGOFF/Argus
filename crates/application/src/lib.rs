@@ -1,4 +1,8 @@
 //! Local application services. Every workspace owns an independent SQLite file.
+mod export;
+pub use export::*;
+mod docx;
+mod pdf_render;
 mod research;
 pub use research::*;
 mod paper_pdf;
@@ -89,6 +93,7 @@ impl From<std::io::Error> for Error {
     fn from(e: std::io::Error) -> Self {
         err(match e.kind() {
             std::io::ErrorKind::StorageFull => "disk_full",
+            std::io::ErrorKind::Interrupted => "interrupted",
             std::io::ErrorKind::PermissionDenied => "access_denied",
             std::io::ErrorKind::AlreadyExists => "file_exists",
             _ => "io",

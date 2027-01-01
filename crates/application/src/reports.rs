@@ -50,6 +50,8 @@ pub struct ReportBody {
     pub changed: usize,
     pub open: usize,
     pub gaps: Vec<String>,
+    #[serde(default)]
+    pub trends: Vec<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Report {
@@ -157,6 +159,16 @@ pub(crate) fn public_copy(a: &Article, db: &Connection) -> Result<bool> {
         || private_fragment(&a.external_id)
         || private_fragment(&a.source)
         || private_fragment(&a.text)
+        || private_fragment(&a.evidence_id)
+        || private_fragment(&a.event_id)
+        || private_fragment(&a.product)
+        || a.url
+            .as_deref()
+            .is_some_and(|url| source_url(url).is_err() || private_fragment(url))
+        || db
+            .prepare_cached("SELECT 1 FROM use_control WHERE ref=? AND block_copy")?
+            .exists([&a.evidence_id])?
+        || withdrawn_now(db, a)?
     {
         return Ok(false);
     }
@@ -197,6 +209,32 @@ fn gaps(db: &Connection, period: &Period) -> Result<Vec<String>> {
     }
     Ok(list)
 }
+pub fn date_ranges(dates: &[String]) -> String {
+    let mut ranges: Vec<(NaiveDate, NaiveDate)> = vec![];
+    for date in dates {
+        if let Ok(d) = date.parse::<NaiveDate>() {
+            if let Some((_, end)) = ranges.last_mut()
+                && end.succ_opt() == Some(d)
+            {
+                *end = d;
+                continue;
+            }
+            ranges.push((d, d));
+        }
+    }
+    ranges
+        .into_iter()
+        .map(|(a, b)| {
+            if a == b {
+                a.to_string()
+            } else {
+                format!("{a} – {b}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<ReportBody> {
     let en = period.locale == "en";
     let l = |zh: &str, en_text: &str| {
@@ -238,6 +276,9 @@ fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<Report
     let mut sources = vec![];
     let mut sections = vec![];
     let mut ranked = vec![];
+    let zone: Tz = period.zone.parse().map_err(|_| err("invalid_time"))?;
+    let mut by_week = [(0usize, 0usize); 5];
+    let week = |a: &Article| ((a.observed_at.with_timezone(&zone).day() - 1) / 7) as usize;
     for (id, list) in &grouped {
         let existing=db.prepare_cached("SELECT 1 FROM revision WHERE event_id=? AND observed<? AND json_extract(body,'$.kind')!='reprint' LIMIT 1")?.exists(params![id,start])?;
         let a = if is_week {
@@ -258,10 +299,12 @@ fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<Report
             continue;
         }
         if !existing {
-            new_events += 1
+            new_events += 1;
+            by_week[week(&list[0])].0 += 1;
         }
         if existing || list.len() > 1 {
-            changed += 1
+            changed += 1;
+            by_week[week(&list[usize::from(!existing)])].1 += 1;
         }
         ranked.push((choice.score, choice, a, existing, list.len()));
     }
@@ -350,6 +393,26 @@ fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<Report
     )?;
     let open = tasks.iter().filter(|t| t.outstanding).count();
     let gaps = gaps(db, &period)?;
+    let mut trends = vec![];
+    if period.kind == ReportKind::Monthly {
+        let last = (period.cutoff - Duration::microseconds(1))
+            .with_timezone(&zone)
+            .day();
+        for (number, (new, updated)) in by_week.iter().enumerate() {
+            let begin = (number * 7 + 1) as u32;
+            if begin > last {
+                break;
+            }
+            let end = (begin + 6).min(last);
+            let days_missing = gaps
+                .iter()
+                .filter_map(|s| s.parse::<NaiveDate>().ok())
+                .filter(|d| (begin..=end).contains(&d.day()))
+                .count();
+            trends.push(if en{format!("Days {begin:02}–{end:02} · {new} new · {updated} first updates · {days_missing} missing days")}
+                else{format!("{begin:02}–{end:02} 日 · 新增 {new} · 首次变化 {updated} · 缺失 {days_missing} 天")});
+        }
+    }
     let mut summary = vec![
         format!(
             "{} {} — {} · {} · {}",
@@ -390,9 +453,10 @@ fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<Report
                 "未记录成功同步或导入，数据不足",
                 "No successful sync or import recorded"
             ),
-            gaps.join(", ")
+            date_ranges(&gaps)
         ))
     }
+    summary.extend(trends.clone());
     sections.insert(
         0,
         Section {
@@ -409,6 +473,7 @@ fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<Report
         new_events,
         changed,
         open,
+        trends,
         gaps,
     })
 }

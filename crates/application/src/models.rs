@@ -194,7 +194,7 @@ pub fn local_endpoint(s: &str) -> Result<Url> {
 pub fn private_fragment(s: &str) -> bool {
     static PATTERN: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
-        r"(?i)(?:sk-[\w-]{12,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|(?:api[_-]?key|secret|password|token)\s*[:=]|authorization\s*:|bearer\s+\S+|/(?:users|home|private|var/log)/|[A-Za-z]:\\|-----BEGIN [A-Z ]*PRIVATE KEY|[\w.%-]+@[\w.-]+\.[a-z]{2,}|(?:^|\s)(?:10\.|192\.168\.|127\.|169\.254\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)[0-9.]+|[\w-]+\.(?:internal|local)\b)").unwrap()
+        r"(?i)(?:sk-[\w-]{12,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|(?:api[_-]?key|secret|password|token)\s*[:=]|authorization\s*:|bearer\s+\S+|/(?:users|home|private|var/log)/|[A-Za-z]:\\|-----BEGIN [A-Z ]*PRIVATE KEY|[\w.%-]+@[\w.-]+\.[a-z]{2,}|(?:^|\s)(?:(?:10|127)\.[0-9]{1,3}|192\.168|169\.254|172\.(?:1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}\b|[\w-]+\.(?:internal|local)\b)").unwrap()
     });
     PATTERN.is_match(s)
 }
@@ -796,6 +796,14 @@ impl Store {
             })
             .take(8)
         {
+            if self
+                .db
+                .prepare_cached("SELECT 1 FROM use_control WHERE ref=? AND block_ai")?
+                .exists([&a.evidence_id])?
+                || withdrawn_now(&self.db, a)?
+            {
+                continue;
+            }
             let approved: Option<String> = self
                 .db
                 .query_row("SELECT config FROM source WHERE id=?", [&a.source], |r| {

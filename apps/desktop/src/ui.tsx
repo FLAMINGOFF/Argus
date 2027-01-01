@@ -141,6 +141,22 @@ export function errorLabel(t: T, error: unknown) {
       "已有操作进行中，请稍后重试。",
       "Another operation is in progress. Try again shortly.",
     ),
+    extension_mismatch: t(
+      "请使用所选格式的扩展名。",
+      "Use the selected file extension.",
+    ),
+    disk_full: t(
+      "磁盘空间不足，请释放空间后重试。",
+      "Free disk space and retry.",
+    ),
+    interrupted: t(
+      "写入中断，可另选文件重试。",
+      "Write interrupted. Pick a new file and retry.",
+    ),
+    preview_changed: t(
+      "授权或内容已变化，请重新核对预览。",
+      "Content or permissions changed. Review the preview again.",
+    ),
     storage: t("无法访问本地数据库。", "Unable to access local storage."),
     cancelled: t("已取消", "Cancelled"),
   };
