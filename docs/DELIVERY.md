@@ -13,7 +13,7 @@
 |Argus_7.0.0_x64-setup.exe|13794427|f9c8bd3bf46c0f931d2d93448774a70142d0c9e349dd0ef9fe2bfd9968942d92|[GNU 交叉 NSIS](evidence/native-x86_64-pc-windows-gnu.json)，未签名。7-Zip 解包并检查应用和加载器架构、变更标记、许可|
 |Argus-7.0.0-team-linux-amd64.zip|41111525|38138df1c6dc11f2e2d9623081a0f386d1e96a415c53ba34c8c6ef828b9b8828|[部署归档](evidence/team-archive.txt)，镜像、配置、迁移、OpenAPI、构建输入及许可共 81 项，已解压和复核|
 |argus-team-7.0.0-linux-amd64.tar.gz|34405173|305cbe1caa55c2cc2630f21a104829870025ea841837c28c5713da94bdab9b2d|[部署包内的镜像](evidence/container.txt)，6 层，运行用户 10001，镜像未签名|
-|Argus-7.0.0-linux-x64-test.tar.gz|15651019|773c864c8238a9d8da641a6f3d20cdf2ccfedb3f4b94c5df093e7a1db9ff6483|[附加测试程序](evidence/linux-archive.txt)，Debian 13 x64，未签名，依赖 GTK 和 WebKitGTK|
+|Argus-7.0.0-linux-x64-test.tar.gz|15651040|97d8ab74f55a446eab11b284d69d8cb040e97c04f93c3145ae19e8a337d53886|[附加测试程序](evidence/linux-archive.txt)，Debian 13 x64，未签名，依赖 GTK 和 WebKitGTK，仅支持本机模型|
 
 服务镜像标识为 sha256:0f8be9ca34ddc1e0c48c790962c6b4fe3fca6687f8d498a15b9e3e299d4c21e1。同一主机下测试了无特权运行、单独数据库角色、HTTP 和受证书保护的 HTTPS。数据库和 Caddy 的固定版本镜像需单独取得。OIDC 联调使用合成签发方。[备份与恢复](evidence/team-contracts.txt)在测试实例进行，生产身份和配置未使用。
 

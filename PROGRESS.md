@@ -175,3 +175,7 @@
 
 - V0-08 通过。2027-01-01 09:02 UTC 首次 main 快进至 ee66bfe。跟踪分支、GitHub 分支与 ls-remote 一致。30 条新增记录的双重登录名、ID 与邮箱已逐条核对。V0-09 暂为 BLOCKED。含匿名项仅返回一名 FLAMINGOFF，贡献数仅 1，低于已实收的 31 条。原始核验输出见 docs/evidence/github.txt。
 - V7-09 的清单与归档核对通过。305 项源码对照 ZIP，二进制补丁重新应用到交接基线后文件树相同。完整 Git 包离线克隆及 fsck 通过。证据见 docs/evidence/archive.txt。Windows/macOS 原生结果和统计缓存仍单列。下一步独立交付只读 CI 配置，并按主机实际运行情况更新终验。
+
+### 附加测试程序说明
+
+- 4e8efff 已在 main 收件，提交双身份核对通过。09:05 UTC 贡献计数仍为 1。核对发现 Linux 测试包内的使用说明未写清云端凭据后端的平台范围。更正说明和摘要，重复解压及 sha256sum 验证。两次归档仅 README.txt 与 SHA256SUMS 不同，程序摘要不变。Windows 与团队归档不变。

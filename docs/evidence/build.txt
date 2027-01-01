@@ -151,8 +151,8 @@ Delivered package byte counts and checksums
 artifacts/team/Argus-7.0.0-team-linux-amd64.zip 41111525
 artifacts/team/argus-team-7.0.0-linux-amd64.tar.gz 34405173
 artifacts/windows/Argus_7.0.0_x64-setup.exe 13794427
-artifacts/linux/Argus-7.0.0-linux-x64-test.tar.gz 15651019
+artifacts/linux/Argus-7.0.0-linux-x64-test.tar.gz 15651040
 38138df1c6dc11f2e2d9623081a0f386d1e96a415c53ba34c8c6ef828b9b8828  artifacts/team/Argus-7.0.0-team-linux-amd64.zip
 305cbe1caa55c2cc2630f21a104829870025ea841837c28c5713da94bdab9b2d  artifacts/team/argus-team-7.0.0-linux-amd64.tar.gz
 f9c8bd3bf46c0f931d2d93448774a70142d0c9e349dd0ef9fe2bfd9968942d92  artifacts/windows/Argus_7.0.0_x64-setup.exe
-773c864c8238a9d8da641a6f3d20cdf2ccfedb3f4b94c5df093e7a1db9ff6483  artifacts/linux/Argus-7.0.0-linux-x64-test.tar.gz
+97d8ab74f55a446eab11b284d69d8cb040e97c04f93c3145ae19e8a337d53886  artifacts/linux/Argus-7.0.0-linux-x64-test.tar.gz

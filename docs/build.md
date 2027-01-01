@@ -95,7 +95,7 @@ GNU 安装程序位于 target/x86_64-pc-windows-gnu/release/bundle/nsis/。Linux
 
 ### Linux 附加测试程序
 
-交付清单还列出 Debian 13 x86_64 断网自检所用的未签名二进制归档。它依赖系统的 GTK 3、WebKitGTK 4.1、libsoup 3、D-Bus、桌面门户与中文字体。核对外层 SHA-256 后，解压到空目录。在图形会话中用普通用户进入解压目录，执行 sha256sum --check SHA256SUMS，随后运行 ./argus-desktop。随附文件含第三方许可、入门样例和这次原生自检的独立记录。个人工作区单独保留在用户数据目录中。
+交付清单还列出 Debian 13 x86_64 断网自检所用的未签名二进制归档。它依赖系统的 GTK 3、WebKitGTK 4.1、libsoup 3、D-Bus、桌面门户与中文字体。核对外层 SHA-256 后，解压到空目录。在图形会话中用普通用户进入解压目录，执行 sha256sum --check SHA256SUMS，随后运行 ./argus-desktop。随附文件含第三方许可、入门样例和这次原生自检的独立记录。Linux 测试版未接入 Windows 和 macOS 才支持的系统凭据存储，只能选用本机模型。个人工作区单独保留在用户数据目录中。
 
 ### 复核团队归档
 
