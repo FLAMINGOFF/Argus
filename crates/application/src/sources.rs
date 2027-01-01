@@ -33,6 +33,7 @@ pub struct Health {
     pub last_success: Option<Time>,
     pub next_due: Option<Time>,
     pub failures: u32,
+    pub job_status: Option<String>,
     pub error: Option<String>,
     pub isolated: usize,
 }
@@ -211,7 +212,8 @@ impl Transport for Https {
             content_type: h(header::CONTENT_TYPE).unwrap_or_default(),
             etag: h(header::ETAG),
             next,
-            retry_after: h(header::RETRY_AFTER).and_then(|s| s.parse().ok()),
+            retry_after: h(header::RETRY_AFTER)
+                .and_then(|s| retry_delay(&s, chrono::Utc::now().fixed_offset())),
         };
         if status == 200 {
             response
@@ -224,9 +226,22 @@ impl Transport for Https {
         Ok(download)
     }
 }
+fn retry_delay(value: &str, now: Time) -> Option<u64> {
+    let value = value.trim();
+    if let Ok(seconds) = value.parse::<u64>() {
+        return Some(seconds);
+    }
+    let until = chrono::DateTime::parse_from_rfc2822(value).ok()?;
+    let millis = (until - now).num_milliseconds().max(0) as u64;
+    Some(millis.div_ceil(1000))
+}
+
 fn url_for(source: &Source, cursor: Option<&str>) -> Result<Url> {
     let mut url = source_url(&source.url)?;
     if let Some(value) = cursor.filter(|v| !v.is_empty()) {
+        if value.len() > 4096 || value.chars().any(char::is_control) {
+            return Err(err("invalid_cursor"));
+        }
         match source.format.as_str() {
             "epss" => {
                 url.query_pairs_mut().append_pair("offset", value);
@@ -242,8 +257,16 @@ fn url_for(source: &Source, cursor: Option<&str>) -> Result<Url> {
     }
     Ok(url)
 }
-fn next_cursor(source: &Source, response: &Download) -> Result<String> {
+fn next_cursor(source: &Source, response: &Download, cursor: Option<&str>) -> Result<String> {
     if source.format == "ghsa" {
+        if let Some(next) = &response.next
+            && (next.is_empty()
+                || next.len() > 4096
+                || next.chars().any(char::is_control)
+                || Some(next.as_str()) == cursor)
+        {
+            return Err(err("invalid_cursor"));
+        }
         return Ok(response.next.clone().unwrap_or_default());
     }
     if !matches!(source.format.as_str(), "epss" | "nvd") {
@@ -256,14 +279,28 @@ fn next_cursor(source: &Source, response: &Download) -> Result<String> {
         (&v["startIndex"], &v["vulnerabilities"], &v["totalResults"])
     };
     let count = items.as_array().map_or(0, Vec::len) as u64;
-    let end = pos.as_u64().unwrap_or_default().saturating_add(count);
-    Ok(if count > 0 && end < total.as_u64().unwrap_or_default() {
+    let number = |v: &Value| v.as_u64().or_else(|| v.as_str()?.parse().ok());
+    let start = number(pos)
+        .or_else(|| cursor.is_none().then_some(0))
+        .ok_or_else(|| err("invalid_cursor"))?;
+    let expected = cursor
+        .unwrap_or("0")
+        .parse::<u64>()
+        .map_err(|_| err("invalid_cursor"))?;
+    let end = start
+        .checked_add(count)
+        .ok_or_else(|| err("invalid_cursor"))?;
+    let total = number(total).unwrap_or(end);
+    if expected != start || (count == 0 && end < total) {
+        return Err(err("invalid_cursor"));
+    }
+    Ok(if end < total {
         end.to_string()
     } else {
         String::new()
     })
 }
-fn validate_source(s: &Source) -> Result<()> {
+pub(crate) fn validate_source(s: &Source) -> Result<()> {
     let u = source_url(&s.url)?;
     if s.name.trim().is_empty()
         || s.name.len() > 160
@@ -324,7 +361,13 @@ pub fn collect_page(
     let source = cfg.id.as_str();
     let url = url_for(cfg, cursor)?;
     let res = transport.fetch(&url, if cursor.is_none() { tag } else { None })?;
-    *retry_after = res.retry_after.unwrap_or(0).min(604800);
+    *retry_after = res.retry_after.unwrap_or_default();
+    if *retry_after > u32::MAX as u64 {
+        return Err(err("invalid_retry_after"));
+    }
+    if res.status == 304 && (tag.is_none_or(str::is_empty) || cursor.is_some()) {
+        return Err(err("bad_response"));
+    }
     match res.status {
         200 | 304 => {}
         429 => return Err(err("rate_limited")),
@@ -374,7 +417,7 @@ pub fn collect_page(
     let next = if res.status == 304 {
         String::new()
     } else {
-        next_cursor(cfg, &res)?
+        next_cursor(cfg, &res, cursor)?
     };
     Ok(SourcePage {
         response: res,
@@ -392,11 +435,12 @@ impl Store {
                 last_success: None,
                 next_due: None,
                 failures: 0,
+                job_status: None,
                 error: None,
                 isolated: 0,
             })
             .collect();
-        let mut stmt=self.db.prepare("SELECT config,cursor,last_success,next_due,failures,error,isolated FROM source ORDER BY id")?;
+        let mut stmt=self.db.prepare("SELECT config,cursor,last_success,next_due,failures,error,isolated,(SELECT status FROM job WHERE subject=source.id ORDER BY rowid DESC LIMIT 1) FROM source ORDER BY id")?;
         let mut r = stmt.query([])?;
         while let Some(row) = r.next()? {
             let h = Health {
@@ -407,6 +451,7 @@ impl Store {
                 failures: row.get(4)?,
                 error: row.get(5)?,
                 isolated: row.get(6)?,
+                job_status: row.get(7)?,
             };
             if let Some(existing) = list.iter_mut().find(|s| s.config.id == h.config.id) {
                 *existing = h;
@@ -434,6 +479,9 @@ impl Store {
                     .optional()?;
                 if let Some(old) = old {
                     let previous: Source = decode(&old)?;
+                    if previous != s {
+                        jobs::revoke(tx, Some(&s.id))?;
+                    }
                     if previous.url != s.url {
                         tx.execute(
                             "UPDATE source SET cursor=NULL,etag=NULL,last_success=NULL WHERE id=?",
@@ -450,210 +498,20 @@ impl Store {
             },
         )
     }
-    pub fn job_log(&self) -> Result<Value> {
-        let jobs: Vec<Value> = rows(
-            &self.db,
-            "SELECT json_object('id',id,'source',subject,'status',status,'attempt',attempt,'progress',progress,'next_run',next_run,'error',error,'at',at) FROM job ORDER BY at DESC LIMIT 100",
-            [],
-        )?;
-        let issues: Vec<Value> = rows(
-            &self.db,
-            "SELECT json_object('run',run,'row',row_no,'code',code) FROM quarantine ORDER BY rowid DESC LIMIT 100",
-            [],
-        )?;
-        Ok(json!({"jobs":jobs,"issues":issues}))
-    }
-    pub fn cancel(&mut self, request: &str, job: &str, at: Time) -> Result<Value> {
-        once(&mut self.db, request, &digest("cancel", &job)?, at, |tx| {
-            let changed=tx.execute("UPDATE job SET cancelled=1,status='cancelled',lease_until=NULL WHERE id=? AND status IN ('running','retry')",[job])?;
-            Ok(json!({"cancelled":changed>0}))
-        })
-    }
-    pub fn sync(
-        &mut self,
-        id: &str,
-        source: &str,
-        at: Time,
-        transport: &impl Transport,
-    ) -> Result<SyncResult> {
-        if !valid_id(id) {
-            return Err(err("missing_request_id"));
-        }
-        if !self.preferences()?.online || self.is_demo()? {
-            return Err(err("offline"));
-        }
-        let health = self
-            .sources()?
-            .into_iter()
-            .find(|h| h.config.id == source)
-            .ok_or_else(|| err("invalid_source"))?;
-        let cfg = &health.config;
-        if !cfg.enabled || !cfg.save {
-            return Err(err("source_disabled"));
-        }
-        validate_source(cfg)?;
-        let tx = self
-            .db
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let old: Option<(String, String, Option<i64>, Option<String>)> = tx
-            .query_row(
-                "SELECT subject,status,next_run,error FROM job WHERE id=?",
-                [id],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-            )
-            .optional()?;
-        let now = at.timestamp_micros();
-        let lease = now + 90_000_000;
-        if let Some((original, status, next, error)) = old {
-            if source != original {
-                return Err(err("request_conflict"));
-            }
-            if status != "retry" || next.is_some_and(|t| t > now) {
-                let stats = if status == "done" {
-                    rows(&tx, "SELECT body FROM receipt WHERE id=?", [id])?.pop()
-                } else {
-                    None
-                };
-                return Ok(SyncResult {
-                    job_id: id.into(),
-                    status,
-                    stats,
-                    error,
-                    next: next.map(from_micros).transpose()?,
-                });
-            }
-            tx.execute("UPDATE job SET attempt=attempt+1,status='running',error=NULL,lease_until=?,heartbeat=? WHERE id=?",params![lease,now,id])?;
-        } else {
-            if tx
-                .prepare("SELECT 1 FROM job WHERE subject=? AND status IN ('running','retry')")?
-                .exists([source])?
-            {
-                return Err(err("busy"));
-            }
-            tx.execute("INSERT INTO job(id,kind,subject,status,at,attempt,lease_until,heartbeat) VALUES(?,'sync',?,'running',?,1,?,?)",params![id,source,now,lease,now])?;
-        }
-        tx.commit()?;
-        let mut retry_after = 0;
-        let run = || -> Result<(Stats, Time)> {
-            let cursor = health.cursor.as_deref().filter(|s| !s.is_empty());
-            let tag: Option<String> =
-                self.db
-                    .query_row("SELECT etag FROM source WHERE id=?", [source], |r| r.get(0))?;
-            let SourcePage {
-                next,
-                parsed,
-                response: res,
-            } = collect_page(cfg, cursor, tag.as_deref(), at, transport, &mut retry_after)?;
-            let delay = if next.is_empty() {
-                i64::from(cfg.interval_minutes) * 60
-            } else {
-                15
-            };
-            let due = at + chrono::Duration::seconds(delay);
-            let unchanged = self.preferences()?.online
-                && self
-                    .db
-                    .query_row("SELECT config FROM source WHERE id=?", [source], |r| {
-                        r.get::<_, String>(0)
-                    })?
-                    == encode(cfg)?;
-            if !unchanged {
-                return Err(err("access_revoked"));
-            }
-            let stats = self.accept(
-                id,
-                &parsed.batch,
-                Run {
-                    source,
-                    raw_hash: &hash(&res.bytes),
-                    cursor: Some(&next),
-                    etag: if cursor.is_none() {
-                        res.etag.as_deref()
-                    } else {
-                        None
-                    },
-                    issues: &parsed.issues,
-                    next_due: Some(due.timestamp_micros()),
-                    job: None,
-                    pdf: None,
-                },
-                at,
-            )?;
-            Ok((stats, due))
-        };
-        let mut run = run;
-        match run() {
-            Ok((stats, next)) => Ok(SyncResult {
-                job_id: id.into(),
-                status: "done".into(),
-                stats: Some(stats),
-                error: None,
-                next: Some(next),
-            }),
-            Err(e) => {
-                let tx = self.db.transaction()?;
-                let (count, cancelled): (u32, bool) =
-                    tx.query_row("SELECT attempt,cancelled FROM job WHERE id=?", [id], |r| {
-                        Ok((r.get(0)?, r.get(1)?))
-                    })?;
-                if cancelled {
-                    return Err(err("cancelled"));
-                }
-                let retry = e.retryable && count < 4;
-                let jitter = u64::from(hash(id).as_bytes()[0]) % 11;
-                let wait = (30 * (1u64 << count.min(5)) + jitter).max(retry_after);
-                let due = at + chrono::Duration::seconds(wait as i64);
-                let status = if retry { "retry" } else { "failed" };
-                tx.execute(
-                    "UPDATE job SET status=?,error=?,lease_until=NULL,next_run=? WHERE id=?",
-                    params![status, e.code, due.timestamp_micros(), id],
-                )?;
-                tx.execute(
-                    "UPDATE source SET failures=failures+1,error=?,next_due=? WHERE id=?",
-                    params![e.code, due.timestamp_micros(), source],
-                )?;
-                audit(&tx, at, "sync", source, &e.code)?;
-                tx.commit()?;
-                Ok(SyncResult {
-                    job_id: id.into(),
-                    status: status.into(),
-                    stats: None,
-                    error: Some(e.code),
-                    next: retry.then_some(due),
-                })
-            }
-        }
-    }
-    pub fn due_syncs(&mut self, at: Time) -> Result<Vec<(String, String)>> {
-        if self.is_demo()? || !self.preferences()?.online {
-            return Ok(vec![]);
-        }
-        let now = at.timestamp_micros();
-        self.db.execute("UPDATE job SET status=CASE WHEN attempt<4 THEN 'retry' ELSE 'failed' END,error='interrupted',next_run=?1 WHERE status='running' AND lease_until<?1",[now])?;
-        let mut due = Vec::new();
-        for h in self.sources()? {
-            if !h.config.enabled || h.next_due.is_some_and(|d| d > at) {
-                continue;
-            }
-            if let Some((id, state)) = self
-                .db
-                .query_row(
-                    "SELECT id,status FROM job WHERE subject=? ORDER BY at DESC,rowid DESC LIMIT 1",
-                    [&h.config.id],
-                    |r| Ok((r.get(0)?, r.get::<_, String>(1)?)),
-                )
-                .optional()?
-            {
-                if state == "retry" {
-                    due.push((id, h.config.id));
-                    continue;
-                }
-                if matches!(state.as_str(), "failed" | "running" | "cancelled") {
-                    continue;
-                }
-            }
-            due.push((Uuid::new_v4().to_string(), h.config.id));
-        }
-        Ok(due)
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    use super::*;
+    #[test]
+    fn http_retry_after_seconds_date_and_invalid() {
+        let now: Time = "2027-01-01T00:00:00.500Z".parse().unwrap();
+        assert_eq!(retry_delay(" 3700 ", now), Some(3700));
+        assert_eq!(
+            retry_delay("Fri, 01 Jan 2027 01:00:00 GMT", now),
+            Some(3600)
+        );
+        assert_eq!(retry_delay("Thu, 31 Dec 2026 01:00:00 GMT", now), Some(0));
+        assert_eq!(retry_delay("unavailable", now), None);
     }
 }

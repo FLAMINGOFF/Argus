@@ -162,6 +162,7 @@ export type Alert = {
   evidence_refs: string[];
 };
 export type Home = {
+  marker: number;
   workspace: string;
   demo: boolean;
   now: string;
@@ -215,6 +216,7 @@ export type Source = {
   redistribute: boolean;
 };
 export type Health = {
+  job_status?: string;
   config: Source;
   cursor?: string;
   last_success?: string;
@@ -266,6 +268,7 @@ export type Job = {
   status: string;
   attempt: number;
   progress: number;
+  heartbeat?: number;
   next_run?: number;
   error?: string;
   at: number;
@@ -359,6 +362,7 @@ export interface Commands {
   rebuild: [Empty, { events: number }];
   cancel: [{ job: string }, { cancelled: boolean }];
   diagnostics: [Empty, { jobs: Job[]; issues: Issue[] }];
+  change_marker: [Empty, number];
   notifications: [Empty, Alert[]];
   open_source: [{ reference: string }, boolean];
   open_directory_link: [{ source: string }, boolean];

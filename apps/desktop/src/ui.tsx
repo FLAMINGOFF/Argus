@@ -172,8 +172,8 @@ export function errorLabel(t: T, error: unknown) {
       "Free disk space and retry.",
     ),
     interrupted: t(
-      "写入中断，可另选文件重试。",
-      "Write interrupted. Pick a new file and retry.",
+      "操作中断，请核对最新状态后重试。",
+      "Interrupted. Check the last saved state and retry.",
     ),
     preview_changed: t(
       "授权或内容已变化，请重新核对预览。",
@@ -219,6 +219,34 @@ export function errorLabel(t: T, error: unknown) {
     nothing_allowed: t(
       "没有获准导出的内容。",
       "No content is eligible for export.",
+    ),
+    rate_limited: t(
+      "来源限制请求频率，请按来源要求等待。",
+      "Rate limited. Wait for the source's retry interval.",
+    ),
+    invalid_retry_after: t(
+      "来源返回的等待时间无效，已暂停。",
+      "Paused after an invalid retry interval.",
+    ),
+    invalid_cursor: t(
+      "来源返回的分页位置异常，已保留上次进度。",
+      "Unexpected page position. The saved position was preserved.",
+    ),
+    lease_expired: t(
+      "本次任务已过期，请查看最新状态。",
+      "This attempt expired. Check the latest job status.",
+    ),
+    unavailable: t(
+      "来源暂时不可用，已保留最后成功的数据。",
+      "Source temporarily unavailable. The last successful copy is preserved.",
+    ),
+    access_revoked: t(
+      "来源权限已更改，本次下载已取消。",
+      "Source permissions changed. This download was cancelled.",
+    ),
+    not_found: t(
+      "找不到指定记录，请刷新列表。",
+      "Record unavailable. Refresh the list.",
     ),
     source_disabled: t("来源未启用。", "This source is disabled."),
     weak_passphrase: t(

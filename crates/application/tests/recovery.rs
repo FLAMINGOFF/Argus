@@ -252,7 +252,8 @@ fn upgrade_copy_rollback_and_future_schema_guard() {
     let original = dir.join("reference.sqlite");
     seed(&mut Store::open(&original).unwrap());
     let db = Connection::open(&original).unwrap();
-    db.execute_batch("DROP INDEX unread; DROP INDEX notification_page; DROP INDEX report_page; DROP INDEX assessment_window;
+    db.execute_batch("DROP INDEX sync_lease; DROP INDEX sync_by_source; ALTER TABLE job DROP COLUMN lease_owner;
+        DROP INDEX unread; DROP INDEX notification_page; DROP INDEX report_page; DROP INDEX assessment_window;
         ALTER TABLE notification DROP COLUMN event_id; ALTER TABLE notification DROP COLUMN opened_at;
         DROP TABLE use_control; DROP TABLE archive_entry;
         ALTER TABLE artifact DROP COLUMN request_hash; ALTER TABLE artifact DROP COLUMN bytes; PRAGMA user_version=5;").unwrap();

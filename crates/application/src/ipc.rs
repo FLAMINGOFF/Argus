@@ -10,6 +10,9 @@ pub trait Host: Send + Sync {
     fn now(&self) -> Time {
         Utc::now().fixed_offset()
     }
+    fn download(&self, url: &url::Url, tag: Option<&str>) -> Result<Download> {
+        Https.fetch(url, tag)
+    }
     fn api_key(&self, _workspace: &str) -> Result<zeroize::Zeroizing<String>> {
         Err(err("credential_unavailable"))
     }
@@ -67,6 +70,7 @@ pub enum Command {
         demo: bool,
     },
     Home,
+    ChangeMarker,
     Metrics {
         days: u32,
     },
@@ -286,7 +290,13 @@ pub struct Desktop {
     pub previews: Previews,
     pub archives: ArchiveFolders,
     team: TeamClient,
+    worker: jobs::Worker,
     lifecycle: std::sync::RwLock<()>,
+}
+impl Transport for Desktop {
+    fn fetch(&self, url: &url::Url, tag: Option<&str>) -> Result<Download> {
+        self.host.download(url, tag)
+    }
 }
 impl Desktop {
     pub fn new(root: WorkspaceRoot, host: Arc<dyn Host>) -> Self {
@@ -296,6 +306,7 @@ impl Desktop {
             previews: Previews::default(),
             archives: ArchiveFolders::default(),
             team: TeamClient::default(),
+            worker: jobs::Worker::default(),
             lifecycle: std::sync::RwLock::new(()),
         }
     }
@@ -368,7 +379,13 @@ impl Desktop {
             Command::Metrics { days } => json!(store.metrics(days, now)?),
             Command::Inbox { cursor } => json!(store.inbox(cursor.as_deref(), now)?),
             Command::MarkRead { keys } => json!(store.mark_read(rid, &keys, now)?),
+            Command::ChangeMarker => json!(db.query_row(
+                "SELECT coalesce(max(seq),0) FROM audit",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?),
             Command::Home => {
+                let consistent = db.unchecked_transaction()?;
                 let count =
                     |sql: &str| -> Result<usize> { Ok(db.query_row(sql, [], |r| r.get(0))?) };
                 let tasks:Vec<argus_domain::Task>=rows(db,
@@ -386,7 +403,8 @@ impl Desktop {
                     [now.timestamp_micros()],
                     |r| r.get(0),
                 )?;
-                json!({"workspace":workspace,"now":now,"demo":demo,"preferences":store.preferences()?,
+                let view = json!({"workspace":workspace,"now":now,"demo":demo,"preferences":store.preferences()?,
+                    "marker":count("SELECT coalesce(max(seq),0) FROM audit")?,
                     "events":count("SELECT count(*) FROM event_view")?,
                     "components":count("SELECT count(DISTINCT component_key) FROM component")?,
                     "snapshots":count("SELECT count(*) FROM snapshot")?,
@@ -396,7 +414,9 @@ impl Desktop {
                     "reopened":count("SELECT count(*) FROM task WHERE json_extract(body,'$.state')='reopened'")?,
                     "tasks":tasks,"changes":recent,"notifications":notifications,"last_success":last_success,
                     "views":store.views()?,"failed_sources":source_health.iter().filter(|s|s.error.is_some()).count(),
-                    "since":setting::<Option<Time>>(db,"created_at")?})
+                    "since":setting::<Option<Time>>(db,"created_at")?});
+                consistent.commit()?;
+                view
             }
             Command::Events { mut query } => {
                 if as_of.is_some() {
@@ -471,7 +491,9 @@ impl Desktop {
             } => store.note(rid, &event_id, &reference, &text, &kind, now)?,
             Command::Sources => json!(store.sources()?),
             Command::ConfigureSource { config } => json!(store.configure_source(rid, config, now)?),
-            Command::Sync { source } => json!(store.sync(rid, &source, now, &Https)?),
+            Command::Sync { source } => {
+                json!(store.sync_for(rid, &source, now, self, &self.worker)?)
+            }
             Command::Cancel { job } => store.cancel(rid, &job, now)?,
             Command::Rebuild => json!({"events":store.rebuild(rid,now)?}),
             Command::Study { id } => store.study(&id, at)?,
@@ -623,18 +645,156 @@ impl Desktop {
         })
     }
     pub fn tick(&self) -> Result<()> {
+        self.worker.ready()?;
         self.team.expire();
-        let _guard = self.lifecycle.read().map_err(|_| err("busy"))?;
-        for w in self.root.list()?.into_iter().filter(|w| !w.demo) {
-            let now = self.host.now();
-            let mut store = self.root.open(&w.id)?;
-            store.recover_models(now)?;
-            store.catch_up(now)?;
-            store.refresh_due(now)?;
-            for (id, source) in store.due_syncs(now)? {
-                let _ = store.sync(&id, &source, now, &Https);
+        let mut queue = Vec::new();
+        let mut first_error = None;
+        {
+            let _guard = self.lifecycle.read().map_err(|_| err("busy"))?;
+            for w in self.root.list()?.into_iter().filter(|w| !w.demo) {
+                let now = self.host.now();
+                let mut store = match self.root.open(&w.id) {
+                    Ok(store) => store,
+                    Err(e) => {
+                        first_error.get_or_insert(e);
+                        continue;
+                    }
+                };
+                for result in [
+                    store.recover_models(now).map(|_| ()),
+                    store.catch_up(now).map(|_| ()),
+                    store.refresh_due(now).map(|_| ()),
+                ] {
+                    if let Err(e) = result {
+                        first_error.get_or_insert(e);
+                    }
+                }
+                match store.due_syncs(now) {
+                    Ok(items) => {
+                        queue.extend(items.into_iter().map(|(job, src)| (w.id.clone(), job, src)))
+                    }
+                    Err(e) => {
+                        first_error.get_or_insert(e);
+                    }
+                }
             }
         }
-        Ok(())
+        // Finish all local schedules first. Bound concurrent source transfers
+        // across workspaces so one slow publisher cannot starve other jobs.
+        for group in queue.chunks(4) {
+            self.worker.ready()?;
+            std::thread::scope(|workers| {
+                for (workspace, id, source) in group {
+                    workers.spawn(move || {
+                        if let Ok(_guard) = self.lifecycle.read()
+                            && let Ok(mut store) = self.root.open(workspace)
+                        {
+                            let _ = store.sync_for(id, source, self.host.now(), self, &self.worker);
+                        }
+                    });
+                }
+            });
+        }
+        first_error.map_or(Ok(()), Err)
+    }
+
+    /// Stop issuing work before releasing only leases owned by this instance.
+    /// Other processes continue normally. A crash uses the lease timeout.
+    pub fn shutdown(&self) -> Result<usize> {
+        self.worker.stop();
+        let _guard = self.lifecycle.read().map_err(|_| err("busy"))?;
+        let mut count = 0;
+        let mut first_error = None;
+        for w in self.root.list()?.into_iter().filter(|w| !w.demo) {
+            match self
+                .root
+                .open(&w.id)
+                .and_then(|s| s.release(&self.worker, self.host.now()))
+            {
+                Ok(n) => count += n,
+                Err(e) => {
+                    first_error.get_or_insert(e);
+                }
+            }
+        }
+        first_error.map_or(Ok(count), Err)
+    }
+}
+
+#[cfg(test)]
+mod scheduling {
+    use super::*;
+    struct Fixed(Time);
+    impl Host for Fixed {
+        fn now(&self) -> Time {
+            self.0
+        }
+    }
+
+    #[test]
+    fn future_schema_cannot_starve_a_sibling() {
+        let temp = tempfile::tempdir().unwrap();
+        let at = demo_clock().unwrap();
+        let first = at - chrono::Duration::days(2);
+        let root = WorkspaceRoot::new(temp.path()).unwrap();
+        let broken = root.create("one", "Future", false, first).unwrap();
+        let ok = root
+            .create("two", "Existing", false, first + chrono::Duration::hours(1))
+            .unwrap();
+        root.open(&broken.id)
+            .unwrap()
+            .db
+            .execute_batch("PRAGMA user_version=999;")
+            .unwrap();
+        let app = Desktop::new(root, Arc::new(Fixed(at)));
+        assert_eq!(app.tick().unwrap_err().code, "newer_schema");
+        assert_eq!(app.root.open(&ok.id).unwrap().reports().unwrap().len(), 2);
+        assert_eq!(app.shutdown().unwrap_err().code, "newer_schema");
+        assert_eq!(app.tick().unwrap_err().code, "interrupted");
+    }
+
+    #[test]
+    fn shutdown_releases_only_its_own_work() {
+        let temp = tempfile::tempdir().unwrap();
+        let at = demo_clock().unwrap();
+        let root = WorkspaceRoot::new(temp.path()).unwrap();
+        let w = root.create("one", "One", false, at).unwrap();
+        let app = Desktop::new(root, Arc::new(Fixed(at)));
+        let other = Desktop::new(app.root.clone(), Arc::new(Fixed(at)));
+        let mut db = app.root.open(&w.id).unwrap();
+        db.save_preferences(
+            "enable",
+            Preferences {
+                online: true,
+                ..Default::default()
+            },
+            at,
+        )
+        .unwrap();
+        let mut s = catalog()[0].clone();
+        s.enabled = true;
+        db.configure_source("setup", s, at).unwrap();
+        struct Stop<'a>(&'a Desktop, &'a Desktop);
+        impl Transport for Stop<'_> {
+            fn fetch(&self, _: &url::Url, _: Option<&str>) -> Result<Download> {
+                assert_eq!(self.1.shutdown().unwrap(), 0);
+                assert_eq!(self.0.shutdown().unwrap(), 1);
+                Err(err("network"))
+            }
+        }
+        assert_eq!(
+            db.sync_for("in-flight", "kev", at, &Stop(&app, &other), &app.worker)
+                .unwrap_err()
+                .code,
+            "lease_expired"
+        );
+        let job = db.job_log().unwrap()["jobs"][0].clone();
+        assert_eq!(job["status"], "retry");
+        assert_eq!(job["error"], "interrupted");
+        assert_eq!(job["progress"], 10);
+        assert_eq!(
+            db.due_syncs(at).unwrap(),
+            vec![("in-flight".into(), "kev".into())]
+        );
     }
 }

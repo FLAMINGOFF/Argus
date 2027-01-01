@@ -38,6 +38,7 @@ mod imports;
 pub use imports::*;
 mod workspace;
 pub use workspace::*;
+mod jobs;
 mod sources;
 pub use sources::*;
 mod feeds;

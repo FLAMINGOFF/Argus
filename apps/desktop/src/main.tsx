@@ -533,6 +533,31 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
     };
   }, [call, cycle]);
   useEffect(() => {
+    if (!home || home.demo || asOf) return;
+    let active = true;
+    let pending = false;
+    const check = async () => {
+      if (pending || document.hidden || document.querySelector("dialog[open]"))
+        return;
+      pending = true;
+      try {
+        const mark = await call("change_marker", {});
+        if (active && mark !== home.marker) bump((i) => i + 1);
+      } catch (e) {
+        if (active) bootFail(e);
+      } finally {
+        pending = false;
+      }
+    };
+    const timer = setInterval(check, 15000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [home, call, asOf]);
+  useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => message(""), 6000);
     return () => clearTimeout(timer);

@@ -121,6 +121,13 @@ fn main() {
         builder.invoke_handler(tauri::generate_handler![request])
     };
     builder
-        .run(tauri::generate_context!())
-        .expect("Argus could not initialize the desktop runtime");
+        .build(tauri::generate_context!())
+        .expect("Argus could not initialize the desktop runtime")
+        .run(|handle, event| {
+            if matches!(event, tauri::RunEvent::Exit)
+                && let Some(desktop) = handle.try_state::<Arc<Desktop>>()
+            {
+                let _ = desktop.shutdown();
+            }
+        });
 }

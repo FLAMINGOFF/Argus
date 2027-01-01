@@ -14,6 +14,29 @@ impl Host for Headless {
             .unwrap()
             + chrono::Duration::from_std(self.1.elapsed()).unwrap()
     }
+    fn download(&self, url: &url::Url, _: Option<&str>) -> Result<Download> {
+        // Test-only transport. Never contact live sources from the UI driver.
+        if !std::env::args().any(|a| a == "--fixture-sources") || url.as_str() != catalog()[0].url {
+            return Err(err("unexpected_call"));
+        }
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = N.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if n == 0 {
+            std::thread::sleep(std::time::Duration::from_millis(1400));
+        }
+        let payload = serde_json::json!({"catalogVersion":"test","vulnerabilities":[{
+            "cveID":if n==0{"CVE-2099-7001"}else{"CVE-2099-7002"},"vendorProject":"Example",
+            "product":"Aster","vulnerabilityName":"Aster review","dateAdded":"2026-12-29",
+            "shortDescription":"Synthetic bulletin","requiredAction":"Review"}]});
+        Ok(Download {
+            status: if n >= 2 { 429 } else { 200 },
+            bytes: serde_json::to_vec(&payload)?,
+            content_type: "application/json".into(),
+            etag: None,
+            next: None,
+            retry_after: Some(180),
+        })
+    }
     // In the integration suite only, visit our isolated issuer and deliver
     // its redirect to the real native loopback receiver. Never leave loopback.
     fn open_link(&self, url: &str) -> Result<()> {

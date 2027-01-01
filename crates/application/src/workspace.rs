@@ -60,6 +60,9 @@ impl Store {
             return Err(err("invalid_preferences"));
         }
         once(&mut self.db, id, &digest("preferences", &p)?, now, |tx| {
+            if !p.online {
+                jobs::revoke(tx, None)?;
+            }
             put(tx, "preferences", &p)?;
             audit(tx, now, "preferences", "workspace", "ok")?;
             Ok(p)

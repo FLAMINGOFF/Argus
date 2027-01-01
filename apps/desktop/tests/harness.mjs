@@ -5,7 +5,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { strict as assert } from "node:assert";
 
-export async function harness({ fixture } = {}) {
+export async function harness({ fixture, sources = false } = {}) {
   const root = resolve("../.."),
     out = resolve(root, "artifacts/ui");
   mkdirSync(out, { recursive: true });
@@ -22,7 +22,9 @@ export async function harness({ fixture } = {}) {
         ? "target/release/examples/benchmark"
         : "target/debug/examples/ipc",
     ),
-    fixture ? ["serve", fixture] : ["--concurrent"],
+    fixture
+      ? ["serve", fixture]
+      : ["--concurrent", ...(sources ? ["--fixture-sources"] : [])],
     {
       stdio: ["pipe", "pipe", "inherit"],
     },

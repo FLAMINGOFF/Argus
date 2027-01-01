@@ -111,3 +111,8 @@
 ### 直接连接与公开响应
 
 - 每个自动适配器提供固定地址、显式开启、无本地持久化的 check_online。实际命令与输出见 docs/source-checks.md。当前网络策略受限，9 项应用内直连都未取得响应，统一保留重试。经环境出口，真实 KEV、GHSA 与公开 Atom 分别入库 1883、100、10 条。其他 6 个域名未放行，单独记录受阻。无付费调用，无正文入库至 Git。下一步增加并发与撤销回归。
+
+### 采集作业隔离和取消
+
+- V1-07、V1-09、V5-07 与第 20、21 章。复现了过期的失败覆盖后续成功、撤权中断错报为失败、相同请求号冲突后仍下载和长 Retry-After 被缩短四个问题。SQLite 第 8 版区分租约持有实例及尝试号，退出时只释放本实例作业。各工作区独立处理，订阅最多四路并发，前台按变更刷新。
+- cargo fmt --all -- --check、cargo clippy --workspace --all-targets --locked -- -D warnings、cargo test --workspace --locked 共 70 项通过。npm run build 与 npm run test:sources 使用模拟下载验证离线、取消、入库、限流和保留旧副本，见 artifacts/ui/source-jobs.png。全界面测试与 Rust 编译同时进行时 PDF 子进程曾报 io，串行 npm run test:e2e 通过，下一步隔离重现。

@@ -10,7 +10,7 @@ use std::{
 pub struct Store {
     pub(crate) db: Connection,
 }
-pub const SCHEMA: i64 = 7;
+pub const SCHEMA: i64 = 8;
 pub(crate) const MIGRATIONS: &[&str] = &[
     include_str!("../../../migrations/sqlite/001.sql"),
     include_str!("../../../migrations/sqlite/002.sql"),
@@ -19,6 +19,7 @@ pub(crate) const MIGRATIONS: &[&str] = &[
     include_str!("../../../migrations/sqlite/005.sql"),
     include_str!("../../../migrations/sqlite/006.sql"),
     include_str!("../../../migrations/sqlite/007.sql"),
+    include_str!("../../../migrations/sqlite/008.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -43,6 +44,7 @@ pub(crate) struct Run<'a> {
     pub etag: Option<&'a str>,
     pub issues: &'a [Issue],
     pub next_due: Option<i64>,
+    pub lease: Option<&'a jobs::Lease<'a>>,
     pub job: Option<&'a ImportJob>,
     pub pdf: Option<&'a [u8]>,
 }
@@ -157,6 +159,7 @@ impl Store {
             for id in &expired {
                 project(&tx, id, now, true)?;
             }
+            audit(&tx, now, "refresh_due", "tasks", "ok")?;
             tx.commit()?;
         }
         Ok(expired.len())
@@ -289,12 +292,8 @@ fn apply_batch(
     };
     let mut affected = BTreeSet::new();
     let time = now.timestamp_micros();
-    if run.next_due.is_some() {
-        if tx.execute("UPDATE job SET status='done',progress=100,lease_until=NULL,next_run=NULL WHERE id=? AND status='running' AND cancelled=0",[id])?!=1 {return Err(err("cancelled"))}
-        let p: Preferences = setting(tx, "preferences")?;
-        if !p.online {
-            return Err(err("offline"));
-        }
+    if let Some(lease) = run.lease {
+        lease.complete(tx, id)?;
     }
     tx.execute(
         "INSERT INTO sync_run VALUES(?,?,?,'ok',?,0,0,?)",

@@ -585,10 +585,15 @@ export function SourcePage() {
   const sources = useData(() => call("sources", {}), [cycle]);
   const [edit, setEdit] = useState<Source>(),
     [category, cat] = useState(""),
-    [syncing, setSync] = useState("");
+    [syncing, setSync] = useState<{
+      source: string;
+      id: string;
+      stopping: boolean;
+    }>();
   function run(h: Health) {
-    setSync(h.config.id);
-    call("sync", { source: h.config.id })
+    const id = crypto.randomUUID();
+    setSync({ source: h.config.id, id, stopping: false });
+    call("sync", { source: h.config.id }, undefined, id)
       .then((s) => {
         if (s.error) fail({ code: s.error });
         else
@@ -599,7 +604,7 @@ export function SourcePage() {
       .catch(fail)
       .finally(() => {
         refresh();
-        setSync("");
+        setSync(undefined);
       });
   }
   return (
@@ -686,8 +691,13 @@ export function SourcePage() {
                   </small>
                   {h.error && (
                     <p className="danger">
-                      {h.error} · {t("下次重试", "Next retry")}{" "}
-                      {format(h.next_due)}
+                      {errorLabel(t, { code: h.error })} ·{" "}
+                      {h.job_status === "retry"
+                        ? t("下次重试 ", "Next retry ") + format(h.next_due)
+                        : t(
+                            "查看诊断后手动重试",
+                            "Check diagnostics before retrying",
+                          )}
                     </p>
                   )}
                 </div>
@@ -706,8 +716,41 @@ export function SourcePage() {
                       disabled={!home.preferences.online || !!syncing}
                       onClick={() => run(h)}
                     >
-                      <RefreshCw className={syncing === c.id ? "spin" : ""} />
-                      {t("同步", "Sync")}
+                      <RefreshCw
+                        className={syncing?.source === c.id ? "spin" : ""}
+                      />
+                      {syncing?.source === c.id
+                        ? t("同步中", "Syncing")
+                        : t("同步", "Sync")}
+                    </button>
+                  )}
+                  {syncing?.source === c.id && (
+                    <button
+                      disabled={syncing.stopping}
+                      onClick={() => {
+                        call("cancel", { job: syncing.id })
+                          .then(({ cancelled }) => {
+                            if (cancelled) {
+                              setSync((old) =>
+                                old?.id === syncing.id
+                                  ? { ...old, stopping: true }
+                                  : old,
+                              );
+                              notify(
+                                t(
+                                  "已取消同步，未提交的响应将丢弃。",
+                                  "Cancelled. Uncommitted data will be discarded.",
+                                ),
+                              );
+                            }
+                            refresh();
+                          })
+                          .catch(fail);
+                      }}
+                    >
+                      {syncing.stopping
+                        ? t("正在取消", "Cancelling")
+                        : t("取消同步", "Cancel sync")}
                     </button>
                   )}
                   {["manual", "link"].includes(c.mode) ? (
@@ -852,6 +895,21 @@ function SourceEdit({ edit, close }: { edit: Source; close: () => void }) {
 export function Settings() {
   const { home, cycle, call, refresh, t, notify, fail, format } = useUI();
   const jobs = useData(() => call("diagnostics", {}), [cycle]);
+  useEffect(() => {
+    if (jobs.loading || jobs.error || !home.preferences.online) return;
+    const timeout = setTimeout(
+      () => jobs.retry(),
+      jobs.data?.jobs.some((j) => j.status === "running") ? 1200 : 10000,
+    );
+    return () => clearTimeout(timeout);
+  }, [jobs.loading, jobs.data, jobs.error, home.preferences.online]);
+  const states: Record<string, string> = {
+    done: t("已完成", "Completed"),
+    running: t("同步中", "Running"),
+    retry: t("等待重试", "Waiting to retry"),
+    failed: t("需要检查", "Failed"),
+    cancelled: t("已取消", "Cancelled"),
+  };
   const [p, set] = useState<Preferences>(home.preferences),
     [topics, setTopics] = useState(p.topics.join(", "));
   return (
@@ -999,7 +1057,7 @@ export function Settings() {
             {t("重建索引", "Rebuild indexes")}
           </button>
         </div>
-        {!jobs.data ? (
+        {!jobs.data || !!jobs.error ? (
           <Load {...jobs} />
         ) : (
           <>
@@ -1009,12 +1067,31 @@ export function Settings() {
               </p>
             )}
             {jobs.data.jobs.map((j) => (
-              <div className="row between" key={j.id}>
-                <b>{j.source}</b>
-                <span>
-                  {j.status} · {j.attempt} · {format(j.at, true)}
-                </span>
-                {j.error && <span className="danger">{j.error}</span>}
+              <div className="row between wrap" key={j.id}>
+                <div className="grow break">
+                  <b>{j.source}</b> · {states[j.status] ?? j.status}
+                  <small>
+                    {t("尝试次数", "Attempts")} {j.attempt} ·{" "}
+                    {format(j.at, true)}
+                    {j.status === "running" && " · " + j.progress + "%"}
+                    {j.status === "retry" &&
+                      j.next_run &&
+                      " · " +
+                        t("下次重试 ", "Next retry ") +
+                        format(j.next_run)}
+                  </small>
+                  {j.status === "running" && (
+                    <small>
+                      {t("最近进度更新", "Last heartbeat")} ·{" "}
+                      {format(j.heartbeat)}
+                    </small>
+                  )}
+                  {j.error && (
+                    <small className={j.status === "failed" ? "danger" : ""}>
+                      {errorLabel(t, { code: j.error })} · {j.error}
+                    </small>
+                  )}
+                </div>
                 {["running", "retry"].includes(j.status) ? (
                   <button
                     onClick={() =>
@@ -1026,6 +1103,7 @@ export function Settings() {
                 ) : (
                   j.status === "failed" && (
                     <button
+                      disabled={!home.preferences.online}
                       onClick={() =>
                         call("sync", { source: j.source })
                           .then(refresh)

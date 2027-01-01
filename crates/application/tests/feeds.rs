@@ -252,3 +252,169 @@ fn url_boundaries_and_demo() {
     assert!(root.open("../").is_err());
     assert_eq!(db.notifications().unwrap().len(), 1);
 }
+
+fn online(path: &std::path::Path) -> Store {
+    let mut db = Store::open(path).unwrap();
+    db.save_preferences(
+        "online",
+        Preferences {
+            online: true,
+            ..Default::default()
+        },
+        now(),
+    )
+    .unwrap();
+    for mut s in catalog().into_iter().take(2) {
+        s.enabled = true;
+        db.configure_source(&format!("on-{}", s.id), s, now())
+            .unwrap();
+    }
+    db
+}
+struct During<F>(F);
+impl<F: Fn() -> Download> Transport for During<F> {
+    fn fetch(&self, _: &Url, _: Option<&str>) -> Result<Download> {
+        Ok((self.0)())
+    }
+}
+#[test]
+fn a_late_worker_cannot_replace_the_result_of_its_retry() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("expired.sqlite");
+    let mut db = online(&path);
+    let later = now() + chrono::Duration::seconds(95);
+    let transfer = During(|| {
+        let mut replacement = Store::open(&path).unwrap();
+        let due = replacement.due_syncs(later).unwrap();
+        assert!(due.contains(&("slow".into(), "kev".into())));
+        let ok = TestHttp(RefCell::new(vec![response(200, kev())]));
+        assert_eq!(
+            replacement.sync("slow", "kev", later, &ok).unwrap().status,
+            "done"
+        );
+        response(503, vec![])
+    });
+    let old = db.sync("slow", "kev", now(), &transfer);
+    let job = db.job_log().unwrap()["jobs"][0].clone();
+    assert_eq!(
+        job["status"], "done",
+        "stale worker overwrote a successful commit"
+    );
+    assert_eq!(job["attempt"], 2);
+    assert_eq!(old.unwrap_err().code, "lease_expired");
+    let health = &db.sources().unwrap()[0];
+    assert_eq!(health.error, None);
+    assert_eq!(health.last_success, Some(later));
+    println!(
+        "Expired attempt 1 received HTTP 503 after attempt 2 committed. Health and job remain successful."
+    );
+}
+
+#[test]
+fn reconfiguration_and_offline_switch_cancel_pending_transfers() {
+    for offline in [false, true] {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("revoke.sqlite");
+        let mut db = online(&path);
+        let at = now() + chrono::Duration::minutes(1);
+        let transfer = During(|| {
+            let mut controller = Store::open(&path).unwrap();
+            if offline {
+                controller
+                    .save_preferences("stop", Preferences::default(), at)
+                    .unwrap();
+            } else {
+                controller
+                    .configure_source("stop", catalog()[0].clone(), at)
+                    .unwrap();
+            }
+            response(200, kev())
+        });
+        let outcome = db.sync("changing", "kev", now(), &transfer);
+        assert_eq!(db.job_log().unwrap()["jobs"][0]["status"], "cancelled");
+        assert_eq!(outcome.unwrap_err().code, "access_revoked");
+        assert_eq!(db.events(&Query::default(), at).unwrap().items.len(), 0);
+        let h = &db.sources().unwrap()[0];
+        assert_eq!(
+            (h.last_success, h.failures, h.error.as_ref()),
+            (None, 0, None)
+        );
+        assert!(!db.due_syncs(at).unwrap().iter().any(|(_, s)| s == "kev"));
+        if offline {
+            db.save_preferences(
+                "again",
+                Preferences {
+                    online: true,
+                    ..Default::default()
+                },
+                at,
+            )
+            .unwrap();
+        } else {
+            let mut s = catalog()[0].clone();
+            s.enabled = true;
+            db.configure_source("again", s, at).unwrap();
+        }
+        assert!(db.due_syncs(at).unwrap().iter().any(|(_, s)| s == "kev"));
+    }
+}
+
+#[test]
+fn request_reuse_is_rejected_before_fetch_and_invalid_continuations_preserve_cursor() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut db = online(&dir.path().join("preflight.sqlite"));
+    let unused = TestHttp(RefCell::new(vec![response(200, kev())]));
+    let collision = db.sync("online", "kev", now(), &unused);
+    assert_eq!(unused.0.borrow().len(), 1);
+    assert_eq!(collision.unwrap_err().code, "request_conflict");
+    let first=response(200,br#"{"data":[{"cve":"CVE-2099-1111","epss":"0.1","percentile":"0.2","date":"2026-11-28"}],"offset":0,"total":3}"#.to_vec());
+    let http = TestHttp(RefCell::new(vec![first.clone(), first]));
+    let initial = db.sync("page1", "epss", now(), &http).unwrap();
+    assert_eq!(initial.status, "done");
+    let second = db
+        .sync("page2", "epss", initial.next.unwrap(), &http)
+        .unwrap();
+    assert_eq!(second.error.as_deref(), Some("invalid_cursor"));
+    let h = &db.sources().unwrap()[1];
+    assert_eq!(h.cursor.as_deref(), Some("1"));
+    assert_eq!(h.last_success, Some(now()));
+}
+
+#[test]
+fn retry_deadlines_and_four_attempt_ceiling() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut db = online(&temp.path().join("time.sqlite"));
+    let mut limited = response(429, vec![]);
+    limited.retry_after = Some(10 * 86400);
+    let http = TestHttp(RefCell::new(vec![
+        limited,
+        response(503, vec![]),
+        response(503, vec![]),
+        response(503, vec![]),
+    ]));
+    let first = db.sync("quota", "kev", now(), &http).unwrap();
+    let mut time = first.next.unwrap();
+    assert!(time >= now() + chrono::Duration::days(10));
+    assert_eq!(
+        db.sync("quota", "kev", time - chrono::Duration::seconds(1), &http)
+            .unwrap()
+            .status,
+        "retry"
+    );
+    for attempt in 2..=4 {
+        let result = db.sync("quota", "kev", time, &http).unwrap();
+        if attempt < 4 {
+            time = result.next.unwrap();
+        } else {
+            assert_eq!(result.status, "failed");
+        }
+    }
+    assert!(
+        !db.due_syncs(time + chrono::Duration::days(3))
+            .unwrap()
+            .iter()
+            .any(|(_, s)| s == "kev")
+    );
+    assert_eq!(db.job_log().unwrap()["jobs"][0]["attempt"], 4);
+    assert!(http.0.borrow().is_empty());
+}
