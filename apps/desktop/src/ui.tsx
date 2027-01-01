@@ -176,6 +176,47 @@ export function errorLabel(t: T, error: unknown) {
       "Content or permissions changed. Review the preview again.",
     ),
     storage: t("无法访问本地数据库。", "Unable to access local storage."),
+    invalid_server: t(
+      "请填写团队 HTTPS 根地址。隔离测试限本机回环地址。",
+      "Enter the HTTPS server root. Local testing is limited to loopback.",
+    ),
+    login_required: t(
+      "会话已失效，请退出后重新登录。",
+      "Your session ended. Sign out and log in again.",
+    ),
+    login_expired: t(
+      "本次登录已过期，请重新检查服务器。",
+      "Sign-in expired. Check the server again.",
+    ),
+    callback_unavailable: t(
+      "无法接收登录回调，请检查本机权限。",
+      "Check permissions for the temporary local callback.",
+    ),
+    private_evidence: t(
+      "检测到可能的凭据、个人标识或内部路径，请脱敏后重试。",
+      "Remove credentials, personal identifiers or private paths and retry.",
+    ),
+    verification_evidence_required: t(
+      "请先导入满足修复条件的新清单。",
+      "Import a new inventory that meets the fix requirements first.",
+    ),
+    stale_snapshot: t(
+      "数据已变动，请刷新并重新生成报告。",
+      "Evidence changed. Refresh and generate a new report.",
+    ),
+    last_admin: t(
+      "请至少保留一名活跃管理员。",
+      "Keep at least one active administrator.",
+    ),
+    invalid_member: t(
+      "请核对主体标识、角色和授权组合。",
+      "Check subject, role and permissions.",
+    ),
+    nothing_allowed: t(
+      "没有获准导出的内容。",
+      "No content is eligible for export.",
+    ),
+    source_disabled: t("来源未启用。", "This source is disabled."),
     weak_passphrase: t(
       "请输入至少 12 个字符的口令。",
       "Enter at least 12 characters.",

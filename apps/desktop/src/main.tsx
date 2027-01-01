@@ -156,8 +156,11 @@ function Radar() {
     </svg>
   );
 }
+import { TeamConnect, TeamShell } from "./Team";
+import type { Identity } from "./teamApi";
 const bootstrap = connect("");
 function Launcher({ enter }: { enter: (p: Workspace) => void }) {
+  const [identity, signed] = useState<Identity>();
   const [en, setEn] = useState(false),
     [mode, setMode] = useState<"create" | "team" | "restore">(),
     [name, setName] = useState(""),
@@ -165,6 +168,9 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
     [busy, setBusy] = useState(false);
   const profiles = useData(() => bootstrap("list", {}), []);
   const t: T = (zh, e) => (en ? e : zh);
+  useEffect(() => {
+    document.documentElement.lang = en ? "en" : "zh-CN";
+  }, [en]);
   const create = async (demo: boolean) => {
     setBusy(true);
     setError(null);
@@ -187,6 +193,20 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
       setBusy(false);
     }
   };
+  if (identity)
+    return (
+      <TeamShell
+        who={identity}
+        t={t}
+        locale={() => setEn(!en)}
+        brand={<Brand />}
+        leave={() => {
+          signed(undefined);
+          setMode(undefined);
+          profiles.retry();
+        }}
+      />
+    );
   return (
     <div className="launcher">
       <div className="welcome">
@@ -271,7 +291,12 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
                 ) : mode === "restore" ? (
                   <Restore t={t} enter={enter} busy={busy} setBusy={setBusy} />
                 ) : (
-                  <TeamConnect t={t} />
+                  <TeamConnect
+                    t={t}
+                    enter={signed}
+                    busy={busy}
+                    setBusy={setBusy}
+                  />
                 )}
               </>
             ) : (
@@ -376,9 +401,6 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
       </div>
     </div>
   );
-}
-function TeamConnect({ t }: { t: T }) {
-  return <p>{t("请配置自托管服务。", "Configure a self-hosted service.")}</p>;
 }
 
 function SearchBox({ close }: { close: () => void }) {

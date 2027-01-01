@@ -6,6 +6,44 @@ use std::{
 };
 struct Headless(std::path::PathBuf);
 impl Host for Headless {
+    // In the integration suite only, visit our isolated issuer and deliver
+    // its redirect to the real native loopback receiver. Never leave loopback.
+    fn open_link(&self, url: &str) -> Result<()> {
+        let issuer = std::env::var("ARGUS_TEST_ISSUER").map_err(|_| err("native_required"))?;
+        let u = url::Url::parse(url).map_err(|_| err("invalid_server"))?;
+        if u.scheme() != "http"
+            || u.host_str() != Some("127.0.0.1")
+            || u.origin().ascii_serialization() != issuer
+            || u.path() != "/authorize"
+        {
+            return Err(err("invalid_server"));
+        }
+        let callback = u
+            .query_pairs()
+            .find(|(k, _)| k == "redirect_uri")
+            .map(|(_, v)| v.into_owned())
+            .ok_or_else(|| err("bad_response"))?;
+        let client = reqwest::blocking::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .no_proxy()
+            .timeout(std::time::Duration::from_secs(4))
+            .build()
+            .map_err(|_| err("network"))?;
+        let r = client.get(u).send().map_err(|_| err("network"))?;
+        let redirect = r
+            .headers()
+            .get("location")
+            .and_then(|v| v.to_str().ok())
+            .ok_or_else(|| err("bad_response"))?;
+        if !redirect.starts_with(&(callback + "?")) || !redirect.starts_with("http://127.0.0.1:") {
+            return Err(err("bad_response"));
+        }
+        let url = redirect.to_owned();
+        std::thread::spawn(move || {
+            let _ = client.get(url).send();
+        });
+        Ok(())
+    }
     fn clear_key(&self, _workspace: &str) -> Result<()> {
         Ok(())
     }

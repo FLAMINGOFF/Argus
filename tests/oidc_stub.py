@@ -34,6 +34,7 @@ class Provider:
         self.jwk = dict(kty="RSA", use="sig", alg="RS256", kid="ephemeral",
                         n=b64(bytes.fromhex(modulus.split(b"=")[1].decode())), e="AQAB")
         self.codes = {}
+        self.desktop_signins = []
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self.handler())
         self.base = "http://127.0.0.1:" + str(self.server.server_port)
         self.client = "argus-desktop-test"
@@ -93,7 +94,13 @@ class Provider:
                 self.wfile.write(doc)
 
             def do_GET(self):
-                if self.path == "/keys":
+                if self.path.startswith("/authorize?") and provider.desktop_signins:
+                    code, query = provider.authorize(provider.base+self.path, provider.desktop_signins.pop(0))
+                    self.send_response(302)
+                    self.send_header("Location", query["redirect_uri"] + "?" + urllib.parse.urlencode(
+                        {"code": code, "state": query["state"]}))
+                    self.end_headers()
+                elif self.path == "/keys":
                     self.send(200, {"keys": [provider.jwk]})
                 else:
                     self.send(404, {"error": "unknown_endpoint"})

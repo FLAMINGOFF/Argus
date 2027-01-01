@@ -42,6 +42,9 @@ pub struct Request {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Command {
+    Team {
+        operation: TeamOperation,
+    },
     List,
     Restore {
         name: String,
@@ -256,6 +259,7 @@ pub struct Desktop {
     pub host: Arc<dyn Host>,
     pub previews: Previews,
     pub archives: ArchiveFolders,
+    team: TeamClient,
     lifecycle: std::sync::RwLock<()>,
 }
 impl Desktop {
@@ -265,6 +269,7 @@ impl Desktop {
             host,
             previews: Previews::default(),
             archives: ArchiveFolders::default(),
+            team: TeamClient::default(),
             lifecycle: std::sync::RwLock::new(()),
         }
     }
@@ -279,6 +284,12 @@ impl Desktop {
         let rid = request_id.as_str();
         if as_of.is_some() && !command.historical() {
             return Err(err("read_only"));
+        }
+        if let Command::Team { operation } = command {
+            if !workspace.is_empty() {
+                return Err(err("access_denied"));
+            }
+            return self.team.handle(rid, operation, self.host.as_ref());
         }
         if let Command::DeleteWorkspace { confirmation } = command {
             let _guard = self.lifecycle.try_write().map_err(|_| err("busy"))?;
@@ -550,13 +561,15 @@ impl Desktop {
                 self.host.open_link(source_url(&config.url)?.as_str())?;
                 json!(true)
             }
-            Command::List
+            Command::Team { .. }
+            | Command::List
             | Command::Create { .. }
             | Command::Restore { .. }
             | Command::DeleteWorkspace { .. } => unreachable!(),
         })
     }
     pub fn tick(&self) -> Result<()> {
+        self.team.expire();
         let _guard = self.lifecycle.read().map_err(|_| err("busy"))?;
         for w in self.root.list()?.into_iter().filter(|w| !w.demo) {
             let now = Utc::now().fixed_offset();

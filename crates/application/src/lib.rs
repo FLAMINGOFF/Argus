@@ -1,4 +1,6 @@
 //! Local application services. Every workspace owns an independent SQLite file.
+mod team_client;
+pub use team_client::*;
 mod recovery;
 pub use recovery::*;
 mod exchange;

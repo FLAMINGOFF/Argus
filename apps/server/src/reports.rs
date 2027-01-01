@@ -156,8 +156,8 @@ impl Scope<'_, '_> {
         let mut rows: Vec<Value> = self
             .tx
             .query(
-                "SELECT body FROM argus_report WHERE ws=$1 ORDER BY at DESC,id LIMIT $2 OFFSET $3",
-                &[&self.ws, &(n + 1), &p.offset],
+                "SELECT body || jsonb_build_object('stale',generation<>$4) FROM argus_report WHERE ws=$1 ORDER BY at DESC,id LIMIT $2 OFFSET $3",
+                &[&self.ws, &(n + 1), &p.offset,&self.generation],
             )
             .await?
             .into_iter()
