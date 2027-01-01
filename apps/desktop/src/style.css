@@ -1992,6 +1992,7 @@ dialog .tablewrap {
   line-height: 1.75;
   overflow-wrap: anywhere;
 }
+.original mark,
 .page-text mark {
   background: #ffdf8a;
   color: #412906;

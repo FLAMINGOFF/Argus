@@ -82,9 +82,17 @@ fn calendar(now: Time, p: &Preferences) -> Result<(String, String)> {
 }
 fn balance(db: &Connection, now: Time) -> Result<(u64, u64, u64)> {
     let (day, month) = calendar(now, &setting(db, "preferences")?)?;
-    Ok(db.query_row("SELECT coalesce(sum(CASE WHEN day=? THEN coalesce(settled,amount) ELSE 0 END),0),
-        coalesce(sum(coalesce(settled,amount)),0),coalesce(sum(CASE WHEN settled IS NULL THEN amount ELSE 0 END),0)
-        FROM budget_entry WHERE period=?",params![day,month],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?)
+    // Holds with no final cost still consume capacity after a calendar
+    // boundary. Once reconciled the cost belongs to the original request.
+    Ok(db.query_row(
+        "SELECT coalesce(sum(CASE WHEN day=?1 OR settled IS NULL
+                                  THEN coalesce(settled,amount) ELSE 0 END),0),
+                coalesce(sum(coalesce(settled,amount)),0),
+                coalesce(sum(CASE WHEN settled IS NULL THEN amount ELSE 0 END),0)
+           FROM budget_entry WHERE period=?2 OR settled IS NULL",
+        params![day, month],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )?)
 }
 pub(crate) fn hold(
     db: &Connection,
@@ -126,7 +134,7 @@ impl Store {
         let (daily, period, pending) = balance(&self.db, now)?;
         let entries: Vec<Value> = rows(
             &self.db,
-            "SELECT json_object('id',request,'at',at,'amount',amount,'settled',settled,'status',status,'model',json_extract(price,'$.model'),'usage',json(usage)) FROM budget_entry ORDER BY at DESC LIMIT 100",
+            "SELECT json_object('id',request,'at',at,'amount',amount,'settled',settled,'status',status,'model',json_extract(price,'$.model'),'usage',json(usage),'price',json(price)) FROM budget_entry ORDER BY settled IS NULL DESC, at DESC, request LIMIT 100",
             [],
         )?;
         let halted: Option<String> = setting(&self.db, "cloud_halted")?;
@@ -203,6 +211,58 @@ mod tests {
             .unwrap(),
             1
         );
+    }
+    #[test]
+    fn unsettled_costs_stay_visible_across_the_melbourne_month_boundary() {
+        let mut store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let before = "2026-12-31T23:59:59+11:00".parse().unwrap();
+        let after = "2027-01-01T00:00:00+11:00".parse().unwrap();
+        hold(&store.db, "prior", 88000, Caps::default(), &price(), before).unwrap();
+        settle(&store.db, "prior", None, "reconcile", None).unwrap();
+        assert_eq!(balance(&store.db, after).unwrap(), (88000, 88000, 88000));
+        assert_eq!(
+            hold(
+                &store.db,
+                "extra",
+                40000,
+                Caps {
+                    day: 120000,
+                    ..Default::default()
+                },
+                &price(),
+                after
+            )
+            .unwrap_err()
+            .code,
+            "budget_exceeded"
+        );
+        for i in 0..101 {
+            let id = format!("new{i}");
+            hold(&store.db, &id, 5, Caps::default(), &price(), after).unwrap();
+            settle(&store.db, &id, Some(1), "settled", None).unwrap();
+        }
+        let b = store.budget(after).unwrap();
+        assert_eq!(b["entries"][0]["id"], "prior");
+        store.reconcile("manual", "prior", 55000, after).unwrap();
+        assert_eq!(balance(&store.db, after).unwrap(), (101, 101, 0));
+        assert_eq!(balance(&store.db, before).unwrap(), (55000, 55000, 0));
+    }
+    #[test]
+    fn monthly_limit_stops_300_requests_before_exhaustion() {
+        let store = Store::open(std::path::Path::new(":memory:")).unwrap();
+        let first: Time = "2026-09-01T10:00:00+10:00".parse().unwrap();
+        for i in 0..300 {
+            let now = first + chrono::Duration::days(i / 10);
+            let id = format!("n{i}");
+            let r = hold(&store.db, &id, 88000, Caps::default(), &price(), now);
+            if i < 227 {
+                r.unwrap();
+                settle(&store.db, &id, Some(88000), "settled", None).unwrap();
+            } else {
+                assert_eq!(r.unwrap_err().code, "budget_exceeded");
+            }
+        }
+        assert_eq!(balance(&store.db, first).unwrap(), (880000, 19976000, 0));
     }
     #[test]
     fn two_connections_one_reservation() {

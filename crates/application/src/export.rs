@@ -165,6 +165,9 @@ impl Store {
                 let before = permissions(tx, id)?;
                 tx.execute("INSERT INTO use_control VALUES(?,?,?,?) ON CONFLICT(ref) DO UPDATE SET block_ai=excluded.block_ai,block_copy=excluded.block_copy,at=excluded.at",params![id,block_ai,block_copy,at.timestamp_micros()])?;
                 if block_ai != before.block_ai {
+                    if block_ai {
+                        revoke_analyses(tx, Some(id), None)?;
+                    }
                     audit(
                         tx,
                         at,

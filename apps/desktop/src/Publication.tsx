@@ -90,8 +90,8 @@ export function UseControl({ reference }: { reference: string }) {
         </label>
         <small>
           {t(
-            "可撤销或恢复导入时已有的授权。来源政策仍适用。已导出的文件不受影响。",
-            "Only existing grants can be restored. Source policy still applies. Prior exports remain unchanged.",
+            "撤销分析将清除引用该版的模型结果。恢复授权后需重新分析。来源限制仍适用，已导出的文件不受影响。",
+            "Revoking analysis clears results citing this edition. Re-enable to analyze again. Source limits still apply. Existing exports are unchanged.",
           )}
         </small>
       </fieldset>

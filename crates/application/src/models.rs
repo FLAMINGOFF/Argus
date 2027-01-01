@@ -524,7 +524,7 @@ pub fn probe_local(c: &ModelConfig) -> Result<Vec<String>> {
         .send()
         .and_then(|v| v.error_for_status())
         .map_err(|_| err("model_unavailable"))?;
-    let body = read_reply(r)?;
+    let body = read_reply(r).map_err(|_| err("model_unavailable"))?;
     let models = &body[if ollama { "models" } else { "data" }];
     let names: Vec<_> = models
         .as_array()
@@ -697,6 +697,25 @@ fn read_analysis(db: &Connection, sql: &str, args: impl rusqlite::Params) -> Res
     }
     Ok(result)
 }
+/// Revocation clears derived text while keeping the request identifier,
+/// unknown payment state and audit history. Clearing pairing permanently
+/// invalidates an in-flight response, even if the grant is later restored.
+pub(crate) fn revoke_analyses(
+    db: &Connection,
+    reference: Option<&str>,
+    source: Option<&str>,
+) -> Result<()> {
+    db.execute(
+        "UPDATE model_run SET body=NULL, disputed=NULL, pairing=NULL,
+          status=CASE WHEN status IN ('running','outcome_unknown') THEN status ELSE 'access_revoked' END
+          WHERE EXISTS (
+            SELECT 1 FROM json_each(model_run.refs) j JOIN revision r ON r.id=j.value
+            WHERE r.id=?1 OR r.source=?2
+          )",
+        params![reference,source],
+    )?;
+    Ok(())
+}
 impl Store {
     pub fn model_config(&self) -> Result<ModelConfig> {
         setting(&self.db, "model_config")
@@ -738,6 +757,31 @@ impl Store {
             "SELECT id,model,status,at,body,pairing,purpose,disputed FROM model_run WHERE event_id=? AND at<=? ORDER BY at DESC,rowid DESC LIMIT 100",
             params![event_id, at.timestamp_micros()],
         )
+    }
+    /// Reconstruct only the immutable excerpt actually cited by this answer.
+    /// Earlier frames and unrelated IDs cannot resolve later analysis records.
+    pub fn cited_excerpt(&self, run: &str, reference: &str, at: Time) -> Result<Excerpt> {
+        let tx = self.db.unchecked_transaction()?;
+        let item=read_analysis(&tx,
+            "SELECT id,model,status,at,body,pairing,purpose,disputed FROM model_run WHERE id=? AND at<=?",
+            params![run,at.timestamp_micros()])?.pop().ok_or_else(||err("not_found"))?;
+        let cited = item
+            .brief
+            .iter()
+            .flat_map(|b| &b.claims)
+            .flat_map(|claim| &claim.evidence_refs)
+            .chain(item.disputed.iter().flat_map(|claim| &claim.evidence_refs))
+            .any(|id| id == reference);
+        if !cited {
+            return Err(err("invalid_reference"));
+        }
+        let source = revision(&tx, reference)?;
+        if source.observed_at > at || !source.public || permissions(&tx, reference)?.block_ai {
+            return Err(err("invalid_reference"));
+        }
+        let text = excerpt(&source);
+        tx.commit()?;
+        Ok(text)
     }
     pub fn plan(&self, args: &AnalysisArgs, now: Time) -> Result<Plan> {
         let cfg = self.model_config()?;
@@ -895,6 +939,9 @@ impl Store {
         if !valid_id(id) {
             return Err(err("missing_request_id"));
         }
+        // Read permissions, calculate the request, check cache and reserve in
+        // a single snapshot. No database lock spans the provider call.
+        let tx = Transaction::new_unchecked(&self.db, TransactionBehavior::Immediate)?;
         let plan = self.plan(args, now)?;
         if plan.cache_key != authorized_key {
             return Err(err("stale_preview"));
@@ -907,9 +954,6 @@ impl Store {
             .iter()
             .map(|e| &e.evidence_id)
             .collect();
-        let tx = self
-            .db
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
         if let Some(mut previous)=read_analysis(&tx,"SELECT id,model,status,at,body,pairing,purpose,disputed FROM model_run WHERE id=?1 OR (cache_key=?2 AND status='accepted') ORDER BY id=?1 DESC LIMIT 1",params![id,plan.cache_key])?.pop(){
             if previous.id==id && !tx.prepare("SELECT 1 FROM model_run WHERE id=? AND cache_key=?")?.exists(params![id,plan.cache_key])?{return Err(err("request_conflict"))}
             previous.cached=true;
@@ -975,12 +1019,16 @@ impl Store {
             .err()
             .map_or("accepted".to_string(), |e| e.code.clone());
         let mut brief = result.ok();
-        let still_authorized = self
-            .plan(args, now)
-            .is_ok_and(|p| p.cache_key == plan.cache_key);
-        let tx = self
-            .db
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if !cloud && status == "outcome_unknown" {
+            status = "interrupted".into();
+        }
+        let tx = Transaction::new_unchecked(&self.db, TransactionBehavior::Immediate)?;
+        let still_authorized = tx
+            .prepare("SELECT 1 FROM model_run WHERE id=? AND status='running' AND pairing=?")?
+            .exists(params![id, pairing])?
+            && self
+                .plan(args, now)
+                .is_ok_and(|p| p.cache_key == plan.cache_key);
         if cloud {
             let charge = usage.and_then(|u| cfg.price.as_ref()?.cost(u).ok());
             match status.as_str() {
@@ -1015,7 +1063,9 @@ impl Store {
         }
         if !still_authorized {
             disputed.clear();
-            status = "access_revoked".into();
+            if status != "outcome_unknown" {
+                status = "access_revoked".into();
+            }
             brief = None;
         }
         tx.execute(
@@ -1030,7 +1080,7 @@ impl Store {
         audit(&tx, now, "analysis", id, &status)?;
         tx.commit()?;
         Ok(Analysis {
-            pairing: Some(pairing),
+            pairing: still_authorized.then_some(pairing),
             purpose: Some(purpose),
             disputed,
             id: id.into(),

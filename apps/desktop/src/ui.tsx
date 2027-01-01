@@ -241,8 +241,8 @@ export function errorLabel(t: T, error: unknown) {
       "Source temporarily unavailable. The last successful copy is preserved.",
     ),
     access_revoked: t(
-      "来源权限已更改，本次下载已取消。",
-      "Source permissions changed. This download was cancelled.",
+      "使用权限已变更，本次结果已丢弃。",
+      "Permissions changed. This result was discarded.",
     ),
     not_found: t(
       "找不到指定记录，请刷新列表。",
@@ -276,6 +276,110 @@ export function errorLabel(t: T, error: unknown) {
     unexpected_file: t(
       "工作区包含其他文件，已停止删除。",
       "Unrecognized files found. Deletion stopped.",
+    ),
+    invalid_endpoint: t(
+      "请输入本机 HTTP 回环地址和 1024 以上的端口。",
+      "Use an HTTP loopback address with a port of at least 1024.",
+    ),
+    invalid_model: t(
+      "请核对模型名称、独立复核模型和预算。",
+      "Check model names, the independent reviewer and budget.",
+    ),
+    model_unavailable: t(
+      "模型暂不可用，请检查已保存的地址和服务。",
+      "Model unavailable. Check the saved endpoint and service.",
+    ),
+    missing_model: t(
+      "请先指定该模型的名称。",
+      "Configure a name for this model first.",
+    ),
+    model_disabled: t("模型处理已关闭。", "Model analysis is disabled."),
+    invalid_question: t(
+      "请检查问题长度并移除个人资料。",
+      "Check question length and remove personal details.",
+    ),
+    no_authorized_evidence: t(
+      "没有获准分析的证据，请先查看来源授权。",
+      "No evidence is eligible for analysis. Check source permissions.",
+    ),
+    unsupported_version: t(
+      "引用未支持这个版本判断。",
+      "The cited evidence does not support this version claim.",
+    ),
+    missing_fix: t(
+      "缺少来源确认的修复版本。",
+      "A source-confirmed fix is missing.",
+    ),
+    invalid_reference: t(
+      "引文缺失、重复或不在授权范围内。",
+      "A reference is missing, repeated or outside the allowed evidence.",
+    ),
+    unsupported_platform: t(
+      "平台与引用不符。",
+      "Platform not supported by the citation.",
+    ),
+    unsupported_number: t(
+      "引文无法佐证这个数字。",
+      "This number is not backed by a citation.",
+    ),
+    unsupported_claim: t(
+      "证据不足，请核对原文。",
+      "Insufficient evidence. Check the original.",
+    ),
+    invalid_structure: t(
+      "模型结果格式不符合要求。",
+      "Unexpected response structure.",
+    ),
+    unsafe_claim: t(
+      "已隔离包含不安全内容的回答。",
+      "Unsafe output has been quarantined.",
+    ),
+    change_requires_revisions: t(
+      "变更记录需要新旧两版引文。",
+      "Changes require both earlier and later references.",
+    ),
+    request_mismatch: t(
+      "返回内容与当前请求不匹配。",
+      "Response did not match the request.",
+    ),
+    price_unknown: t(
+      "请核对价格、计费档和生效日期。",
+      "Check pricing, tier and effective date.",
+    ),
+    context_limit: t(
+      "材料超出当前上下文限制。",
+      "Evidence exceeds the configured context window.",
+    ),
+    price_review: t(
+      "支出超过预估，请核对实际价格。",
+      "Actual cost exceeded the estimate. Review prices.",
+    ),
+    pending_reconciliation: t(
+      "请先到设置页核对上次请求的费用。",
+      "Reconcile the previous request in Settings first.",
+    ),
+    outcome_unknown: t(
+      "结果未知，已保留费用预留。请先对账。",
+      "The outcome is unknown. Reconcile the pending hold before retrying.",
+    ),
+    budget_exceeded: t(
+      "已达到应用预算上限，未发出请求。",
+      "App budget reached. No request was sent.",
+    ),
+    quota_exhausted: t(
+      "服务额度不足。请核对账户或使用本机模型。",
+      "Provider quota exhausted. Check your account or use a local model.",
+    ),
+    credential_missing: t(
+      "未找到此工作区的项目密钥。",
+      "No project key found for this workspace.",
+    ),
+    invalid_credential: t("密钥文件格式无效。", "Invalid credential file."),
+    refused: t("模型拒绝了本次请求。", "The model declined the request."),
+    truncated: t("模型未返回完整结果。", "Incomplete model response."),
+    stale_preview: t(
+      "预览已过期，请重新检查范围。",
+      "Preview expired. Review the scope again.",
     ),
     credential_unavailable: t(
       "无法访问系统凭据库，请检查授权。",

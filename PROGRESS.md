@@ -125,3 +125,9 @@
 
 - V3-03、V3-05 与第 10 章。回归测试在旧版确认 GHSA 等号扩大范围、OSV 多分支显示第一个修复版本、Debian 回补未识别。现已统一处理，详见 docs/decisions/002-versions.md。原始证据、比较与团队查看显示适用范围。
 - cargo test --locked -p argus-domain 及 argus-application 的 feeds、inventory、graph、review 共 33 项通过，Clippy 与 npm run build 通过。个人 npm run test:e2e 和团队 python3 tests/team_desktop.py --ui 通过。下一步核对模型引用定位和故障反馈。
+
+### 分析、复核和预算
+
+- V2-01 至 07、09，V5-04 至 06。模型设置保存后显示旧数据和第二模型重试回到主模型均已复现并修正。引文按钮按运行记录定位原始片段，保留当前选择且切换历史帧时不显示旧帧。受控 HTTP 测试覆盖 Ollama、MLX Server 和 oMLX 的请求结构、回环连接和引用核验。
+- 修复本机响应中断错误进入对账、授权撤销再恢复时回写旧回答、跨月未结预留不再显示。保留账本，撤权后删除引用该版本的分析结果。按月预算 20 美元测试 300 次模拟用量，前 227 项累计 19.976 美元，之后全部阻断。说明见 docs/decisions/003-models.md。
+- cargo test --locked -p argus-application --lib --test models --test publication --test feeds 通过 32 项。Clippy、npm run build、npm run test:models 与 npm run test:e2e 通过。模型 HTTP 仅是测试替身，未发生费用。见 artifacts/ui/model-citation.png、model-review.png、model-disputed.png。下一步整理再分发许可、安装包和文档。

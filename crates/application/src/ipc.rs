@@ -252,6 +252,10 @@ pub enum Command {
     Analyses {
         event_id: String,
     },
+    CitedExcerpt {
+        run: String,
+        reference: String,
+    },
     Reconcile {
         id: String,
         amount: u64,
@@ -281,6 +285,7 @@ impl Command {
                 | Self::Graph { .. }
                 | Self::OpenSource { .. }
                 | Self::Analyses { .. }
+                | Self::CitedExcerpt { .. }
         )
     }
 }
@@ -589,6 +594,9 @@ impl Desktop {
                     workspace: &workspace
                 }
             )?),
+            Command::CitedExcerpt { run, reference } => {
+                json!(store.cited_excerpt(&run, &reference, at)?)
+            }
             Command::Analyses { event_id } => json!(store.analysis_history(&event_id, at)?),
             Command::Reconcile { id, amount } => store.reconcile(rid, &id, amount, now)?,
             Command::Backup { passphrase } => {

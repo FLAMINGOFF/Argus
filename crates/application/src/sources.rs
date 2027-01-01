@@ -489,7 +489,7 @@ impl Store {
                         )?;
                     }
                     if previous.ai && !s.ai {
-                        tx.execute("DELETE FROM model_run WHERE EXISTS(SELECT 1 FROM revision r JOIN json_each(model_run.refs) j ON j.value=r.id WHERE r.source=?)",[&s.id])?;
+                        revoke_analyses(tx, None, Some(&s.id))?;
                     }
                 }
                 tx.execute("INSERT INTO source(id,config) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config,next_due=NULL,failures=0,error=NULL",params![s.id,encode(&s)?])?;

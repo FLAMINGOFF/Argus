@@ -1,6 +1,6 @@
 import { Metrics } from "./Overview";
 import { UseControl } from "./Publication";
-import { AnalysisPanel } from "./Analysis";
+import { AnalysisPanel, type CitedExcerpt } from "./Analysis";
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowRight,
@@ -506,7 +506,13 @@ function Details({
 }) {
   const { call, t, cycle, asOf, setTime, format, home, go, notify } = useUI();
   const live = useData(() => call("detail", { id }), [cycle, id]);
-  const view = useData(() => call("detail", { id }, asOf), [id, asOf, cycle]);
+  const view = useData(
+    async () => ({
+      asOf,
+      detail: await call("detail", { id }, asOf),
+    }),
+    [id, asOf, cycle],
+  );
   useEffect(() => {
     let current = true;
     if ((view.error as { code?: string } | undefined)?.code === "not_found") {
@@ -523,7 +529,9 @@ function Details({
       current = false;
     };
   }, [view.error, id, asOf]);
-  const d = view.data;
+  // Refreshes for the same frame must preserve drafts and the chosen model.
+  // Never display the previous frame while a new historical cutoff is loading.
+  const d = view.data?.asOf === asOf ? view.data?.detail : undefined;
   const times = new Map<
     number,
     { at: string; what: string; icon: typeof FileText }
@@ -632,11 +640,7 @@ function Details({
           </div>
         )}
         {full && <div className="phone-only">{link}</div>}
-        {!d || view.loading || view.error ? (
-          <Load {...view} />
-        ) : (
-          <EventPanel d={d} id={id} />
-        )}
+        {!d || view.error ? <Load {...view} /> : <EventPanel d={d} id={id} />}
       </section>
     </>
   );
@@ -649,7 +653,7 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
   const [diff, toggleDiff] = useState(false);
   const [compare, show] = useState(false),
     [note, setNote] = useState(""),
-    [open, setOpen] = useState<Article>();
+    [open, setOpen] = useState<Article & { passage?: CitedExcerpt }>();
   const event = d.frame.events[0],
     tasks = d.frame.tasks;
   const current = d.articles.find((v) => v.evidence_id === event.current)!;
@@ -836,7 +840,22 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
             <span>
               {t("首次获知", "First observed")} · {format(open.observed_at)}
             </span>
-            <p className="original">{open.text}</p>
+            {open.passage && (
+              <small>
+                {t("发给模型的证据片段", "Excerpt sent to the model")} ·{" "}
+                {open.passage.locator}
+              </small>
+            )}
+            <p className="original">
+              {open.passage ? (
+                <>
+                  <mark>{open.passage.text}</mark>
+                  {open.text.slice(open.passage.text.length)}
+                </>
+              ) : (
+                open.text
+              )}
+            </p>
             {open.rules.map((r, i) => (
               <p key={i}>{ruleText(r, t)}</p>
             ))}
@@ -864,7 +883,11 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
           </div>
         </Modal>
       )}
-      <AnalysisPanel id={id} articles={d.articles} open={setOpen} />
+      <AnalysisPanel
+        id={id}
+        articles={d.articles}
+        open={(article, passage) => setOpen({ ...article, passage })}
+      />
       <section className="detail-section">
         <h3>{t("私人笔记", "Private notes")}</h3>
         {d.notes.map((n) => (

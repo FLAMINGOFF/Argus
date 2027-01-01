@@ -44,6 +44,8 @@ type Budget = {
     settled?: number;
     at: number;
     model: string;
+    usage?: { input: number; output: number; cached_input: number };
+    price?: Price;
   }[];
 };
 type Models = { credential: boolean; config: Config; budget: Budget };
@@ -62,6 +64,11 @@ type Plan = {
   maximum: number;
   cache_key: string;
   cached: boolean;
+};
+export type CitedExcerpt = {
+  evidence_id: string;
+  locator: string;
+  text: string;
 };
 type Analysis = {
   pairing?: string;
@@ -86,6 +93,7 @@ declare module "./api" {
     model_probe: [{}, string[]];
     credential: [{ clear: boolean }, boolean];
     analyses: [{ event_id: string }, Analysis[]];
+    cited_excerpt: [{ run: string; reference: string }, CitedExcerpt];
     analysis_preview: [{ args: Args }, Plan];
     analyze: [{ args: Args; cache_key: string }, Analysis];
     reconcile: [{ id: string; amount: number }, { id: string; amount: number }];
@@ -100,7 +108,7 @@ export function AnalysisPanel({
 }: {
   id: string;
   articles: Article[];
-  open: (a: Article) => void;
+  open: (a: Article, passage: CitedExcerpt) => void;
 }) {
   const { call, cycle, t, format, asOf, go, refresh, fail, notify } = useUI();
   const history = useData(
@@ -148,6 +156,23 @@ export function AnalysisPanel({
       (item) =>
         item.disputed.length && (!recent || item.pairing === recent.pairing),
     ) ?? [];
+  async function cite(run: string, article: Article) {
+    try {
+      const passage = await call(
+        "cited_excerpt",
+        { run, reference: article.evidence_id },
+        asOf,
+      );
+      if (
+        passage.evidence_id !== article.evidence_id ||
+        !article.text.startsWith(passage.text)
+      )
+        throw { code: "invalid_reference" };
+      open(article, passage);
+    } catch (err) {
+      fail(err);
+    }
+  }
   function update(patch: Partial<Args>) {
     set({ ...args, ...patch });
     preview(undefined);
@@ -315,11 +340,21 @@ export function AnalysisPanel({
       )}
       {history.data?.[0] && history.data[0].status !== "accepted" && (
         <div className="notice">
-          {t(
-            "本次未通过，保留已验证的结果。",
-            "Latest attempt did not pass. Prior results retained.",
-          )}{" "}
-          {history.data[0].status}
+          {history.data[0].status === "access_revoked"
+            ? t(
+                "涉及已撤权材料的结果已清除。",
+                "Results that used revoked evidence were cleared.",
+              )
+            : recent
+              ? t(
+                  "本次未通过，保留已验证的结果。",
+                  "Latest attempt did not pass. Prior results retained.",
+                )
+              : t(
+                  "本次未生成可核验的结果。",
+                  "No verified result was generated.",
+                )}{" "}
+          {errorLabel(t, { code: history.data[0].status })}
         </div>
       )}
       {!!unverified.length && (
@@ -336,7 +371,8 @@ export function AnalysisPanel({
           {unverified.map((item) => (
             <div key={item.id}>
               <small>
-                {item.model} · {format(item.at)} · {item.status}
+                {item.model} · {format(item.at)} ·{" "}
+                {errorLabel(t, { code: item.status })}
               </small>
               {item.disputed.map((v, i) => (
                 <div className="row wrap" key={i}>
@@ -347,7 +383,7 @@ export function AnalysisPanel({
                       key={id}
                       onClick={() => {
                         const a = articles.find((s) => s.evidence_id === id);
-                        if (a) open(a);
+                        if (a) cite(item.id, a);
                       }}
                     >
                       [{id}]
@@ -402,7 +438,7 @@ export function AnalysisPanel({
                             key={ref}
                             className="link"
                             disabled={!article}
-                            onClick={() => article && open(article)}
+                            onClick={() => article && cite(a!.id, article)}
                           >
                             [{ref}]
                           </button>
@@ -444,8 +480,13 @@ export function AnalysisPanel({
 export function ModelSettings() {
   const { call, cycle } = useUI();
   const request = useData(() => call("models", {}), [cycle]);
-  return request.data ? (
-    <ConfigForm key={cycle} initial={request.data} />
+  // A refresh initially retains the last fetched value. Remount after the
+  // saved configuration arrives, never in response to an unrelated audit.
+  return request.data && !request.error ? (
+    <ConfigForm
+      key={JSON.stringify(request.data.config)}
+      initial={request.data}
+    />
   ) : (
     <Load {...request} />
   );
@@ -718,18 +759,66 @@ function ConfigForm({ initial }: { initial: Models }) {
       </small>
       {b.halted && (
         <p className="danger">
-          {b.halted} ·{" "}
+          {errorLabel(t, { code: b.halted })} ·{" "}
           {t(
             "云端已暂停，核实后再保存设置。",
             "Cloud paused. Verify before saving settings again.",
           )}
         </p>
       )}
+      {!!b.entries.length && (
+        <small>
+          {t(
+            "显示最近 100 项，未结项置顶。未确定费用的预留会跨期占用预算，对账后计入请求原月。",
+            "Up to 100 entries, pending first. Holds carry over until reconciled. Final costs count toward the original month.",
+          )}
+        </small>
+      )}
       {b.entries.map((e) => (
         <div className="row between wrap" key={e.id}>
-          <small>
-            {format(e.at)} · {e.model} · {e.status}
-          </small>
+          <details>
+            <summary>
+              {format(e.at)} · {e.model} ·{" "}
+              {(
+                {
+                  reserved: t("已预留", "Reserved"),
+                  settled: t("已结算", "Settled"),
+                  reconcile: t("待对账", "Needs reconciliation"),
+                  rejected: t("服务拒绝", "Rejected"),
+                  rate_limited: t("限流", "Rate limited"),
+                  not_sent: t("未发送", "Not sent"),
+                  manual: t("已人工对账", "Reconciled"),
+                } as Record<string, string>
+              )[e.status] ?? e.status}
+            </summary>
+            <small>
+              {t("请求号", "Request")} · {e.id}
+            </small>
+            <small>
+              {t("最高预留", "Maximum hold")} · {dollars(e.amount)}
+            </small>
+            {e.usage && (
+              <small>
+                {t("输入", "Input")} {e.usage.input} ·{" "}
+                {t("其中缓存", "Cached subset")} {e.usage.cached_input} ·{" "}
+                {t("计费输出", "Billed output")} {e.usage.output}
+              </small>
+            )}
+            {e.price && (
+              <>
+                <small>
+                  {e.price.tier} · {e.price.effective} ·{" "}
+                  {t(
+                    "每百万输入、缓存、输出",
+                    "Per million input, cached, output",
+                  )}{" "}
+                  {dollars(e.price.input)} / {dollars(e.price.cached_input)} /{" "}
+                  {dollars(e.price.output)}
+                </small>
+                <small>{e.price.source}</small>
+              </>
+            )}
+          </details>
           <code>{dollars(e.settled ?? e.amount)}</code>
           {e.status === "reconcile" && (
             <button

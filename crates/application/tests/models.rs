@@ -462,3 +462,91 @@ fn missing_fix_and_scope_cannot_be_inferred_from_a_version_string() {
         assert!(validate_brief(&req, answer).is_err(), "{text}");
     }
 }
+
+#[test]
+fn failed_local_transport_never_requires_payment_reconciliation() {
+    let mut s = db(Path::new(":memory:"));
+    s.configure_models("settings", config(), at()).unwrap();
+    let provider = Mock::new(vec![Err(err("outcome_unknown")), valid()]);
+    assert_eq!(
+        run(&mut s, &provider, "broken_json", Slot::Local)
+            .unwrap()
+            .status,
+        "interrupted"
+    );
+    assert!(
+        run(&mut s, &provider, "retry", Slot::Local)
+            .unwrap()
+            .brief
+            .is_some()
+    );
+    assert_eq!(s.budget(at()).unwrap()["pending"], 0);
+}
+
+#[test]
+fn revocation_discards_old_and_in_flight_answers_but_keeps_the_ledger() {
+    struct Revoke(std::path::PathBuf);
+    impl ModelTransport for Revoke {
+        fn generate(&self, _: &Plan, _: &ModelConfig) -> Result<ModelReply> {
+            let mut other = Store::open(&self.0).unwrap();
+            // Revoking and then granting again must not revive an old request.
+            other
+                .restrict("revoke", "adv-v1", true, false, at())
+                .unwrap();
+            other
+                .restrict("restore", "adv-v1", false, false, at())
+                .unwrap();
+            valid()
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("active.db");
+    let mut s = db(&path);
+    s.configure_models("settings", config(), at()).unwrap();
+    let one = Mock::new(vec![valid(), valid()]);
+    assert!(
+        run(&mut s, &one, "local", Slot::Local)
+            .unwrap()
+            .brief
+            .is_some()
+    );
+    let passage = s.cited_excerpt("local", "adv-v1", at()).unwrap();
+    assert_eq!(
+        passage.locator,
+        format!("text:0..{}", passage.text.chars().count())
+    );
+    assert!(passage.text.contains("4.8.3") && !passage.text.contains("4.8.4"));
+    assert_eq!(
+        s.cited_excerpt("local", "adv-v2", at() - chrono::Duration::seconds(1))
+            .unwrap_err()
+            .code,
+        "not_found"
+    );
+    assert_eq!(
+        s.cited_excerpt("local", "inv-1", at()).unwrap_err().code,
+        "invalid_reference"
+    );
+    let a = args(Slot::Cloud);
+    let preview = s.plan(&a, at()).unwrap();
+    let reply = s
+        .analyze("cloud", &a, &preview.cache_key, at(), &Revoke(path))
+        .unwrap();
+    assert_eq!(reply.status, "access_revoked");
+    assert!(reply.brief.is_none());
+    assert!(!s.plan(&args(Slot::Local), at()).unwrap().cached);
+    assert_eq!(
+        s.cited_excerpt("local", "adv-v1", at()).unwrap_err().code,
+        "invalid_reference"
+    );
+    assert!(
+        s.analysis_history("SC-042", at())
+            .unwrap()
+            .iter()
+            .all(|r| r.brief.is_none() && r.disputed.is_empty())
+    );
+    let balance = s.budget(at()).unwrap();
+    assert_eq!(balance["pending"], 0);
+    assert_eq!(balance["entries"][0]["status"], "settled");
+    assert!(!run(&mut s, &one, "retry", Slot::Local).unwrap().cached);
+    assert_eq!(one.seen.lock().unwrap().len(), 2);
+}
