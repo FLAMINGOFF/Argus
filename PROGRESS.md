@@ -278,3 +278,5 @@
 - `test:e2e` 增加一项检查，要求详情的结果送达后，在同一轮任务内显示在页面上。修改前在这一步失败。修改后 7 组界面测试全部通过，用开发版构建重跑也没有 React 警告。
 - Linux 桌面程序在断网的 WebKitGTK 窗口中完成首启和重开各 9 步自检。24 个画面与上次逐像素比较，只有快速搜索的焦点位置不同，来自前一次修正。
 - `capacity.yml` 的触发路径加入 `apps/desktop/src/ui.tsx`，以后改动取数方式会自动重新计量。
+- 提交 `e95e119` 的[离线计量](https://github.com/FLAMINGOFF/Argus/actions/runs/53183514966)在两端均未超过原定上限。冷启动、检索、详情、图谱的 P95 在 macOS 上为 743.5、273.0、309.7、502.6 ms，在 Windows 上为 420.8、67.2、84.8、218.0 ms。macOS 详情比合并后那次少 42.7 ms，距上限还有约 40 ms。两端各只量了一次。
+- 同一提交的[原生构建](https://github.com/FLAMINGOFF/Argus/actions/runs/53183517299)通过，macOS 15 和 Windows Server 2025 各用两份资料完成安装、首启、重开和卸载。macOS 作业第一次没有分到运行器，重新排队后通过。DMG 的 SHA-256 为 `884e7260546b611c3d78165dade673d39a1b9d94e77088eb57ebc990e99ef75e`，安装程序为 `b5296b2b9e97ee3141c07067876f0999a874a9d1c2c7f0088fb9d09573e88456`。
