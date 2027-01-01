@@ -1,0 +1,23 @@
+Argus 7.0.0 / Docker, isolated Linux amd64 / TLS localhost / synthetic tenant
+BuildKit used the executor CA as a temporary read-only build secret for Cargo only.
+Engine 29.9.2
+Docker Compose version v2.40.3
+Test image sha256:c8158f3e56d82ea9a5706a13390d3f9ad787480012a6bcbb47457ff13d33d0cd amd64 87966663 bytes, user 10001:10001
+Compose ps (service state health exit); app role (superuser,create DB,create role,replication); verify; HTTP+HTTPS health and HTTPS /v1/events without a session
+Fri Jan  1 07:05:21 UTC 2027
+api running healthy 0
+db running healthy 0
+migrate exited  0
+tls running  0
+argus|f|f|f|f
+{"counts":{"audit":1,"component":0,"decision":0,"member":1,"meta":1,"note":0,"report":0,"report_ref":0,"revision":0,"source":0,"task":0,"workspace":1},"schema":1,"sha256":"e9355553fef4a4eba45ad1be7bfa7a39860f5d4bff52f3aefa5adb0ca09fc973"}
+{"schema":1,"status":"ok","version":"7.0.0"}
+{"schema":1,"status":"ok","version":"7.0.0"}
+{"code":"login_required","message_key":"errors.login_required","retryable":false,"trace_id":"62a56903-348b-4a85-a8cf-95e7fa61b97d"}
+401
+Backup and restore-empty through --via-compose, isolated new database volume. Archive hash
+013bed64758dad1c18f8bfa8166798decc36ccb0dc1062c953cf3ac6f419422e
+Restored verify + health
+{"counts":{"audit":1,"component":0,"decision":0,"member":1,"meta":1,"note":0,"report":0,"report_ref":0,"revision":0,"source":0,"task":0,"workspace":1},"schema":1,"sha256":"e9355553fef4a4eba45ad1be7bfa7a39860f5d4bff52f3aefa5adb0ca09fc973"}
+{"schema":1,"status":"ok","version":"7.0.0"}
+Public OIDC endpoints and paid model calls not attempted.

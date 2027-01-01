@@ -1,0 +1,17 @@
+**
+!Cargo.toml
+!Cargo.lock
+!crates/domain/Cargo.toml
+!crates/domain/src/*.rs
+!crates/application/Cargo.toml
+!crates/application/src/*.rs
+!crates/application/assets/NotoSansSC-Regular.ttf
+!apps/desktop/src-tauri/Cargo.toml
+!apps/desktop/src-tauri/src/main.rs
+!apps/server/Cargo.toml
+!apps/server/src/*.rs
+!migrations/sqlite/*.sql
+!migrations/postgres/*.sql
+!contracts/ai-brief.schema.json
+!examples/offline.json
+!licenses/NotoSansSC-OFL.txt

@@ -1,0 +1,11 @@
+Argus team contracts 2027-01-01T07:03:50.526993+00:00
+PASS OIDC signature, issuer, audience, expiry, nonce, iat, single use, memberships
+PASS source queue, idempotent sync, cross-tenant denial, manual retry, cancellation
+PASS separate admin flags, forbidden writes, member/source/budget matrix, preview hash and idempotency
+PASS team scoping including identical identifiers, detail, search, counts, graph, projection, preview, export and files
+PASS simultaneous writes 1 accepted / 1 conflict, revoke, independent approval, pending until fixed evidence
+PASS annotations, scoped report export, grant revocation, revision guards, query and tenant cursor binding
+SAMPLE {"actor": "223f5116a1284415145ce1831c886d82", "at": "2027-01-01T18:03:53.026891+11:00", "id": "2adc17d5-aeaa-402d-a447-6643187bda33", "object": "82a88e2044ac678946a56de52aba6fad", "operation": "reports.export", "result": "access_denied"}
+PASS audit retained, append-only trigger, redaction and session termination
+PASS 34 documented HTTP operations validated against OpenAPI 3.1
+PASS backup, clean restore, no overwrite, old session invalid, data digest {"counts": {"audit": 159, "component": 12, "decision": 3, "member": 6, "meta": 1, "note": 1, "report": 1, "report_ref": 1, "revision": 15, "source": 1, "task": 6, "workspace": 2}, "schema": 1, "sha256": "44e0f009c7b7044d70aefb64d068f14e98a8034280c95909b3b942be5db0152a"}

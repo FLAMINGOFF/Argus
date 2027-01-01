@@ -1,0 +1,2068 @@
+openapi: 3.1.0
+info:
+  title: Argus Team API
+  version: 1.0.0
+  description: Self-hosted service. All requests use TLS except isolated loopback tests. Personal workspaces use local
+    IPC. Never send local database paths, API keys or inferred roles.
+servers:
+- url: /v1
+security:
+- session: []
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Readiness and schema version
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+                  schema:
+                    type: integer
+                    minimum: 0
+                  version:
+                    type: string
+                required:
+                - status
+                - schema
+                - version
+        default:
+          $ref: '#/components/responses/Error'
+  /auth/challenge:
+    post:
+      operationId: startLogin
+      summary: Start an OIDC code grant for an ephemeral IPv4 loopback callback
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartLoginRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challenge_id:
+                    type: string
+                    format: uuid
+                  authorization_url:
+                    type: string
+                  state:
+                    type: string
+                  issuer:
+                    type: string
+                required:
+                - challenge_id
+                - authorization_url
+                - state
+                - issuer
+        default:
+          $ref: '#/components/responses/Error'
+  /auth/session:
+    post:
+      operationId: openSession
+      summary: Consume one valid code and its verifier
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenSessionRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subject:
+                    type: string
+                  token:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+                required:
+                - subject
+                - token
+                - expires_at
+        default:
+          $ref: '#/components/responses/Error'
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Terminate this session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logged_out:
+                    type: boolean
+                required:
+                - logged_out
+        default:
+          $ref: '#/components/responses/Error'
+  /workspaces:
+    get:
+      operationId: workspaces
+      summary: List accessible memberships for this session
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Workspace'
+                required:
+                - items
+        default:
+          $ref: '#/components/responses/Error'
+  /events:
+    get:
+      operationId: events
+      summary: Search evidence by text and intersection filters, bound to a snapshot
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: query
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: topic
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: source
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: product
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: after
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: before
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: oldest
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/Limit'
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: as_of
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Event'
+                  next:
+                    type:
+                    - string
+                    - 'null'
+                  coverage:
+                    type: integer
+                    minimum: 0
+                  stale:
+                    type: boolean
+                  snapshot:
+                    type: string
+                    format: date-time
+                  snapshot_id:
+                    type: string
+                required:
+                - items
+                - next
+                - coverage
+                - stale
+                - snapshot
+                - snapshot_id
+        default:
+          $ref: '#/components/responses/Error'
+  /events/{id}:
+    get:
+      operationId: eventDetails
+      summary: Read known revisions and team notes, optionally as of a historical instant
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      - name: as_of
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  event:
+                    $ref: '#/components/schemas/Event'
+                  articles:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Article'
+                  notes:
+                    type: array
+                    items:
+                      type: object
+                  as_of:
+                    type: string
+                    format: date-time
+                  machine_history:
+                    type: array
+                    items:
+                      type: object
+                required:
+                - event
+                - articles
+                - notes
+                - as_of
+                - machine_history
+        default:
+          $ref: '#/components/responses/Error'
+  /events/{id}/diff:
+    get:
+      operationId: compare
+      summary: Compare two revisions in one event with derived task changes
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      - name: from_revision
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: to_revision
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  fields:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        field:
+                          type: string
+                        before: {}
+                        after: {}
+                      required:
+                      - field
+                      - before
+                      - after
+                  tasks:
+                    type: array
+                    items:
+                      type: object
+                  references:
+                    type: array
+                    items:
+                      type: string
+                  from:
+                    type: string
+                    format: date-time
+                  to:
+                    type: string
+                    format: date-time
+                required:
+                - fields
+                - tasks
+                - references
+                - from
+                - to
+        default:
+          $ref: '#/components/responses/Error'
+  /evidence/{id}:
+    get:
+      operationId: evidence
+      summary: Look up a specific evidence revision
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article'
+        default:
+          $ref: '#/components/responses/Error'
+  /graph:
+    get:
+      operationId: graph
+      summary: Bounded directed relations rooted at one event
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - name: seed
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: as_of
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: depth
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 3
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 2
+          maximum: 120
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nodes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Node'
+                    maxItems: 120
+                  edges:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Edge'
+                    maxItems: 240
+                  evidence:
+                    type: array
+                    items:
+                      type: string
+                  truncated:
+                    type: boolean
+                  as_of:
+                    type: string
+                    format: date-time
+                required:
+                - nodes
+                - edges
+                - evidence
+                - truncated
+                - as_of
+        default:
+          $ref: '#/components/responses/Error'
+  /notes:
+    post:
+      operationId: addNote
+      summary: Add an annotated reference as analyst or reviewer
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddNoteRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  audit_id:
+                    type: string
+                    format: uuid
+                required:
+                - id
+                - audit_id
+        default:
+          $ref: '#/components/responses/Error'
+  /imports/preview:
+    post:
+      operationId: preview
+      summary: Stage user-authorized UTF-8 content for 15 minutes, scoped to subject and team
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  hash:
+                    type: string
+                    pattern: ^[0-9a-f]{64}$
+                  articles:
+                    type: integer
+                    minimum: 0
+                  components:
+                    type: integer
+                    minimum: 0
+                  unknown:
+                    type: integer
+                    minimum: 0
+                  duplicates:
+                    type: integer
+                    minimum: 0
+                  issues:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Issue'
+                  coverage:
+                    type: array
+                    items:
+                      type: string
+                  sample:
+                    type: object
+                required:
+                - id
+                - hash
+                - articles
+                - components
+                - unknown
+                - duplicates
+                - issues
+                - coverage
+                - sample
+        default:
+          $ref: '#/components/responses/Error'
+  /imports/commit:
+    post:
+      operationId: commit
+      summary: Verify preview digest and atomically recalculate affected tasks
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommitRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  snapshot_id:
+                    type: string
+                  recalculated:
+                    type: array
+                    items:
+                      type: string
+                  added:
+                    type: integer
+                    minimum: 0
+                  components:
+                    type: integer
+                    minimum: 0
+                  duplicates:
+                    type: integer
+                    minimum: 0
+                  events:
+                    type: integer
+                    minimum: 0
+                required:
+                - snapshot_id
+                - recalculated
+                - added
+                - components
+                - duplicates
+                - events
+        default:
+          $ref: '#/components/responses/Error'
+  /tasks:
+    get:
+      operationId: tasks
+      summary: List tasks by event or state
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Task'
+                  more:
+                    type: boolean
+                required:
+                - items
+                - more
+        default:
+          $ref: '#/components/responses/Error'
+  /tasks/{id}:
+    get:
+      operationId: task
+      summary: Task, decision history and linked inventory evidence
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task:
+                    $ref: '#/components/schemas/Task'
+                  inventory:
+                    type: object
+                  decisions:
+                    type: array
+                    items:
+                      type: object
+                required:
+                - task
+                - inventory
+                - decisions
+        default:
+          $ref: '#/components/responses/Error'
+  /tasks/{id}/transition:
+    post:
+      operationId: transition
+      summary: Use optimistic locking. Only an independent reviewer may approve a proven fix.
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task:
+                    $ref: '#/components/schemas/Task'
+                  audit_id:
+                    type: string
+                    format: uuid
+                required:
+                - task
+                - audit_id
+        default:
+          $ref: '#/components/responses/Error'
+  /analysis:
+    post:
+      operationId: analysis
+      summary: Preview analysis scope. Team cloud inference is disabled.
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                  reserved:
+                    type: integer
+                    minimum: 0
+                  cloud:
+                    const: false
+                  reason:
+                    type: string
+                  locale:
+                    type: string
+                    enum:
+                    - zh-CN
+                    - en
+                  as_of:
+                    type: string
+                    format: date-time
+                required:
+                - items
+                - reserved
+                - cloud
+                - reason
+                - locale
+                - as_of
+        default:
+          $ref: '#/components/responses/Error'
+  /reports:
+    get:
+      operationId: reports
+      summary: Read team report revisions, with superseded flags
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Report'
+                  more:
+                    type: boolean
+                required:
+                - items
+                - more
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: generate
+      summary: Build an aggregate report against the current snapshot, with UTC periods
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        default:
+          $ref: '#/components/responses/Error'
+  /reports/{id}:
+    get:
+      operationId: report
+      summary: View report and source references
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        default:
+          $ref: '#/components/responses/Error'
+  /reports/{id}/export:
+    post:
+      operationId: exportReport
+      summary: Return only current and explicitly authorized aggregate Markdown
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportReportRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  format:
+                    type: string
+                    enum:
+                    - md
+                  text:
+                    type: string
+                  digest:
+                    type: string
+                    pattern: ^[0-9a-f]{64}$
+                  bytes:
+                    type: integer
+                    minimum: 0
+                required:
+                - format
+                - text
+                - digest
+                - bytes
+        default:
+          $ref: '#/components/responses/Error'
+  /members:
+    get:
+      operationId: members
+      summary: List members and workspace-specific audit aliases as administrator
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Member'
+                required:
+                - items
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: setMember
+      summary: Assign or revoke roles, admin access and independent export rights
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetMemberRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  active:
+                    type: boolean
+                  admin:
+                    type: boolean
+                  can_export:
+                    type: boolean
+                  role:
+                    type: string
+                    enum:
+                    - reader
+                    - analyst
+                    - reviewer
+                required:
+                - active
+                - admin
+                - can_export
+                - role
+        default:
+          $ref: '#/components/responses/Error'
+  /audit:
+    get:
+      operationId: audit
+      summary: Read an append-only audit page as administrator
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Log'
+                  more:
+                    type: boolean
+                required:
+                - items
+                - more
+        default:
+          $ref: '#/components/responses/Error'
+  /audit/export:
+    post:
+      operationId: exportAudit
+      summary: Export one page of redacted audit events as administrator
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportAuditRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Log'
+                  more:
+                    type: boolean
+                required:
+                - items
+                - more
+        default:
+          $ref: '#/components/responses/Error'
+  /budget:
+    get:
+      operationId: budget
+      summary: Read team limits as administrator
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Budget'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: setBudget
+      summary: Set daily and monthly limits in millionths of USD as administrator
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetBudgetRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Budget'
+        default:
+          $ref: '#/components/responses/Error'
+  /sources:
+    get:
+      operationId: sources
+      summary: List registered public API sources and their scoped health
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                required:
+                - items
+        default:
+          $ref: '#/components/responses/Error'
+  /sources/{id}:
+    post:
+      operationId: configureSource
+      summary: Enable or disable an allowlisted source as administrator
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigureSourceRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  enabled:
+                    type: boolean
+                required:
+                - id
+                - enabled
+        default:
+          $ref: '#/components/responses/Error'
+  /sources/{id}/sync:
+    post:
+      operationId: sync
+      summary: Queue one source page at the saved cursor as administrator
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                    format: uuid
+                  source:
+                    type: string
+                  status:
+                    type: string
+                required:
+                - job_id
+                - source
+                - status
+        default:
+          $ref: '#/components/responses/Error'
+  /jobs:
+    get:
+      operationId: jobs
+      summary: Inspect queued and finished work
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Job'
+                  more:
+                    type: boolean
+                required:
+                - items
+                - more
+        default:
+          $ref: '#/components/responses/Error'
+  /jobs/{id}:
+    get:
+      operationId: job
+      summary: View progress and sanitized job outcome
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        default:
+          $ref: '#/components/responses/Error'
+  /jobs/{id}/cancel:
+    post:
+      operationId: cancel
+      summary: Cancel an active job as administrator
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum:
+                    - cancelled
+                required:
+                - job_id
+                - status
+        default:
+          $ref: '#/components/responses/Error'
+  /jobs/{id}/retry:
+    post:
+      operationId: retry
+      summary: Start a fresh attempt at the failed page as administrator
+      parameters:
+      - $ref: '#/components/parameters/Workspace'
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetryRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum:
+                    - queued
+                required:
+                - job_id
+                - status
+        default:
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    session:
+      type: http
+      scheme: bearer
+      description: Opaque, revocable session issued after OIDC code exchange with S256 PKCE.
+  parameters:
+    Workspace:
+      name: X-Argus-Workspace
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 256
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+    Offset:
+      name: offset
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message_key:
+          type: string
+        retryable:
+          type: boolean
+        trace_id:
+          type: string
+          format: uuid
+        details:
+          type: object
+      required:
+      - code
+      - message_key
+      - retryable
+      - trace_id
+      additionalProperties: false
+    Workspace:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - reader
+          - analyst
+          - reviewer
+        admin:
+          type: boolean
+        can_export:
+          type: boolean
+      required:
+      - id
+      - name
+      - role
+      - admin
+      - can_export
+    Member:
+      type: object
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 256
+        actor:
+          type: string
+        role:
+          type: string
+          enum:
+          - reader
+          - analyst
+          - reviewer
+        admin:
+          type: boolean
+        can_export:
+          type: boolean
+        active:
+          type: boolean
+        changed_at:
+          type: string
+          format: date-time
+      required:
+      - subject
+      - actor
+      - role
+      - admin
+      - can_export
+      - active
+      - changed_at
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+        current:
+          type: string
+        revisions:
+          type: integer
+          minimum: 0
+        reprints:
+          type: integer
+          minimum: 0
+        origins:
+          type: integer
+          minimum: 0
+        latest:
+          type: string
+          format: date-time
+        title:
+          type: string
+        product:
+          type: string
+        withdrawn:
+          type: boolean
+        signals:
+          type: object
+        active_refs:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - current
+      - revisions
+      - reprints
+      - origins
+      - latest
+      - title
+      - product
+      - withdrawn
+      - signals
+      - active_refs
+    Article:
+      type: object
+      properties:
+        evidence_id:
+          type: string
+        event_id:
+          type: string
+        source:
+          type: string
+        external_id:
+          type: string
+        kind:
+          type: string
+        title:
+          type: string
+        text:
+          type: string
+        observed_at:
+          type: string
+          format: date-time
+        product:
+          type: string
+        revision:
+          type: integer
+          minimum: 0
+        withdrawn:
+          type: boolean
+        public:
+          type: boolean
+        redistributable:
+          type: boolean
+        rules:
+          type: array
+          items:
+            type: object
+        signals:
+          type: object
+      required:
+      - evidence_id
+      - event_id
+      - source
+      - external_id
+      - kind
+      - title
+      - text
+      - observed_at
+      - product
+      - revision
+      - withdrawn
+      - public
+      - redistributable
+      - rules
+      - signals
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+        event_id:
+          type: string
+        asset:
+          type: string
+        platform:
+          type: string
+        installed:
+          type:
+          - string
+          - 'null'
+        fixed:
+          type:
+          - string
+          - 'null'
+        applicability:
+          type: string
+          enum:
+          - unknown
+          - unaffected
+          - affected
+          - withdrawn
+          - conflict
+        state:
+          type: string
+          enum:
+          - needs_review
+          - unaffected
+          - open
+          - reopened
+          - in_progress
+          - deferred
+          - pending_verification
+          - verified
+        priority:
+          type: string
+        row_version:
+          type: integer
+          minimum: 0
+        advisory_ref:
+          type: string
+        inventory_ref:
+          type: string
+        evidence_refs:
+          type: array
+          items:
+            type: string
+        outstanding:
+          type: boolean
+        submitted_by:
+          type:
+          - string
+          - 'null'
+        reviewed_by:
+          type:
+          - string
+          - 'null'
+        review_ready:
+          type: boolean
+        review_blocked:
+          type: boolean
+      required:
+      - id
+      - event_id
+      - asset
+      - platform
+      - installed
+      - fixed
+      - applicability
+      - state
+      - priority
+      - row_version
+      - advisory_ref
+      - inventory_ref
+      - evidence_refs
+      - outstanding
+      - submitted_by
+      - reviewed_by
+      - review_ready
+      - review_blocked
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+        period:
+          type: string
+        kind:
+          type: string
+        locale:
+          type: string
+          enum:
+          - zh-CN
+          - en
+        title:
+          type: string
+        revision:
+          type: integer
+          minimum: 0
+        snapshot_id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        events:
+          type: integer
+          minimum: 0
+        sources:
+          type: integer
+          minimum: 0
+        excluded:
+          type: integer
+          minimum: 0
+        formats:
+          type: array
+          items:
+            type: string
+        job_id:
+          type: string
+        status:
+          type: string
+      required:
+      - id
+      - period
+      - kind
+      - locale
+      - title
+      - revision
+      - snapshot_id
+      - at
+      - events
+      - sources
+      - excluded
+      - formats
+      - job_id
+      - status
+    Job:
+      type: object
+      properties:
+        job_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - retry
+          - cancelled
+          - failed
+          - done
+        source:
+          type: string
+        progress:
+          type: integer
+          minimum: 0
+        attempt:
+          type: integer
+          minimum: 0
+        heartbeat:
+          type:
+          - string
+          - 'null'
+        error:
+          type:
+          - string
+          - 'null'
+        next_run:
+          type: string
+          format: date-time
+      required:
+      - job_id
+      - status
+      - source
+      - progress
+      - attempt
+      - heartbeat
+      - error
+      - next_run
+    Log:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        actor:
+          type: string
+        object:
+          type: string
+        operation:
+          type: string
+        at:
+          type: string
+          format: date-time
+        result:
+          type: string
+      required:
+      - id
+      - actor
+      - object
+      - operation
+      - at
+      - result
+      additionalProperties: false
+    Budget:
+      type: object
+      properties:
+        daily:
+          type: integer
+          minimum: 0
+        monthly:
+          type: integer
+          minimum: 0
+        unit:
+          type: string
+          enum:
+          - micro_usd
+        cloud:
+          const: false
+      required:
+      - daily
+      - monthly
+      - unit
+      - cloud
+    Issue:
+      type: object
+      properties:
+        row:
+          type: integer
+          minimum: 0
+        code:
+          type: string
+      required:
+      - row
+      - code
+    Node:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        label:
+          type: string
+        key:
+          type: string
+      required:
+      - id
+      - kind
+      - label
+      - key
+    Edge:
+      type: object
+      properties:
+        id:
+          type: string
+        relation:
+          type: string
+        reference:
+          type: string
+        observed_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+        input_refs:
+          type: array
+          items:
+            type: string
+        from:
+          $ref: '#/components/schemas/Node'
+        to:
+          $ref: '#/components/schemas/Node'
+      required:
+      - id
+      - relation
+      - reference
+      - observed_at
+      - status
+      - input_refs
+      - from
+      - to
+    StartLoginRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        redirect_uri:
+          type: string
+          pattern: ^http://127[.]0[.]0[.]1:[0-9]+/callback$
+        code_challenge:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+      required:
+      - request_id
+      - redirect_uri
+      - code_challenge
+      additionalProperties: false
+    OpenSessionRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        challenge_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        verifier:
+          type: string
+          minLength: 43
+          maxLength: 128
+      required:
+      - request_id
+      - challenge_id
+      - code
+      - verifier
+      additionalProperties: false
+    LogoutRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+      required:
+      - request_id
+      additionalProperties: false
+    AddNoteRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 256
+        text:
+          type: string
+          minLength: 1
+          maxLength: 8192
+      required:
+      - request_id
+      - reference
+      - text
+      additionalProperties: false
+    PreviewRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        format:
+          type: string
+          enum:
+          - stream
+          - kev
+          - epss
+          - ghsa
+          - nvd
+          - vendor
+          - cve
+          - osv
+          - asd
+          - arxiv
+          - rss
+          - atom
+          - paper_json
+          - bibliography
+          - paper_id
+          - device_json
+          - device_csv
+          - cyclonedx
+          - spdx
+          - npm_lock
+          - cargo_lock
+          - uv_lock
+        input:
+          type: string
+        project:
+          type: string
+        scope:
+          type: string
+        mapping:
+          type: object
+        paper:
+          type: object
+        allow_analysis:
+          type: boolean
+        allow_exchange:
+          type: boolean
+      required:
+      - request_id
+      - format
+      - input
+      additionalProperties: false
+    CommitRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        preview_id:
+          type: string
+          format: uuid
+        hash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      required:
+      - request_id
+      - preview_id
+      - hash
+      additionalProperties: false
+    TransitionRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        expected_version:
+          type: integer
+          minimum: 0
+        action:
+          type: string
+          enum:
+          - claim
+          - defer
+          - submit
+          - review
+          - approve
+          - reject
+          - correct
+          - reopen
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 4096
+        evidence_refs:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        until:
+          type: string
+          format: date-time
+        selected_ref:
+          type: string
+      required:
+      - request_id
+      - expected_version
+      - action
+      - reason
+      - evidence_refs
+      additionalProperties: false
+    AnalysisRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        evidence_ids:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 20
+        policy:
+          type: string
+          enum:
+          - preview
+        locale:
+          type: string
+          enum:
+          - zh-CN
+          - en
+        as_of:
+          type: string
+          format: date-time
+      required:
+      - request_id
+      - evidence_ids
+      - policy
+      - locale
+      additionalProperties: false
+    GenerateRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        period:
+          type: string
+          description: all for summary, YYYY-MM for monthly, YYYY-MM-DD for day or start of week.
+        kind:
+          type: string
+          enum:
+          - summary
+          - daily
+          - weekly
+          - monthly
+        locale:
+          type: string
+          enum:
+          - zh-CN
+          - en
+        snapshot_id:
+          type: string
+      required:
+      - request_id
+      - period
+      - kind
+      - locale
+      - snapshot_id
+      additionalProperties: false
+    ExportReportRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+      required:
+      - request_id
+      additionalProperties: false
+    SetMemberRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 256
+        active:
+          type: boolean
+        admin:
+          type: boolean
+        can_export:
+          type: boolean
+        role:
+          type: string
+          enum:
+          - reader
+          - analyst
+          - reviewer
+      required:
+      - request_id
+      - subject
+      - active
+      - admin
+      - can_export
+      - role
+      additionalProperties: false
+    ExportAuditRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+        offset:
+          type: integer
+          minimum: 0
+        q:
+          type: string
+      required:
+      - request_id
+      additionalProperties: false
+    SetBudgetRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        daily:
+          type: integer
+          minimum: 0
+        monthly:
+          type: integer
+          minimum: 0
+      required:
+      - request_id
+      - daily
+      - monthly
+      additionalProperties: false
+    ConfigureSourceRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        enabled:
+          type: boolean
+      required:
+      - request_id
+      - enabled
+      additionalProperties: false
+    SyncRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+        cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - request_id
+      additionalProperties: false
+    CancelRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+      required:
+      - request_id
+      additionalProperties: false
+    RetryRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: Unique per subject and team. Reusing an ID with different parameters returns a conflict. OIDC grants
+            are single-use.
+      required:
+      - request_id
+      additionalProperties: false
+  responses:
+    Error:
+      description: 400 invalid body, 401 expired session, 403 denied, 404 missing, 405 immutable audit, 409 version or
+        request conflict, 413 too large, 415 unsupported media, 429 throttled, 503 unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

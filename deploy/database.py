@@ -19,21 +19,29 @@ def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("operation", choices=["backup", "restore-empty"])
     args.add_argument("path", type=Path)
+    args.add_argument("--via-compose", nargs=argparse.REMAINDER, metavar="COMMAND",
+                      help="run PostgreSQL tools in db, e.g. --via-compose docker compose -f deploy/compose.yaml")
     options = args.parse_args()
     os.umask(0o077)
-    address = os.environ.get("ARGUS_DATABASE_URL", "")
+    prefix = []
+    if options.via_compose is not None:
+        if not options.via_compose or "compose" not in options.via_compose:
+            args.error("--via-compose requires a Docker Compose command")
+        prefix = [*options.via_compose, "exec", "-T", "--user", "postgres", "db"]
+    address = "dbname=argus user=argus" if prefix else os.environ.get("ARGUS_DATABASE_URL", "")
     if not address or re.search(r"(?:password|passfile)\s*=", address, re.I) or urlsplit(address).password:
         args.error("provide ARGUS_DATABASE_URL without a password, use ARGUS_DATABASE_PASSWORD_FILE")
     env = dict(os.environ, PGCONNECT_TIMEOUT="8")
-    if "ARGUS_DATABASE_PASSWORD_FILE" in env:
+    if not prefix and "ARGUS_DATABASE_PASSWORD_FILE" in env:
         env["PGPASSWORD"] = Path(env["ARGUS_DATABASE_PASSWORD_FILE"]).read_text().rstrip()
 
-    def run(*cmd):
+    def run(*cmd, source=subprocess.DEVNULL, output=subprocess.PIPE):
         # PostgreSQL diagnostics can include row contents. Never echo them.
-        result = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        result = subprocess.run([*prefix, *cmd], env=env, stdin=source, stdout=output,
+                                stderr=subprocess.PIPE, shell=False)
         if result.returncode:
             args.error(f"{cmd[0]} failed (exit {result.returncode}), verify DB settings and dump compatibility")
-        return result.stdout.strip()
+        return (result.stdout or b"").decode("utf-8").strip()
 
     def sql(stmt):
         return run("psql", "-X", "-At", "--no-password", "--set", "ON_ERROR_STOP=on",
@@ -51,10 +59,14 @@ def main():
         with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
             staging = Path(tmp) / "snapshot"
             checksum = Path(tmp) / "digest"
-            run("pg_dump", "--no-password", "--format=custom", "--no-owner", "--no-privileges",
-                "--exclude-table-data=argus_session", "--exclude-table-data=argus_challenge",
-                "--exclude-table-data=argus_preview", "--file", staging, "--dbname", address)
-            run("pg_restore", "--list", staging)
+            with staging.open("xb") as handle:
+                run("pg_dump", "--no-password", "--format=custom", "--no-owner", "--no-privileges",
+                    "--exclude-table-data=argus_session", "--exclude-table-data=argus_challenge",
+                    "--exclude-table-data=argus_preview", "--dbname", address, output=handle)
+                handle.flush()
+                os.fsync(handle.fileno())
+            with staging.open("rb") as handle:
+                run("pg_restore", "--list", source=handle, output=subprocess.DEVNULL)
             checksum.write_text(digest(staging) + "\n")
             os.link(staging, path)
             os.link(checksum, sha)
@@ -64,9 +76,13 @@ def main():
         if sql("SELECT count(*) FROM pg_class r JOIN pg_namespace n ON n.oid=r.relnamespace "
                "WHERE n.nspname NOT LIKE 'pg_%' AND n.nspname <> 'information_schema'") != "0":
             args.error("refusing to restore onto an existing database")
-        run("pg_restore", "--no-password", "--no-owner", "--no-privileges", "--exit-on-error",
-            "--single-transaction", "--dbname", address, path)
-        if sql("SELECT max(schema_version) FROM argus_meta") != "1" or sql("SELECT count(*) FROM argus_session") != "0":
+        with path.open("rb") as handle:
+            run("pg_restore", "--no-password", "--no-owner", "--no-privileges", "--exit-on-error",
+                "--single-transaction", "--dbname", address, source=handle)
+        if sql("SELECT max(schema_version) FROM argus_meta") != "1" or sql(
+            "SELECT (SELECT count(*) FROM argus_session)+(SELECT count(*) FROM argus_challenge)"
+            "+(SELECT count(*) FROM argus_preview)"
+        ) != "0":
             args.error("restored database is incompatible, keep it isolated")
     print(options.operation, digest(path))
 

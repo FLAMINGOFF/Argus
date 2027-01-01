@@ -76,3 +76,8 @@
 
 - 连接页启用系统浏览器 PKCE 登录，界面核对服务和授权地址，不接收令牌。绑定端口只用于用户主动发起的团队登录。本机预览和团队预览分两步，提交内容绑定原件摘要。已接入搜索、差异、图谱、标注、任务、成员、来源、审计和报告。过期报告在服务端拒绝导出，界面已修正刷新时短暂显示可导出按钮的问题。
 - V7-01 至 04 的界面证据由 python3 tests/team_desktop.py --ui 生成于 artifacts/ui/team-*.png。通过复核员独立审批、管理员撤权、只读者权限及 390 像素布局，另跑原个人模式测试，全程 WebView 无外部请求。测试宿主模拟系统浏览器跳转，真实回环回调、会话交换、Rust IPC、HTTP 和 PostgreSQL。未使用真实企业账号。下一步为容器、OpenAPI 和性能验收。
+
+### V7 · 部署和接口
+
+- 部署入口、独立 PostgreSQL 与 Caddy 代理见 deploy/README.md。Docker Engine 29.9.2 和 Compose v2.40.3 实测 API 非 root、迁移成功、应用角色非超级用户、HTTP 与校验证书的 HTTPS 健康响应、匿名拒绝。测试中发现并修复代理路径优先级、官方 Caddy 文件能力与内部桥接问题。新建第二套隔离容器，由 deploy/database.py --via-compose 流式备份恢复，逐表摘要相同。已停止测试项目，未删除数据卷。记录在 docs/evidence/deployment.txt。
+- 采用 OpenAPI 3.1.0，文件 contracts/team-v1.openapi.yaml 经 openapi-spec-validator 0.8.5 校验。python3 tests/team_contract.py 使用 34 个操作的实测请求与响应验证 Schema，补充成功的成员列表查询后全部通过。脱敏记录见 docs/evidence/team-contracts.txt。未连接生产身份系统。下一步为第 21 章的大规模测量、异常回归和安装包核验。

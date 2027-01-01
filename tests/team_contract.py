@@ -17,6 +17,7 @@ import urllib.request
 import uuid
 
 from oidc_stub import Provider, challenge
+import openapi_contract
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / "target" / os.getenv("ARGUS_PROFILE", "debug") / "argus-server"
@@ -120,6 +121,7 @@ class Client:
             code = e.code
             result = json.loads(e.read())
         assert code == status, (path, status, code, result.get("code"), result.get("trace_id"))
+        openapi_contract.check(req.get_method(), path, data, code, result)
         if status >= 400:
             assert {"code", "retryable", "message_key", "trace_id"} <= result.keys()
             assert "SecretMarker" not in str(result)
@@ -180,6 +182,7 @@ def init(env, subject):
 
 def team_checks(base, db, oidc, a, b):
     guest = Client(base, a)
+    assert guest.call("/health")["schema"]==1
     guest.call("/events", status=401)
     for invalid in [{"iss": "https://incorrect.invalid"}, {"aud": "wrong"},
                     {"exp": 12345}, {"nonce": "wrong"}, {"iat": int(time.time())+300}]:
@@ -195,6 +198,8 @@ def team_checks(base, db, oidc, a, b):
     admin.member("author", "analyst", export=True)
     admin.member("reviewer", "reviewer", export=True)
     admin.member("reviewer2", "reviewer")
+    assert len(admin.call("/members")["items"]) == 5
+    assert len(root_b.call("/members")["items"]) == 1
     root_b.member("other", "analyst", admin=True, export=True)
     reader, author, review, second = map(login, ["reader", "author", "reviewer", "reviewer2"])
     print("PASS OIDC signature, issuer, audience, expiry, nonce, iat, single use, memberships")
@@ -209,6 +214,7 @@ def team_checks(base, db, oidc, a, b):
     assert admin.call("/budget")["monthly"] == 100
     admin.call("/members", {"subject": "no-id"}, 400)
     author.post("/imports/preview", {"role": "admin"}, 400)
+    assert any(item["config"]["id"]=="kev" for item in admin.call("/sources")["items"])
     admin.post("/sources/kev", {"enabled": False})
     admin.post("/sources/kev/sync", {}, 409)
     admin.call("/audit", {}, 405, method="DELETE")
@@ -263,6 +269,7 @@ def team_checks(base, db, oidc, a, b):
     task = next(t for t in author.call("/tasks")["items"] if t["platform"] == "macos")
     assert task["outstanding"] and task["priority"] == "P0"
     path = "/tasks/" + task["id"] + "/transition"
+    assert reader.call("/tasks/"+task["id"])["task"]["row_version"]==task["row_version"]
     req = dict(expected_version=task["row_version"], action="claim", reason="SecretMarker",
                evidence_refs=[task["advisory_ref"]])
     reader.post(path, req, 403)
@@ -313,6 +320,7 @@ def team_checks(base, db, oidc, a, b):
     payload = dict(kind="summary", locale="en", period="all", snapshot_id=snap)
     report = author.post("/reports", payload)
     rid = report["id"]
+    assert reader.call("/reports/"+rid)["references"]
     report_path = "/reports/" + rid + "/export"
     for user in [reader, admin, second]:
         user.post(report_path, {}, 403)
@@ -336,6 +344,7 @@ def team_checks(base, db, oidc, a, b):
     author.call("/events?limit=1&query=Cedar" + suffix, status=409)
     root_b.call("/events?limit=1" + suffix, status=409)
     print("PASS annotations, scoped report export, grant revocation, revision guards, query and tenant cursor binding")
+    assert admin.call("/audit")["items"]
     audit = admin.post("/audit/export", {})
     assert len(audit["items"]) >= 20
     for row in audit["items"]:
@@ -352,6 +361,7 @@ def team_checks(base, db, oidc, a, b):
     reader.post("/auth/logout")
     reader.call("/events", status=401)
     print("PASS audit retained, append-only trigger, redaction and session termination")
+    openapi_contract.assert_coverage()
     return reader.token
 
 

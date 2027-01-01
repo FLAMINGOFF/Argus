@@ -1,0 +1,101 @@
+name: argus
+x-api: &api
+  image: argus-team:7.0.0
+  pull_policy: never
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &config
+    ARGUS_BIND: "0.0.0.0:8042"
+    ARGUS_WORKER: ${ARGUS_WORKER:-enabled}
+    ARGUS_DATABASE_URL: postgresql://argus@db/argus
+    ARGUS_DATABASE_PASSWORD_FILE: /run/secrets/pg_app
+    ARGUS_OIDC_ISSUER: ${ARGUS_OIDC_ISSUER:?set trusted issuer}
+    ARGUS_OIDC_CLIENT_ID: ${ARGUS_OIDC_CLIENT_ID:?set public native client ID}
+    ARGUS_OIDC_AUTHORIZATION: ${ARGUS_OIDC_AUTHORIZATION:?set authorization endpoint}
+    ARGUS_OIDC_TOKEN: ${ARGUS_OIDC_TOKEN:?set token endpoint}
+    ARGUS_OIDC_JWKS: ${ARGUS_OIDC_JWKS:?set JWKS endpoint}
+  secrets: [pg_app]
+  networks: [storage, service]
+  tmpfs: ["/tmp:size=32M,mode=1777"]
+
+services:
+  db:
+    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_owner
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    secrets: [pg_owner, pg_app]
+    configs:
+      - source: initialize
+        target: /docker-entrypoint-initdb.d/01-argus.sh
+    volumes:
+      - data:/var/lib/postgresql/data
+    networks: [storage]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+  migrate:
+    <<: *api
+    command: ["migrate"]
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck: {disable: true}
+    restart: "no"
+  api:
+    <<: *api
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    command: ["serve"]
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:${ARGUS_PORT:-8042}:8042"]
+  tls:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    profiles: ["tls"]
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["${ARGUS_TLS_BIND:-127.0.0.1}:${ARGUS_TLS_PORT:-8443}:8443"]
+    environment:
+      ARGUS_PUBLIC_NAME: ${ARGUS_PUBLIC_NAME:-localhost}
+      # Intra-stack traffic (including Bearer headers) must remain on this bridge.
+      NO_PROXY: "api,localhost,127.0.0.1"
+      no_proxy: "api,localhost,127.0.0.1"
+    networks: [service]
+    secrets: [site_cert, site_key]
+    configs:
+      - source: caddy
+        target: /etc/caddy/Caddyfile
+    cap_drop: [ALL]
+    # The official executable is marked with cap_net_bind_service=ep.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/data, /config, /tmp]
+    restart: unless-stopped
+
+networks:
+  storage:
+    internal: true
+  service:
+volumes:
+  data:
+configs:
+  initialize:
+    file: ./init-db.sh
+  caddy:
+    file: ./Caddyfile
+secrets:
+  pg_owner:
+    file: ${ARGUS_SECRET_DIR:-../private/team}/pg_owner
+  pg_app:
+    file: ${ARGUS_SECRET_DIR:-../private/team}/pg_app
+  site_cert:
+    file: ${ARGUS_SECRET_DIR:-../private/team}/tls.crt
+  site_key:
+    file: ${ARGUS_SECRET_DIR:-../private/team}/tls.key

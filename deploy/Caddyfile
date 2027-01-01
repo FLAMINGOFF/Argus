@@ -1,0 +1,22 @@
+{
+	admin off
+	auto_https off
+}
+https://{$ARGUS_PUBLIC_NAME:localhost}:8443 {
+	tls /run/secrets/site_cert /run/secrets/site_key
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	request_body {
+		max_size 8MB
+	}
+	handle /v1/* {
+		reverse_proxy api:8042
+	}
+	handle {
+		respond 404
+	}
+}
