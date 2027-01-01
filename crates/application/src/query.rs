@@ -193,14 +193,48 @@ impl Store {
     pub fn tasks(&self, limit: usize) -> Result<Vec<Task>> {
         rows(
             &self.db,
-            "SELECT body FROM task ORDER BY priority, json_extract(body,'$.critical') DESC, json_extract(body,'$.since'),id LIMIT ?",
+            "SELECT body FROM task ORDER BY priority, json_extract(body,'$.critical') DESC, julianday(json_extract(body,'$.since')),id LIMIT ?",
             [limit.min(1000)],
         )
     }
+    pub fn task_page(&self, filter: &str, state: &str, offset: usize) -> Result<Vec<Task>> {
+        if filter.len() > 512 || state.len() > 40 || offset > 10_000_000 {
+            return Err(err("invalid_query"));
+        }
+        rows(&self.db, "SELECT body FROM task WHERE instr(lower(body),lower(?1))>0 AND
+            (?2='' OR json_extract(body,'$.state')=?2 OR (?2='outstanding' AND json_extract(body,'$.outstanding')))
+            ORDER BY priority,json_extract(body,'$.critical') DESC,julianday(json_extract(body,'$.since')),id LIMIT 201 OFFSET ?3",
+            params![filter,state,offset])
+    }
+    pub fn snapshots(&self, at: Time, offset: usize) -> Result<Value> {
+        let list:Vec<Value>=rows(&self.db,"SELECT json_object('id',s.id,'observed',s.observed,'collected',s.collected,
+          'coverage',s.coverage,'format',s.format,'count',(SELECT count(*) FROM component c WHERE c.snapshot=s.id AND c.observed<=?1))
+          FROM snapshot s WHERE s.observed<=?1 ORDER BY s.observed DESC,s.id LIMIT 101 OFFSET ?2",params![at.timestamp_micros(),offset])?;
+        Ok(json!(list))
+    }
     pub fn inventory(&self, at: Time, filter: &str, offset: usize) -> Result<Vec<Component>> {
+        self.inventory_page(at, filter, offset, "")
+    }
+    pub fn inventory_page(
+        &self,
+        at: Time,
+        filter: &str,
+        offset: usize,
+        snapshot: &str,
+    ) -> Result<Vec<Component>> {
+        if filter.len() > 512 || snapshot.len() > 512 || offset > 10_000_000 {
+            return Err(err("invalid_query"));
+        }
+        if !snapshot.is_empty() {
+            return rows(
+                &self.db,
+                "SELECT body FROM component WHERE observed<=?1 AND snapshot=?2 AND instr(lower(body),lower(?3))>0 ORDER BY seq LIMIT 201 OFFSET ?4",
+                params![at.timestamp_micros(), snapshot, filter, offset],
+            );
+        }
         rows(&self.db,"SELECT c.body FROM component c WHERE observed<=?1 AND
             c.seq=(SELECT seq FROM component j WHERE j.component_key=c.component_key AND j.observed<=?1 ORDER BY j.collected DESC,j.observed DESC,j.seq DESC LIMIT 1)
-            AND instr(lower(c.body),lower(?2))>0 ORDER BY c.collected DESC,c.seq LIMIT 200 OFFSET ?3",params![at.timestamp_micros(),filter,offset])
+            AND instr(lower(c.body),lower(?2))>0 ORDER BY c.collected DESC,c.seq LIMIT 201 OFFSET ?3",params![at.timestamp_micros(),filter,offset])
     }
     pub fn note(
         &mut self,

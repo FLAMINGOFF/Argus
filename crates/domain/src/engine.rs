@@ -133,6 +133,9 @@ pub fn transition(task: &Task, d: &Decision) -> Result<State, &'static str> {
     }
     if d.reason.trim().is_empty()
         || d.reason.len() > 4096
+        || d.owner.len() > 512
+        || d.owner.chars().any(char::is_control)
+        || d.evidence_refs.len() > task.evidence_refs.len()
         || d.actor.trim().is_empty()
         || d.request_id.is_empty()
         || d.evidence_refs.is_empty()
@@ -373,7 +376,7 @@ fn priority(
                 .score_date
                 .as_deref()
                 .and_then(|d| d.parse::<chrono::NaiveDate>().ok())
-                .is_some_and(|day| (0..=7).contains(&(at.date_naive() - day).num_days()));
+                .is_some_and(|day| (0..=7).contains(&(at.naive_utc().date() - day).num_days()));
             if fresh && s.percentile.is_some_and(|v| v >= p.percentile) {
                 reasons.push("epss_percentile".into())
             }
@@ -643,6 +646,12 @@ fn history_for(
             } else if d.action == Action::Correct {
                 applied = None;
                 next.selected_ref = None;
+                if let Some((source, result)) = assess(&active, c, None, &p) {
+                    next.advisory_ref = source.evidence_id.clone();
+                    next.applicability = result.outcome;
+                    (next.priority, next.reasons) = priority(&result, c, &signals(&active), &p, at);
+                    next.fixed = result.fixed;
+                }
             }
             if !d.owner.is_empty() {
                 next.owner = d.owner.clone()

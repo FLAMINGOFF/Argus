@@ -83,6 +83,8 @@ pub fn decode_import(opts: &ImportOptions, bytes: &[u8], at: Time) -> Result<Par
                 issues: vec![],
             }
         }
+        "osv_zip" => osv_archive(bytes, at)?,
+        format if inventory_format(format) => parse_inventory(opts, bytes, at)?,
         other => parse_feed(other, bytes, at)?,
     };
     for a in &mut parsed.batch.articles {
@@ -110,6 +112,9 @@ impl Previews {
                 .to_ascii_lowercase();
             let valid = match opts.format.as_str() {
                 "rss" | "atom" | "arxiv" => matches!(suffix.as_str(), "rss" | "atom" | "xml"),
+                "device_csv" => suffix == "csv",
+                "osv_zip" => suffix == "zip",
+                "cargo_lock" | "uv_lock" => suffix == "lock",
                 "epss" => matches!(suffix.as_str(), "csv" | "json"),
                 _ => suffix == "json",
             };
@@ -129,7 +134,11 @@ impl Previews {
             articles,
             components,
         } = &parsed.batch;
-        let mut duplicates = 0;
+        let mut duplicates = parsed
+            .issues
+            .iter()
+            .filter(|r| r.code == "duplicate_component")
+            .count();
         let mut seen = std::collections::HashSet::new();
         let mut check = store
             .db

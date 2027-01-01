@@ -564,3 +564,57 @@ pub fn parse_feed(format: &str, bytes: &[u8], at: Time) -> Result<Parsed> {
     }
     Ok(result)
 }
+
+/// Stream one authorized OSV ecosystem archive. Never expand to disk and cap
+/// both claimed and actual decompressed bytes. A broken member is quarantined.
+pub fn osv_archive(bytes: &[u8], at: Time) -> Result<Parsed> {
+    use std::io::{Cursor, Read};
+    if bytes.len() > MAX_DOWNLOAD {
+        return Err(err("file_too_large"));
+    }
+    let mut archive =
+        zip::ZipArchive::new(Cursor::new(bytes)).map_err(|_| err("invalid_archive"))?;
+    if archive.len() > MAX_ROWS {
+        return Err(err("too_many_items"));
+    }
+    let mut parsed = Parsed::default();
+    let mut remaining = MAX_DOWNLOAD * 5;
+    for i in 0..archive.len() {
+        let mut item = archive.by_index(i).map_err(|_| err("invalid_archive"))?;
+        if item.enclosed_name().is_none() || item.is_symlink() || item.encrypted() {
+            return Err(err("unsafe_archive"));
+        }
+        if item.is_dir() {
+            continue;
+        }
+        if !item.name().ends_with(".json") || item.size() > 2_097_152 {
+            parsed.issues.push(Issue {
+                row: i + 1,
+                code: "unsupported_archive_item".into(),
+            });
+            continue;
+        }
+        let mut data = Vec::new();
+        let cap = remaining.min(2_097_152);
+        let status = (&mut item).take(cap as u64 + 1).read_to_end(&mut data);
+        if data.len() > cap {
+            return Err(err("archive_limit"));
+        }
+        remaining -= data.len();
+        let result = if status.is_err() {
+            Err(err("archive_crc"))
+        } else {
+            serde_json::from_slice::<Value>(&data)
+                .map_err(Error::from)
+                .and_then(|v| adapt("osv", &v, at))
+        };
+        match result {
+            Ok(a) => parsed.batch.articles.push(a),
+            Err(e) => parsed.issues.push(Issue {
+                row: i + 1,
+                code: e.code,
+            }),
+        }
+    }
+    Ok(parsed)
+}

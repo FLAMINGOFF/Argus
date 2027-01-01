@@ -1,4 +1,6 @@
 //! Local application services. Every workspace owns an independent SQLite file.
+mod inventory;
+pub use inventory::*;
 mod reports;
 pub use reports::*;
 mod models;

@@ -54,6 +54,13 @@ export function ImportBox({
     [error, fail] = useState<unknown>(),
     [busy, wait] = useState(false);
   const formats: Record<string, string> = {
+    device_csv: t("设备清单 · CSV", "Device inventory · CSV"),
+    device_json: t("设备清单 · JSON", "Device inventory · JSON"),
+    cyclonedx: "CycloneDX 1.5 / 1.6 · JSON",
+    spdx: "SPDX 2.3 · JSON",
+    npm_lock: "package-lock.json v2 / v3",
+    cargo_lock: "Cargo.lock",
+    uv_lock: "uv.lock",
     stream: t("离线事件流 · JSON", "Offline stream · JSON"),
     vendor: t("厂商公告 · JSON", "Vendor advisory · JSON"),
     asd: "ASD · JSON",
@@ -63,11 +70,21 @@ export function ImportBox({
     cve: "CVE · JSON",
     nvd: "NVD · JSON",
     osv: "OSV · JSON",
+    osv_zip: t("OSV 分生态离线数据 · ZIP", "OSV ecosystem archive · ZIP"),
     rss: "RSS · XML",
     atom: "Atom · XML",
     arxiv: "arXiv · XML",
   };
+  const device = opts.format.startsWith("device_");
+  const project = [
+    "cyclonedx",
+    "spdx",
+    "npm_lock",
+    "cargo_lock",
+    "uv_lock",
+  ].includes(opts.format);
   const change = (patch: Partial<ImportOptions>) => {
+    if (patch.format === "osv_zip") toggle(false);
     set({ ...opts, ...patch });
     show(undefined);
     fail(null);
@@ -199,7 +216,16 @@ export function ImportBox({
               {t("资料格式", "Format")}
               <select
                 value={opts.format}
-                onChange={(e) => change({ format: e.target.value })}
+                onChange={(e) =>
+                  change({
+                    format: e.target.value,
+                    mapping: {},
+                    scope: undefined,
+                    project: undefined,
+                    allow_analysis: false,
+                    allow_exchange: false,
+                  })
+                }
               >
                 {Object.entries(formats).map(([k, name]) => (
                   <option key={k} value={k}>
@@ -208,19 +234,104 @@ export function ImportBox({
                 ))}
               </select>
             </label>
+            {(device || project) && (
+              <>
+                <div className="columns">
+                  {project && (
+                    <label>
+                      {t("项目代号", "Project ID")}
+                      <input
+                        required
+                        maxLength={128}
+                        value={opts.project ?? ""}
+                        onChange={(e) => change({ project: e.target.value })}
+                      />
+                    </label>
+                  )}
+                  <label>
+                    {t("默认适用范围", "Default scope")}
+                    <select
+                      value={opts.scope ?? (device ? "deployed" : "source")}
+                      onChange={(e) => change({ scope: e.target.value })}
+                    >
+                      {["source", "build", "deployed", "unknown"].map((k) => (
+                        <option value={k} key={k}>
+                          {labels(t)[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {device && (
+                  <details>
+                    <summary>
+                      {t(
+                        "字段映射 · 输入文件中的实际列名",
+                        "Field mapping · column names in the file",
+                      )}
+                    </summary>
+                    <div className="map-grid">
+                      {[
+                        "asset",
+                        "product",
+                        "platform",
+                        "version",
+                        "coverage",
+                        "collected_at",
+                        "ecosystem",
+                        "purl",
+                        "arch",
+                        "distro",
+                        "branch",
+                        "scope",
+                        "conditions",
+                        "critical",
+                      ].map((k) => (
+                        <label key={k}>
+                          {k}
+                          <input
+                            placeholder={k}
+                            value={opts.mapping?.[k] ?? ""}
+                            onChange={(e) => {
+                              const mapping = { ...opts.mapping };
+                              if (e.target.value) mapping[k] = e.target.value;
+                              else delete mapping[k];
+                              change({ mapping });
+                            }}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </details>
+                )}
+                <small>
+                  {device
+                    ? t(
+                        "前六列为基础字段，采集时间含时区，coverage 填 complete、partial 或 unknown。版本未知可留空。",
+                        "The first six fields are required. Include the offset in collected_at and set coverage to complete, partial or unknown. Versions may be blank.",
+                      )
+                    : t(
+                        "仅在本地解析。不会运行依赖或项目脚本。",
+                        "Parsed locally. Project scripts and packages never run.",
+                      )}
+                </small>
+              </>
+            )}
             <div className="segmented">
-              {[false, true].map((v) => (
-                <button
-                  type="button"
-                  key={String(v)}
-                  aria-pressed={v === paste}
-                  onClick={() => toggle(v)}
-                >
-                  {v
-                    ? t("粘贴文本", "Paste text")
-                    : t("本地文件", "Local file")}
-                </button>
-              ))}
+              {(opts.format === "osv_zip" ? [false] : [false, true]).map(
+                (v) => (
+                  <button
+                    type="button"
+                    key={String(v)}
+                    aria-pressed={v === paste}
+                    onClick={() => toggle(v)}
+                  >
+                    {v
+                      ? t("粘贴文本", "Paste text")
+                      : t("本地文件", "Local file")}
+                  </button>
+                ),
+              )}
             </div>
             {paste ? (
               <textarea
@@ -240,39 +351,45 @@ export function ImportBox({
                 )}
               </div>
             )}
-            <fieldset>
-              <legend>
-                {t("公开公告授权", "Public advisory permissions")}
-              </legend>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={opts.allow_analysis}
-                  onChange={(e) => change({ allow_analysis: e.target.checked })}
-                />
-                {t(
-                  "允许将公开原文用于模型分析",
-                  "Allow model analysis of public evidence",
-                )}
-              </label>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={opts.allow_exchange}
-                  onChange={(e) => change({ allow_exchange: e.target.checked })}
-                />
-                {t(
-                  "允许再分发已核实的公开内容",
-                  "Allow redistribution of verified public data",
-                )}
-              </label>
-              <small>
-                {t(
-                  "默认仅本机保存。清单和私人笔记始终排除。",
-                  "Saved locally by default. Inventory and notes are excluded.",
-                )}
-              </small>
-            </fieldset>
+            {!device && !project && (
+              <fieldset>
+                <legend>
+                  {t("公开公告授权", "Public advisory permissions")}
+                </legend>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={opts.allow_analysis}
+                    onChange={(e) =>
+                      change({ allow_analysis: e.target.checked })
+                    }
+                  />
+                  {t(
+                    "允许将公开原文用于模型分析",
+                    "Allow model analysis of public evidence",
+                  )}
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={opts.allow_exchange}
+                    onChange={(e) =>
+                      change({ allow_exchange: e.target.checked })
+                    }
+                  />
+                  {t(
+                    "允许再分发已核实的公开内容",
+                    "Allow redistribution of verified public data",
+                  )}
+                </label>
+                <small>
+                  {t(
+                    "默认仅本机保存。清单和私人笔记始终排除。",
+                    "Saved locally by default. Inventory and notes are excluded.",
+                  )}
+                </small>
+              </fieldset>
+            )}
           </>
         )}
         {error != null && (

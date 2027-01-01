@@ -81,6 +81,9 @@ export type ComponentRow = {
   version?: string;
   coverage: string;
   scope: string;
+  critical: boolean;
+  branch: string;
+  conditions: string[];
   arch: string;
   distro: string;
   snapshot: string;
@@ -111,6 +114,7 @@ export type Task = {
   advisory_ref: string;
   reasons: string[];
   evidence_refs: string[];
+  selected_ref?: string;
   rule_version: string;
   comparator: string;
   row_version: number;
@@ -273,8 +277,26 @@ export interface Commands {
   home: [Empty, Home];
   events: [{ query: Query }, PageResult];
   detail: [{ id: string; current_rules?: boolean }, Detail];
-  tasks: [Empty, Task[]];
-  inventory: [{ filter?: string; offset?: number }, ComponentRow[]];
+  tasks: [{ filter?: string; offset?: number; state?: string }, Task[]];
+  coverage: [
+    Empty,
+    { ecosystem: string; count: number; last: number; stale: number }[],
+  ];
+  snapshots: [
+    { offset?: number },
+    {
+      id: string;
+      observed: number;
+      collected: number;
+      format: string;
+      coverage: string;
+      count: number;
+    }[],
+  ];
+  inventory: [
+    { filter?: string; offset?: number; snapshot?: string },
+    ComponentRow[],
+  ];
   import_preview: [{ options: ImportOptions }, Preview];
   import_commit: [{ preview_id: string; hash: string }, Stats];
   export_issues: [{ issues: Issue[] }, { saved: boolean }];

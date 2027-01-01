@@ -1,3 +1,4 @@
+import { Assets, Tasks } from "./Assets";
 import { Reports } from "./Reports";
 import { Newspaper } from "lucide-react";
 import { createRoot } from "react-dom/client";
@@ -472,6 +473,8 @@ function Alerts({ close }: { close: () => void }) {
 }
 const icons = {
   reports: Newspaper,
+  assets: HardDrive,
+  tasks: ListChecks,
   today: LayoutDashboard,
   feed: Radio,
   sources: Globe2,
@@ -614,6 +617,10 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
     asOf,
     setTime,
     openImport: (f = "stream") => {
+      if (asOf) {
+        fail({ code: "read_only" });
+        return;
+      }
       setFormatId(f);
       show("import");
     },
@@ -622,6 +629,8 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
   };
   const nav = {
     reports: t("安全简报", "Reports"),
+    assets: t("资产清单", "Inventory"),
+    tasks: t("处置任务", "Tasks"),
     today: t("今日概览", "Today"),
     feed: t("情报流", "Intelligence"),
     sources: t("数据源", "Sources"),
@@ -637,7 +646,8 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
       >
         <Icon />
         {nav[name]}
-        {name === "feed" && <small>{home.events}</small>}
+        {!asOf && name === "feed" && <small>{home.events}</small>}
+        {!asOf && name === "tasks" && <small>{home.open}</small>}
       </button>
     );
   };
@@ -698,13 +708,19 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
             <p>{t("工作区", "Workspace")}</p>
             {link("today")}
             {link("feed")}
+            {link("assets")}
+            {link("tasks")}
             {link("reports")}
             <p>{t("管理", "Manage")}</p>
             {link("sources")}
             {link("settings")}
           </nav>
           <div className="sidefoot">
-            <button className="quiet" onClick={() => ui.openImport()}>
+            <button
+              className="quiet"
+              disabled={!!asOf}
+              onClick={() => ui.openImport()}
+            >
               <Upload />
               {t("导入资料", "Import data")}
             </button>
@@ -734,6 +750,8 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
           )}
           {page === "today" && <Today />}
           {page === "feed" && <Feed />}
+          {page === "assets" && <Assets />}
+          {page === "tasks" && <Tasks />}
           {page === "reports" && <Reports />}
           {page === "sources" && <SourcePage />}
           {page === "settings" && <Settings />}

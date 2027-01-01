@@ -1665,3 +1665,68 @@ pre {
     display: block;
   }
 }
+
+.fit {
+  width: auto;
+}
+.pager {
+  margin-top: 16px;
+}
+.facts {
+  display: grid;
+  margin: 0;
+}
+.facts div {
+  display: grid;
+  grid-template-columns: minmax(94px, 30%) 1fr;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.map-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+  margin-top: 14px;
+}
+.subtle-box,
+.decision-form {
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.subtle-box h3,
+.subtle-box p {
+  margin-bottom: 6px;
+}
+summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 550;
+}
+blockquote {
+  overflow-wrap: anywhere;
+}
+dialog .tablewrap {
+  flex-shrink: 0;
+}
+
+.modal-body
+  > :is(.decision-form, .subtle-box, details, h3, .facts, .tablewrap) {
+  margin-block: 14px;
+}
+.modal-body > :is(h3) + .list-row {
+  margin-top: -10px;
+}
+.modal-body details > summary {
+  padding: 8px 0;
+}

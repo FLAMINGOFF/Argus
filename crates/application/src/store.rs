@@ -118,6 +118,23 @@ impl Store {
             apply_batch(tx, id, batch, run, now)
         })
     }
+    pub fn refresh_due(&mut self, now: Time) -> Result<usize> {
+        let expired:Vec<String>=rows(&self.db,
+           "SELECT DISTINCT json_quote(t.event_id) FROM task t JOIN event_view e ON e.id=t.event_id WHERE
+           ((json_extract(t.body,'$.state')='deferred' OR json_extract(t.body,'$.selected_ref') IS NOT NULL) AND unixepoch(json_extract(t.body,'$.until'))<=?1)
+           OR (instr(t.body,'epss_percentile')>0 AND unixepoch(json_extract(e.body,'$.signals.score_date'),'+8 days')<=?1)",
+           [now.timestamp()])?;
+        if !expired.is_empty() {
+            let tx = self
+                .db
+                .transaction_with_behavior(TransactionBehavior::Immediate)?;
+            for id in &expired {
+                project(&tx, id, now, true)?;
+            }
+            tx.commit()?;
+        }
+        Ok(expired.len())
+    }
     pub fn notifications(&self) -> Result<Vec<Alert>> {
         rows(
             &self.db,
@@ -326,7 +343,12 @@ fn apply_batch(
     let mut products = HashSet::new();
     for (snapshot, items) in snapshots {
         let c = items[0];
-        let fingerprint = hash(encode(&items)?);
+        let fingerprint = if inventory_format(run.source) {
+            // Import snapshot IDs bind file bytes, project, scope and column map.
+            hash(snapshot)
+        } else {
+            hash(encode(&items)?)
+        };
         if let Some(existing) = tx
             .prepare_cached("SELECT digest FROM snapshot WHERE id=?")?
             .query_row([snapshot], |r| r.get::<_, String>(0))

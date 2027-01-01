@@ -56,8 +56,22 @@ pub enum Command {
         #[serde(default)]
         current_rules: bool,
     },
-    Tasks,
+    Tasks {
+        #[serde(default)]
+        filter: String,
+        #[serde(default)]
+        offset: usize,
+        #[serde(default)]
+        state: String,
+    },
+    Coverage,
+    Snapshots {
+        #[serde(default)]
+        offset: usize,
+    },
     Inventory {
+        #[serde(default)]
+        snapshot: String,
         #[serde(default)]
         filter: String,
         #[serde(default)]
@@ -143,6 +157,8 @@ impl Command {
             Self::Events { .. }
                 | Self::Detail { .. }
                 | Self::Inventory { .. }
+                | Self::Snapshots { .. }
+                | Self::Coverage
                 | Self::OpenSource { .. }
                 | Self::Analyses { .. }
         )
@@ -219,9 +235,25 @@ impl Desktop {
                 }
                 json!(store.events(&query, now)?)
             }
-            Command::Tasks => json!(store.tasks(1000)?),
+            Command::Tasks {
+                filter,
+                offset,
+                state,
+            } => json!(store.task_page(&filter, &state, offset)?),
+            Command::Coverage => {
+                let status:Vec<Value>=rows(db,"WITH eco AS (
+             SELECT DISTINCT r.id, r.observed, json_extract(rule.value,'$.ecosystem') name FROM revision r, json_each(r.body,'$.rules') rule WHERE r.source='osv' AND r.observed<=?1)
+             SELECT json_object('ecosystem',name,'count',count(*),'last',max(observed),'stale',json(max(observed)<?2 AND 1)) FROM eco GROUP BY name ORDER BY name",
+             params![at.timestamp_micros(),at.timestamp_micros()-7*86_400_000_000i64])?;
+                json!(status)
+            }
+            Command::Snapshots { offset } => store.snapshots(at, offset)?,
             Command::Detail { id, current_rules } => json!(store.detail(&id, at, current_rules)?),
-            Command::Inventory { filter, offset } => json!(store.inventory(at, &filter, offset)?),
+            Command::Inventory {
+                filter,
+                offset,
+                snapshot,
+            } => json!(store.inventory_page(at, &filter, offset, &snapshot)?),
             Command::ImportPreview { options } => {
                 let path = if options.input.is_none() {
                     Some(self.host.choose_file(&options.format)?)
@@ -326,18 +358,7 @@ impl Desktop {
             let mut store = self.root.open(&w.id)?;
             store.recover_models(now)?;
             store.catch_up(now)?;
-            let expired: Vec<String> = rows(
-                &store.db,
-                "SELECT DISTINCT json_quote(event_id) FROM task WHERE json_extract(body,'$.state')='deferred' AND unixepoch(json_extract(body,'$.until'))<=?",
-                [now.timestamp()],
-            )?;
-            if !expired.is_empty() {
-                let tx = store.db.transaction()?;
-                for id in expired {
-                    project(&tx, &id, now, true)?;
-                }
-                tx.commit()?;
-            }
+            store.refresh_due(now)?;
             for (id, source) in store.due_syncs(now)? {
                 let _ = store.sync(&id, &source, now, &Https);
             }

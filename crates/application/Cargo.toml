@@ -21,6 +21,7 @@ url.workspace = true
 reqwest.workspace = true
 rusqlite = { version = "0.39", features = ["bundled","backup","functions","limits","fallible_uint","hooks"] }
 csv = "1"
+packageurl = "0.7.1"
 toml = "0.9"
 roxmltree = "0.21"
 zip = { version = "4", default-features = false, features = ["deflate-flate2-zlib-rs"] }

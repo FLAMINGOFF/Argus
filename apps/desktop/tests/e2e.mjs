@@ -96,6 +96,19 @@ try {
   await page.getByRole("dialog").waitFor();
   await shot("compare");
   await page.keyboard.press("Escape");
+  await click("查看对应任务");
+  await see("按优先级排序");
+  await page
+    .locator("main tbody tr")
+    .first()
+    .getByRole("button")
+    .first()
+    .click();
+  await see("状态变化");
+  assert.equal(await page.locator(".decision-form").count(), 0);
+  assert(await button("导入资料").isDisabled());
+  await page.keyboard.press("Escape");
+  await click("事件详情");
   await click("返回最新");
   await see("已验证修复");
   await shot("verified");
@@ -198,6 +211,67 @@ try {
   await page.locator(".event-row").first().click();
   await see("Fix verified");
   await shot("english-dark");
+  async function paste(format, text) {
+    await click("Import data");
+    await page.getByLabel(/^Format/).selectOption(format);
+    await click("Paste text");
+    await page.locator("dialog textarea").fill(text);
+    await click("Preview import");
+    await page.getByRole("dialog", { name: "Confirm import" }).waitFor();
+    await page.locator("dialog button.primary").last().click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+  }
+  await paste(
+    "vendor",
+    JSON.stringify({
+      id: "IC-207",
+      product: "Ink",
+      title: "Ink Linux advisory",
+      text: "Update to 1.3.0",
+      signals: { kev: true },
+      rules: [{ platform: "linux", introduced: "1.2.0", fixed: "1.3.0" }],
+    }),
+  );
+  const csv = "asset,product,platform,version,collected_at,coverage\n";
+  await paste(
+    "device_csv",
+    csv + "LIN-01,Ink,linux,1.2.10,2026-12-27T10:30:00Z,complete",
+  );
+  await click("Inventory");
+  await see("Latest observation");
+  await click("Ink");
+  await page.locator("dialog").getByText("LIN-01").waitFor();
+  await shot("asset");
+  await page.keyboard.press("Escape");
+  await page.locator("nav").getByRole("button", { name: /Tasks/ }).click();
+  await click("LIN-01");
+  await see("Listed in KEV");
+  await page.getByLabel(/^Owner/).fill("team-a");
+  await page.getByLabel("Reason and plan").fill("Test update on Linux");
+  await click("Save decision");
+  await page.locator("dialog tbody").getByText("In progress").waitFor();
+  await page
+    .locator("dialog")
+    .getByLabel(/^Action/)
+    .selectOption("submit");
+  await page.getByLabel("Reason and plan").fill("Verify with inventory");
+  await click("Save decision");
+  await page
+    .locator("dialog tbody")
+    .getByText("Pending verification")
+    .waitFor();
+  await shot("pending");
+  await page.keyboard.press("Escape");
+  await paste(
+    "device_csv",
+    csv + "LIN-01,Ink,linux,1.3.0,2026-12-28T10:30:00Z,complete",
+  );
+  await page
+    .locator("tr")
+    .filter({ hasText: "LIN-01" })
+    .getByText("Verified")
+    .waitFor();
+  await shot("tasks");
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
