@@ -11,6 +11,7 @@ on:
       - 'crates/application/src/sessions.rs'
       - 'crates/application/src/store.rs'
       - 'apps/desktop/src/Feed.tsx'
+      - 'apps/desktop/src/main.tsx'
       - 'scripts/performance.py'
       - 'apps/desktop/tests/performance.mjs'
       - 'apps/desktop/tests/harness.mjs'

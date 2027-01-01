@@ -256,11 +256,23 @@ try {
   await click(/设置与诊断/);
   await page.getByLabel(/界面语言/).selectOption("en");
   await page.getByLabel(/外观/).selectOption("dark");
+  await page.getByLabel("工作区时区").fill("UTC");
   await click("保存偏好");
   await see("Save preferences");
   await click(/Intelligence/);
   await page.locator(".event-row").first().click();
   await see("Fix verified");
+  const listDate = page.locator(".event-row time").first();
+  const utcDisplay = await listDate.innerText();
+  assert.match(utcDisplay, /[A-Z][a-z]{2}/);
+  await page.locator("nav").getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("Time zone").fill("Asia/Shanghai");
+  await click("Save preferences");
+  await see("Settings saved");
+  await click(/Intelligence/);
+  await page.locator(".event-row").first().click();
+  await see("Fix verified");
+  assert.notEqual(await listDate.innerText(), utcDisplay);
   await shot("english-dark");
   async function paste(format, text) {
     await click("Import data");

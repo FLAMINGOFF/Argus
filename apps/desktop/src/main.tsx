@@ -598,6 +598,40 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
     window.addEventListener("keydown", fn);
     return () => window.removeEventListener("keydown", fn);
   }, [selected]);
+  // Keep both display formats for this workspace until its locale or zone changes.
+  const locale = home?.preferences.locale;
+  const timeZone = home?.preferences.timezone;
+  const format = useMemo<UI["format"]>(() => {
+    if (!locale || !timeZone) return () => "—";
+    const options: Intl.DateTimeFormatOptions = {
+      timeZone,
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    };
+    let brief: Intl.DateTimeFormat | undefined;
+    let complete: Intl.DateTimeFormat | undefined;
+    try {
+      brief = new Intl.DateTimeFormat(locale, options);
+      complete = new Intl.DateTimeFormat(locale, {
+        ...options,
+        year: "numeric",
+        timeZoneName: "shortOffset",
+      });
+    } catch (error) {
+      // A WebView can have older time zone data than the workspace. Keep
+      // absolute times unambiguous and leave the settings page accessible.
+      if (!(error instanceof RangeError)) throw error;
+    }
+    return (value, short = false) => {
+      if (value == null) return "—";
+      const d = new Date(typeof value === "number" ? value / 1000 : value);
+      if (isNaN(d.getTime())) return "—";
+      return (short ? brief : complete)?.format(d) ?? d.toISOString();
+    };
+  }, [locale, timeZone]);
   if (!home)
     return (
       <div className="placeholder">
@@ -615,21 +649,6 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
       </div>
     );
   const prefs = home.preferences;
-  function format(value?: string | number, short = false) {
-    if (value == null) return "—";
-    const d = new Date(typeof value === "number" ? value / 1000 : value);
-    return isNaN(d.getTime())
-      ? "—"
-      : new Intl.DateTimeFormat(prefs.locale, {
-          timeZone: prefs.timezone,
-          month: "short",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-          hourCycle: "h23",
-          ...(!short ? { year: "numeric", timeZoneName: "shortOffset" } : {}),
-        }).format(d);
-  }
   const go: UI["go"] = (next, id, at) => {
     setMobile(false);
     setPage(next);

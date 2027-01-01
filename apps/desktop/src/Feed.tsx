@@ -547,18 +547,22 @@ function Details({
   // Refreshes for the same frame must preserve drafts and the chosen model.
   // Never display the previous frame while a new historical cutoff is loading.
   const d = view.data?.asOf === asOf ? view.data?.detail : undefined;
-  const timeline = asOf ? live.data : d;
+  const timeline = full ? (asOf ? live.data : d) : undefined;
   const times = new Map<
     number,
     { at: string; what: string; icon: typeof FileText }
   >();
+  const byTime = new Map<number, number>();
+  for (const a of timeline?.articles ?? []) {
+    if (a.kind === "reprint") {
+      const n = Date.parse(a.observed_at);
+      byTime.set(n, (byTime.get(n) ?? 0) + 1);
+    }
+  }
   for (const a of timeline?.articles ?? []) {
     const at = a.observed_at,
       n = Date.parse(at);
-    const reprints =
-      timeline?.articles.filter(
-        (v) => v.kind === "reprint" && Date.parse(v.observed_at) === n,
-      ).length ?? 0;
+    const reprints = byTime.get(n) ?? 0;
     const what =
       a.kind === "reprint"
         ? t(

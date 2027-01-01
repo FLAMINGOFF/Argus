@@ -217,6 +217,21 @@ def check_samples(meta, rows):
         len({r["input"] for r in samples["detail"] if r["rows"] == 1})
         == SAMPLES["detail"]
     )
+    # The initial archives predate the browser-side trace. On newer runs all
+    # 100 observations must account for the entire trusted pointer-to-paint span.
+    if "detail_trace" in meta or any("timings" in r for r in samples["detail"]):
+        assert meta.get("detail_trace") == "pointerdown-ipc-paint-v1"
+        for row in samples["detail"]:
+            times = row.get("timings", {})
+            parts = ("before_ipc_ms", "ipc_ms", "after_ipc_ms")
+            assert set(times) == {*parts, "pointer_to_paint_ms", "driver_click_ms"}
+            assert all(isfinite(v) and v >= 0 for v in times.values())
+            assert (
+                abs(sum(times[k] for k in parts) - times["pointer_to_paint_ms"])
+                <= 0.003
+            )
+            assert 0 < times["pointer_to_paint_ms"] <= row["elapsed_ms"] + 1
+            assert 0 < times["driver_click_ms"] <= row["elapsed_ms"]
     for group, prefix in enumerate(("维护", "通告组", "Release notes ", "LAB-")):
         assert all(
             row["input"].startswith(prefix) and row["rows"] == (1 if group == 3 else 50)
@@ -248,7 +263,9 @@ def run(fixture, out):
     versions = {r["browser"] for r in rows if r["scenario"] == "cold"}
     assert len(versions) == 1
     meta["chromium_version"] = versions.pop()
+    meta["detail_trace"] = "pointerdown-ipc-paint-v1"
     meta["results"] = summary(rows)
+    check_samples(meta, rows)
     meta["finished"] = datetime.now(timezone.utc).isoformat()
     assert meta["fixture"] == json.loads(command(BIN, "check", fixture))
     summary_path = out / "summary.json"

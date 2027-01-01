@@ -44,6 +44,27 @@ class Measurements(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     performance.check_samples(self.meta, changed)
 
+    def test_detail_timings_must_be_complete_and_consistent(self):
+        changed = deepcopy(self.rows)
+        meta = dict(self.meta, detail_trace="pointerdown-ipc-paint-v1")
+        details = [r for r in changed if r["scenario"] == "detail"]
+        for row in details:
+            quarter = row["elapsed_ms"] / 4
+            row["timings"] = dict(
+                before_ipc_ms=quarter,
+                ipc_ms=quarter,
+                after_ipc_ms=quarter,
+                pointer_to_paint_ms=3 * quarter,
+                driver_click_ms=quarter,
+            )
+        performance.check_samples(meta, changed)
+        details[0]["timings"]["ipc_ms"] += 1
+        with self.assertRaises(AssertionError):
+            performance.check_samples(meta, changed)
+        del details[0]["timings"]
+        with self.assertRaises(AssertionError):
+            performance.check_samples(meta, changed)
+
     def test_one_slow_import_fails_even_if_the_median_and_p95_pass(self):
         changed = deepcopy(self.rows)
         batch = next(row for row in changed if row["scenario"] == "bulk")

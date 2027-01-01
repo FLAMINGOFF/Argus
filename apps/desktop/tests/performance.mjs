@@ -7,7 +7,7 @@ const fixture = resolve(process.argv[2]);
 const quick = process.argv.includes("--smoke");
 const samples = quick ? 4 : 100;
 let h;
-function report(scenario, i, start, input = "", rows = 0) {
+function report(scenario, i, start, input = "", rows = 0, timings) {
   if (i < 0) return;
   console.log(
     JSON.stringify({
@@ -17,6 +17,7 @@ function report(scenario, i, start, input = "", rows = 0) {
       elapsed_ms: +(performance.now() - start).toFixed(3),
       input,
       rows,
+      timings,
     }),
   );
 }
@@ -67,8 +68,30 @@ try {
   // response are unchanged. A previous matching list cannot satisfy the timing gate.
   await page.evaluate(() => {
     const request = window.argusTestRequest;
+    // Trusted pointer-to-paint diagnostics run inside the original controller
+    // interval. The pass/fail gate still includes all locator and driver work.
+    document.addEventListener(
+      "pointerdown",
+      (event) => {
+        const row = event.target.closest(".event-row");
+        if (row && event.isTrusted)
+          window.action = {
+            id: row.querySelector(".ref").textContent,
+            down: performance.now(),
+          };
+      },
+      true,
+    );
     window.argusTestRequest = async (input) => {
+      const sent = performance.now();
       const response = await request(input);
+      if (
+        input.op === "detail" &&
+        response.Ok &&
+        window.action?.id === input.id
+      ) {
+        Object.assign(window.action, { sent, received: performance.now() });
+      }
       if (input.op === "events" && response.Ok) {
         window.lastQuery = {
           text: input.query.q,
@@ -118,6 +141,7 @@ try {
     await query(code, 1);
     const start = performance.now();
     await page.locator(".event-row").click();
+    const dispatched = performance.now() - start;
     await page.waitForFunction(
       (code) =>
         document.querySelector(".event-head code")?.textContent === code &&
@@ -127,8 +151,37 @@ try {
           ?.textContent.includes(code),
       code,
     );
-    await painted(page);
-    report("detail", i, start, code, 1);
+    const timings = await page.evaluate(
+      (code) =>
+        new Promise((resolve, reject) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              const { id, down, sent, received } = window.action ?? {};
+              const end = performance.now();
+              if (
+                id !== code ||
+                !(down <= sent && sent <= received && received <= end)
+              ) {
+                return reject(
+                  new Error("missing trusted detail action or response"),
+                );
+              }
+              const ms = (n) => +n.toFixed(3);
+              resolve({
+                before_ipc_ms: ms(sent - down),
+                ipc_ms: ms(received - sent),
+                after_ipc_ms: ms(end - received),
+                pointer_to_paint_ms: ms(end - down),
+              });
+            }),
+          ),
+        ),
+      code,
+    );
+    report("detail", i, start, code, 1, {
+      ...timings,
+      driver_click_ms: +dispatched.toFixed(3),
+    });
   }
   await query(id(0), 1);
   await page.locator(".event-row").click();

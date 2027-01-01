@@ -24,8 +24,26 @@ try {
   await click("Back to latest");
   await see("Fix verified");
   await click("Switch workspace");
+  // Simulate an older WebView missing a zone accepted by the Rust service.
+  await page.evaluate(() => {
+    window.originalFormatter = Intl.DateTimeFormat;
+    Intl.DateTimeFormat = new Proxy(Intl.DateTimeFormat, {
+      construct(target, args) {
+        if (args[1]?.timeZone) throw new RangeError("Unrecognized zone");
+        return Reflect.construct(target, args);
+      },
+    });
+  });
   await click(/体验演示/);
   await verify("zh-CN", "仅 macOS 需要升级到 4.8.4");
+  assert.match(
+    await page.locator(".timeline-list time").first().innerText(),
+    /T\d\d:\d\d:\d\d\.\d{3}Z$/,
+  );
+  await page.evaluate(() => {
+    Intl.DateTimeFormat = window.originalFormatter;
+    delete window.originalFormatter;
+  });
   await click("切换工作区");
   await click("English");
   await click(/Create a local workspace/);
@@ -38,7 +56,7 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
-    "PASS launcher English and Chinese demo replay, verified fix, isolated workspace language preserved on reopen.",
+    "PASS launcher English and Chinese demo replay, verified fix, unknown zone UTC fallback, isolated workspace language preserved on reopen.",
   );
 } catch (e) {
   console.error((await page.locator("body").innerText()).slice(0, 450));
