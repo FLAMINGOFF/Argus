@@ -102,3 +102,8 @@
 - 按第 03、11、12 章新增首页处置统计和收件箱。查询在同一读事务中核对每次判断的证据、清单和分母。结案时长按每次重新开启至首次验证计算。重复提醒独立比较任务、渠道、优先级和引用集合。收件箱绑定原事件，已读独立存储，历史模式只读。首页不再需要读取全部提醒。
 - cargo test --locked -p argus-application --test calendar --test overview --test recovery -- --nocapture 共 10 项通过。注入 1 次重复和 1 条断链被发现，SC-042 6 次判断均可追溯、验证修复用时 22200 秒。221 条同时提醒跨页和重启验证。SQLite 5 → 7 升级、恢复与加密备份通过。
 - npm run build 后运行 npm run test:e2e，核对空分母、7 天时间窗、390 像素布局、未读计数与历史详情。测试宿主使用 2027-01-01 起的单调模拟时间，生产时钟由原生系统提供。见 artifacts/ui/outcomes.png、outcomes-compact.png、inbox.png。下一步补齐 PDF 崩溃恢复。
+
+### 受控原件与故障恢复
+
+- 第 09、19、21 章，V1-09、V6-03。冲突回执的失败测试复现了旧路径残留。原件改在 SQLite 写锁和回执检查后校验，用同卷硬链接原子发布，恢复时校验真实文件和引用。取舍及回退见 docs/decisions/008-attachments.md。
+- cargo test --locked -p argus-application --lib 8 项通过，子进程在附件写入时退出，恢复后回收未提交的原件，同一次请求重试保存一份。另测已提交的原件、被更换的相同内容文件、无关文件及符号链接，均保留。research、recovery 和 exchange 集成测试 8 项与工作区 Clippy 通过。下一步核查来源及队列异常。

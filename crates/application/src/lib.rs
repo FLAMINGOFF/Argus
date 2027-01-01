@@ -8,7 +8,9 @@ pub use exchange::*;
 mod export;
 pub use export::*;
 mod docx;
+mod objects;
 mod pdf_render;
+use objects::*;
 mod research;
 pub use research::*;
 mod paper_pdf;
@@ -216,3 +218,6 @@ pub fn error_detail(code: &str, details: Value) -> Error {
         ..err(code)
     }
 }
+
+#[cfg(test)]
+mod attachment_recovery;

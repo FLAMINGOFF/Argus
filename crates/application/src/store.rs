@@ -44,6 +44,7 @@ pub(crate) struct Run<'a> {
     pub issues: &'a [Issue],
     pub next_due: Option<i64>,
     pub job: Option<&'a ImportJob>,
+    pub pdf: Option<&'a [u8]>,
 }
 pub(crate) fn integrity(db: &Connection) -> Result<()> {
     if db.query_row("PRAGMA quick_check", [], |r| r.get::<_, String>(0))? != "ok"
@@ -101,6 +102,7 @@ impl Store {
             integrity(&tx)?;
             tx.commit()?;
         }
+        recover_objects(&mut db)?;
         db.set_prepared_statement_cache_capacity(96);
         Ok(Self { db })
     }
@@ -129,9 +131,18 @@ impl Store {
             "ingest",
             &(run.source, run.raw_hash, run.cursor, batch, run.issues),
         )?;
-        once(&mut self.db, id, &request, now, |tx| {
+        let pdf = run.pdf.is_some();
+        let result = once(&mut self.db, id, &request, now, |tx| {
             apply_batch(tx, id, batch, run, now)
-        })
+        });
+        if pdf {
+            // The receipt (or rollback) is final. Interrupted cleanup will
+            // resume at the next open without changing the business result.
+            if recover_objects(&mut self.db).is_err() {
+                let _ = audit(&self.db, now, "attachment_cleanup", "workspace", "retry");
+            }
+        }
+        result
     }
     pub fn refresh_due(&mut self, now: Time) -> Result<usize> {
         let expired:Vec<String>=rows(&self.db,
@@ -310,6 +321,15 @@ fn apply_batch(
             || a.observed_at > now
         {
             return Err(err("invalid_article"));
+        }
+        if let Some(bytes) = run.pdf {
+            if a.kind != Kind::Paper
+                || a.meta["pdf"].as_str() != Some(run.raw_hash)
+                || batch.articles.len() != 1
+            {
+                return Err(err("invalid_pdf"));
+            }
+            store_pdf(tx, run.raw_hash, bytes)?;
         }
         let raw = encode(a)?;
         let raw_hash = if run.raw_hash.is_empty() {

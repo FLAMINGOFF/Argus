@@ -251,13 +251,14 @@ impl Previews {
             return Err(err("expired_preview"));
         }
         p.job.run(request, || {
+            let mut pdf = None;
             if let Some(path) = &p.path {
                 let bytes = read_selected(path, MAX_DOWNLOAD)?;
                 if hash(&bytes) != fingerprint {
                     return Err(err("file_changed"));
                 }
                 if p.source == "paper_pdf" {
-                    store_pdf(&store.db, fingerprint, &bytes)?
+                    pdf = Some(bytes);
                 }
             }
             if p.parsed.batch.articles.is_empty() && p.parsed.batch.components.is_empty() {
@@ -271,6 +272,7 @@ impl Previews {
                     raw_hash: fingerprint,
                     issues: &p.parsed.issues,
                     job: Some(&p.job),
+                    pdf: pdf.as_deref(),
                     ..Run::default()
                 },
                 at,

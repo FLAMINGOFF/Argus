@@ -5,7 +5,6 @@ use argus_domain::{Article, Kind, normalize, stable};
 use regex::Regex;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
     sync::LazyLock,
 };
 
@@ -518,44 +517,6 @@ pub(crate) fn migrate_papers(db: &Connection) -> Result<()> {
         db.prepare("SELECT body FROM revision WHERE json_extract(body,'$.kind')='paper'")?;
     for raw in q.query_map([], |r| r.get::<_, String>(0))? {
         index_paper(db, &decode(&raw?)?)?
-    }
-    Ok(())
-}
-pub(crate) fn managed_objects(db: &Connection) -> Result<PathBuf> {
-    let directory = db
-        .path()
-        .map(std::path::Path::new)
-        .and_then(std::path::Path::parent)
-        .ok_or_else(|| err("missing_workspace"))?
-        .join("objects");
-    private_dir(&directory)?;
-    Ok(directory)
-}
-pub(crate) fn load_pdf(db: &Connection, digest: &str) -> Result<Vec<u8>> {
-    if digest.len() != 64 || !digest.bytes().all(|c| c.is_ascii_hexdigit()) {
-        return Err(err("broken_attachment"));
-    }
-    let data = read_selected(&managed_objects(db)?.join(digest), MAX_DOWNLOAD)
-        .map_err(|_| err("broken_attachment"))?;
-    if hash(&data) != digest {
-        return Err(err("broken_attachment"));
-    }
-    Ok(data)
-}
-pub(crate) fn store_pdf(db: &Connection, digest: &str, data: &[u8]) -> Result<()> {
-    if hash(data) != digest {
-        return Err(err("file_changed"));
-    }
-    let object = managed_objects(db)?.join(digest);
-    if !object.exists() {
-        match atomic_new(&object, data) {
-            Ok(()) => {}
-            Err(e) if e.code == "file_exists" => {}
-            Err(e) => return Err(e),
-        }
-    }
-    if hash(read_selected(&object, MAX_DOWNLOAD)?) != digest {
-        return Err(err("broken_attachment"));
     }
     Ok(())
 }

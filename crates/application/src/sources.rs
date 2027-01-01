@@ -575,6 +575,7 @@ impl Store {
                     issues: &parsed.issues,
                     next_due: Some(due.timestamp_micros()),
                     job: None,
+                    pdf: None,
                 },
                 at,
             )?;

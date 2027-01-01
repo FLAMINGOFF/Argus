@@ -74,6 +74,10 @@ export function errorLabel(t: T, error: unknown) {
       "Confirm local retention rights to import the original.",
     ),
     missing_title: t("请填写论文原题。", "Enter the original paper title."),
+    hard_link_required: t(
+      "本机工作区需要支持硬链接的文件系统才能可靠保存 PDF 原件。",
+      "The workspace volume needs hard link support to store PDF originals safely.",
+    ),
     broken_attachment: t(
       "原件丢失或校验失败，请从备份恢复。",
       "Original missing or damaged. Restore a backup.",
