@@ -98,6 +98,21 @@ def exercise(exe, report):
         assert check["version"] == VERSION and check["arch"] == ARCH[report["bundle"]]
         assert check["reopen"] == (phase == "reopen")
         assert check["probe"] >= 9 and check["elapsed_ms"] > 0
+        successful = {op for op, status in check["ipc"] if status == "ok"}
+        assert {
+            "home",
+            "events",
+            "detail",
+            "report",
+            "report_index",
+            "publication",
+            "artifacts",
+        } <= successful
+        if phase == "first":
+            assert {"generate", "export_report"} <= successful
+        assert not any(status not in ("ok", "running") for _, status in check["ipc"]), (
+            check
+        )
         print(phase, check, flush=True)
     db = test / "workspaces" / "demo" / "workspace.sqlite"
     assert db.is_file()

@@ -115,6 +115,19 @@ async function runInstallationCheck(second) {
     await window.__TAURI_INTERNALS__.invoke("finish_install_check", {
       step,
       probe,
+      signals: [
+        "dialog[open]",
+        ".report",
+        ".public-copy",
+        ".artifact-list",
+        ".danger",
+        ".placeholder .spin",
+        ".placeholder button",
+        "dialog [role=alert]",
+      ].reduce(
+        (bits, selector, i) => (el(selector) ? bits | (1 << i) : bits),
+        0,
+      ),
     });
   }
 }

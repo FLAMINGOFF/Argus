@@ -74,9 +74,15 @@ async fn request(
         return Err(err("access_denied"));
     }
     let app = state.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || app.execute(input))
+    let diagnostic = window.try_state::<selfcheck::SelfCheck>();
+    let slot = diagnostic.as_ref().and_then(|d| d.begin(&input.command));
+    let result = tauri::async_runtime::spawn_blocking(move || app.execute(input))
         .await
-        .map_err(|_| err("interrupted"))?
+        .map_err(|_| err("interrupted"))?;
+    if let (Some(log), Some(slot)) = (diagnostic, slot) {
+        log.finish(slot, &result);
+    }
+    result
 }
 fn main() {
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--argus-pdf")) {
