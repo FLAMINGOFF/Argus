@@ -211,17 +211,22 @@ dependencies = [
  "argus-application",
  "argus-domain",
  "axum",
+ "base64 0.22.1",
  "chrono",
  "deadpool-postgres",
  "jsonwebtoken",
+ "percent-encoding",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
+ "serde_urlencoded",
+ "sha2 0.10.9",
  "thiserror 2.0.30",
  "tokio",
  "tokio-postgres",
  "url",
  "uuid",
+ "zeroize",
 ]
 
 [[package]]

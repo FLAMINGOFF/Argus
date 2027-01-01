@@ -302,6 +302,86 @@ fn validate_source(s: &Source) -> Result<()> {
     Ok(())
 }
 
+pub struct SourcePage {
+    pub response: Download,
+    pub parsed: Parsed,
+    pub next: String,
+}
+/// Fetch one authorized page, keeping parsing, redirects, conditional requests
+/// and the source-specific continuation rules identical for desktop and team.
+pub fn collect_page(
+    cfg: &Source,
+    cursor: Option<&str>,
+    tag: Option<&str>,
+    at: Time,
+    transport: &impl Transport,
+    retry_after: &mut u64,
+) -> Result<SourcePage> {
+    validate_source(cfg)?;
+    if !cfg.enabled || !cfg.save {
+        return Err(err("source_disabled"));
+    }
+    let source = cfg.id.as_str();
+    let url = url_for(cfg, cursor)?;
+    let res = transport.fetch(&url, if cursor.is_none() { tag } else { None })?;
+    *retry_after = res.retry_after.unwrap_or(0).min(604800);
+    match res.status {
+        200 | 304 => {}
+        429 => return Err(err("rate_limited")),
+        500..=599 => return Err(err("unavailable")),
+        300..=399 => return Err(err("redirect_rejected")),
+        401 | 403 => return Err(err("access_denied")),
+        _ => return Err(err("bad_response")),
+    }
+    if res.bytes.len() > MAX_DOWNLOAD {
+        return Err(err("file_too_large"));
+    }
+    let mut parsed = if res.status == 304 {
+        Parsed::default()
+    } else {
+        let content = res
+            .content_type
+            .split(';')
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if !matches!(
+            content.as_str(),
+            "application/json"
+                | "text/plain"
+                | "text/xml"
+                | "application/xml"
+                | "application/atom+xml"
+                | "application/rss+xml"
+                | "application/vnd.github+json"
+        ) {
+            return Err(err("content_type"));
+        }
+        parse_feed(&cfg.format, &res.bytes, at)?
+    };
+    if parsed.batch.articles.is_empty() && !parsed.issues.is_empty() {
+        return Err(err("invalid_batch"));
+    }
+    for a in &mut parsed.batch.articles {
+        a.source = source.into();
+        a.public = cfg.ai;
+        a.redistributable = cfg.redistribute;
+        if cfg.mode == "feed" {
+            a.event_id = stable(&[source, &a.external_id]);
+            a.evidence_id = stable(&[&a.document(), &a.content_hash()]);
+        }
+    }
+    let next = if res.status == 304 {
+        String::new()
+    } else {
+        next_cursor(cfg, &res)?
+    };
+    Ok(SourcePage {
+        response: res,
+        parsed,
+        next,
+    })
+}
 impl Store {
     pub fn sources(&self) -> Result<Vec<Health>> {
         let mut list: Vec<_> = catalog()
@@ -456,70 +536,14 @@ impl Store {
         let mut retry_after = 0;
         let run = || -> Result<(Stats, Time)> {
             let cursor = health.cursor.as_deref().filter(|s| !s.is_empty());
-            let url = url_for(cfg, cursor)?;
             let tag: Option<String> =
                 self.db
                     .query_row("SELECT etag FROM source WHERE id=?", [source], |r| r.get(0))?;
-            let res = transport.fetch(
-                &url,
-                if cursor.is_none() {
-                    tag.as_deref()
-                } else {
-                    None
-                },
-            )?;
-            retry_after = res.retry_after.unwrap_or(0).min(604800);
-            match res.status {
-                200 | 304 => {}
-                429 => return Err(err("rate_limited")),
-                500..=599 => return Err(err("unavailable")),
-                300..=399 => return Err(err("redirect_rejected")),
-                401 | 403 => return Err(err("access_denied")),
-                _ => return Err(err("bad_response")),
-            }
-            if res.bytes.len() > MAX_DOWNLOAD {
-                return Err(err("file_too_large"));
-            }
-            let mut parsed = if res.status == 304 {
-                Parsed::default()
-            } else {
-                let content = res
-                    .content_type
-                    .split(';')
-                    .next()
-                    .unwrap_or("")
-                    .to_ascii_lowercase();
-                if !matches!(
-                    content.as_str(),
-                    "application/json"
-                        | "text/plain"
-                        | "text/xml"
-                        | "application/xml"
-                        | "application/atom+xml"
-                        | "application/rss+xml"
-                        | "application/vnd.github+json"
-                ) {
-                    return Err(err("content_type"));
-                }
-                parse_feed(&cfg.format, &res.bytes, at)?
-            };
-            if parsed.batch.articles.is_empty() && !parsed.issues.is_empty() {
-                return Err(err("invalid_batch"));
-            }
-            for a in &mut parsed.batch.articles {
-                a.source = source.into();
-                a.public = cfg.ai;
-                a.redistributable = cfg.redistribute;
-                if cfg.mode == "feed" {
-                    a.event_id = stable(&[source, &a.external_id]);
-                    a.evidence_id = stable(&[&a.document(), &a.content_hash()]);
-                }
-            }
-            let next = if res.status == 304 {
-                String::new()
-            } else {
-                next_cursor(cfg, &res)?
-            };
+            let SourcePage {
+                next,
+                parsed,
+                response: res,
+            } = collect_page(cfg, cursor, tag.as_deref(), at, transport, &mut retry_after)?;
             let delay = if next.is_empty() {
                 i64::from(cfg.interval_minutes) * 60
             } else {
