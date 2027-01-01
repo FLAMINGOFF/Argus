@@ -45,6 +45,9 @@ jobs:
       - name: Build release UI
         working-directory: apps/desktop
         run: npm run build
+      - name: Isolate Apple Silicon Rust components
+        if: runner.os == 'macOS'
+        run: echo "RUSTUP_HOME=$RUNNER_TEMP/argus-rustup" >> "$GITHUB_ENV"
       - name: Build release IPC and fixture generator
         run: cargo build --locked --release -p argus-application --example benchmark
       - name: Run all scenarios and enforce the documented thresholds
