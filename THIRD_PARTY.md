@@ -6,6 +6,7 @@
 - [声明文本](licenses/THIRD-PARTY-NOTICES.txt) 中的编号与清单末列对应。相同文本合并，保留各自来源。版本库中的 licenses/supplements.json 补充部分注册表缺少的声明，含来源版本链接与每份文字的 SHA-256。另使用同源工作区的声明、SPDX 的 Apache-2.0、MIT、MPL-2.0 通用文本和源码注释。objc2、block2、objc2-encode 及 objc2-foundation 的原始说明见相应 LICENSE.md。随附上游许可选项不代表同时选用了所有可选许可。存在 Apache-2.0 与 GPL 或 LGPL 选择时采用 Apache-2.0。
 - Rust 依赖保持原包内容。MPL-2.0 涉及的源文件可按清单的 crates.io 版本链接取得，也可在 cargo fetch --locked 后从 Cargo 注册表源码缓存查阅。SQLite 通过 libsqlite3-sys 以 [SQLite 公有领域声明](https://sqlite.org/copyright.html) 的源代码构建。
 - PDF 内置字体来自 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)，按 [SIL Open Font License 1.1](licenses/NotoSansSC-OFL.txt) 分发。scripts/build_font.py 固定源文件摘要，导出常规字重并命名为 Argus Sans SC，PDF 按需嵌入子集。桌面图标源文件在 apps/desktop/app-icon.svg，界面图标来自 lucide-react，含 Lucide 与 Feather 的许可。
+- 界面正文使用系统字体。版本号、公告编号和摘要使用 [Commit Mono](https://fontsource.org/fonts/commit-mono)，作者 Eigil Nikolajsen。取自 @fontsource/commit-mono 的拉丁字符常规与中等两个字重，按 SIL Open Font License 1.1 随安装包分发，许可全文见[声明文本](licenses/THIRD-PARTY-NOTICES.txt)。
 - Windows 的 [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) 运行时及加载器按 Microsoft 的条款使用，Rust 封装的许可不取代厂商许可。安装框架为 [NSIS](https://nsis.sourceforge.io/License)。macOS 使用随系统提供的 WebKit、Keychain 和系统框架。
 - 团队容器基于 Debian slim，保留系统包的 /usr/share/doc 说明。PostgreSQL、Caddy、Rust 工具链和构建用镜像使用各自的上游镜像、版本和许可。供应商数据的访问、保存、分析和再分发是独立授权，详见源码中的 docs/source-checks.md。
 

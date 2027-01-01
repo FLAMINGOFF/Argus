@@ -1,31 +1,46 @@
-import { useState, useMemo, type KeyboardEvent } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Network,
-  Table2,
+  ChevronRight,
   Clock3,
   FilePlus2,
-  History,
-  GitCompareArrows,
-  ChevronRight,
   FileText,
+  GitCommitHorizontal,
+  GitCompareArrows,
+  HardDrive,
+  Hash,
+  ListChecks,
+  Network,
+  Newspaper,
+  Package,
+  Radio,
+  Search,
+  Table2,
+  Wrench,
+  type LucideIcon,
 } from "lucide-react";
 import {
-  useUI,
-  ruleText,
-  Title,
-  Modal,
+  Badge,
+  Empty,
   labels,
   Load,
-  Empty,
-  Badge,
+  Modal,
+  ruleText,
+  Title,
   useData,
-  errorLabel,
+  useUI,
   type T,
 } from "./ui";
 import type { Article, Detail, EventRow, Task } from "./api";
+import { Mark } from "./Brand";
 import { useReportIndex, type Report } from "./Reports";
 
 type GraphNode = { id: string; kind: string; label: string; key: string };
@@ -124,12 +139,19 @@ function words(t: T): Record<string, string> {
     policy: t("判断策略", "Policy"),
   };
 }
-const shorten = (v: string, n = 18) =>
-  Array.from(v).length > n
-    ? Array.from(v)
-        .slice(0, n - 1)
-        .join("") + "…"
-    : v;
+/** Wide characters take about twice the space of Latin ones. */
+const units = (text: string) =>
+  Array.from(text).reduce((sum, c) => sum + (c <= "\u00ff" ? 1 : 1.85), 0);
+/** Cut a label to the room it has. */
+function clip(text: string, room: number) {
+  if (units(text) <= room) return text;
+  let kept = "";
+  for (const c of text) {
+    if (units(kept + c) > room - 1) break;
+    kept += c;
+  }
+  return kept.trimEnd() + "…";
+}
 const valid = (s: string) =>
   !isNaN(Date.parse(s)) && /(Z|[+-]\d\d:\d\d)$/.test(s);
 function interactive(run: () => void, label: string) {
@@ -151,63 +173,131 @@ type Display = {
   focus: (n: GraphNode) => void;
   inspect: (e: Edge) => void;
 };
-function Diagram({ graph: g, focus, inspect }: Display) {
-  const { t } = useUI(),
-    names = words(t);
-  const groups = useMemo(() => {
-    const by = new Map<string, Edge[]>();
-    for (const e of g.edges) {
-      const other = e.from.id === g.focus ? e.to : e.from;
-      const list = by.get(other.id) ?? [];
-      list.push(e);
-      by.set(other.id, list);
-    }
-    return g.nodes
-      .filter((n) => n.id !== g.focus)
-      .sort(
-        (a, b) =>
-          a.kind.localeCompare(b.kind) || a.label.localeCompare(b.label),
-      )
-      .map((node, i) => ({
+const KINDS: Record<string, LucideIcon> = {
+  revision: FileText,
+  report: Newspaper,
+  vulnerability: Hash,
+  fix: Wrench,
+  event: Radio,
+  component: Package,
+  version: GitCommitHorizontal,
+  asset: HardDrive,
+  task: ListChecks,
+};
+const ranks = Object.keys(KINDS);
+// The first four kinds say something. The others are what it is said about.
+const SPEAKING = 4;
+const PITCH = 66;
+/** The drawing narrows with the page until its labels need the space. */
+function measure(room: number) {
+  const width = Math.min(1100, Math.max(760, room));
+  const give = (width - 760) / 340;
+  return {
+    width,
+    node: 156 + 56 * give,
+    hub: 164 + 60 * give,
+    label: 100 + 12 * give,
+    lead: 8 + 12 * give,
+  };
+}
+const closed = (e: Edge) => ["withdrawn", "superseded"].includes(e.status);
+const stroke = (e: Edge) =>
+  closed(e) ? "retired" : e.status === "confirmed" ? "verified" : "uncertain";
+
+/** Evidence on the left, what it concerns on the right, unless one side would
+ * grow much longer than the other. */
+function arrange(g: GraphData) {
+  const nodes = g.nodes
+    .filter((n) => n.id !== g.focus)
+    .sort(
+      (a, b) =>
+        ranks.indexOf(a.kind) - ranks.indexOf(b.kind) ||
+        a.label.localeCompare(b.label),
+    );
+  const half = Math.ceil(nodes.length / 2);
+  const speaking = nodes.filter((n) => ranks.indexOf(n.kind) < SPEAKING).length;
+  const split =
+    speaking && speaking < nodes.length && Math.abs(speaking - half) < 4
+      ? speaking
+      : half;
+  const links = new Map<string, Edge[]>();
+  for (const e of g.edges) {
+    const other = e.from.id === g.focus ? e.to : e.from;
+    links.set(other.id, [...(links.get(other.id) ?? []), e]);
+  }
+  const height = Math.max(4, split, nodes.length - split) * PITCH + PITCH * 0.6;
+  // A long list keeps its centre in the first screen.
+  const cy = Math.min(height / 2, 290);
+  return {
+    height,
+    cy,
+    rows: nodes.map((node, i) => {
+      const left = i < split;
+      const count = left ? split : nodes.length - split;
+      return {
         node,
-        edges: by
+        left,
+        y: height / 2 + ((left ? i : i - split) - (count - 1) / 2) * PITCH,
+        edges: links
           .get(node.id)!
           .sort(
             (a, b) =>
-              Number(["withdrawn", "superseded"].includes(a.status)) -
-                Number(["withdrawn", "superseded"].includes(b.status)) ||
+              Number(closed(a)) - Number(closed(b)) ||
               Date.parse(b.observed_at) - Date.parse(a.observed_at),
           ),
-        left: i % 2 === 0,
-      }));
-  }, [g]);
+      };
+    }),
+  };
+}
+
+function Diagram({ graph: g, focus, inspect }: Display) {
+  const { t } = useUI(),
+    names = words(t);
+  const canvas = useRef<HTMLDivElement>(null);
+  const [room, resize] = useState(1100);
+  const { height, cy, rows } = useMemo(() => arrange(g), [g]);
+  const { width, node: wide, hub, label: space, lead } = measure(room);
   const center = g.nodes.find((n) => n.id === g.focus)!;
-  const height = Math.max(300, Math.ceil(groups.length / 2) * 84 + 32);
-  const cx = 480,
-    cy = height / 2;
-  const box = (n: GraphNode, x: number, y: number, hub = false) => (
-    <g
-      transform={"translate(" + x + "," + y + ")"}
-      className={hub ? "graph-hub" : "graph-node"}
-      {...(hub
-        ? {}
-        : interactive(() => focus(n), t("展开 ", "Expand ") + n.label))}
-    >
-      <title>{n.label}</title>
-      <rect x="-97" y="-29" width="194" height="58" rx="10" />
-      <text y="-7">{names[n.kind] ?? n.kind}</text>
-      <text y="14" fontWeight="650">
-        {shorten(n.label, /[^\u0000-\u00ff]/.test(n.label) ? 12 : 21)}
-      </text>
-    </g>
-  );
+  const cx = width / 2;
+  useLayoutEffect(() => {
+    const box = canvas.current!;
+    const fit = () => resize(box.clientWidth);
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const box = canvas.current!;
+    box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+  }, [g, width]);
+  const face = (n: GraphNode, width: number) => {
+    const Icon = KINDS[n.kind] ?? Hash;
+    return (
+      <>
+        <title>{n.label}</title>
+        <rect x={-width / 2} y="-25" width={width} height="50" rx="11" />
+        {n.kind === "event" ? (
+          <Mark x={10 - width / 2} y="-13" width={26} height={26} />
+        ) : (
+          <Icon x={14 - width / 2} y="-8.5" size={17} strokeWidth={1.8} />
+        )}
+        <text x={42 - width / 2} y="-4" className="kind">
+          {names[n.kind] ?? n.kind}
+        </text>
+        <text x={42 - width / 2} y="13">
+          {clip(n.label.replace(/^https?:\/\//, ""), (width - 54) / 6.9)}
+        </text>
+      </>
+    );
+  };
   return (
-    <div className="diagram">
+    <div className="diagram" ref={canvas}>
       <svg
-        viewBox={"0 0 960 " + height}
+        viewBox={"0 0 " + width + " " + height}
+        style={{ minWidth: width }}
         role="group"
         aria-label={t("可交互关系图", "Interactive graph")}
-        style={{ maxHeight: height * 1.35 }}
       >
         <defs>
           {["verified", "uncertain", "retired"].map((k) => (
@@ -215,57 +305,41 @@ function Diagram({ graph: g, focus, inspect }: Display) {
               key={k}
               id={"arr-" + k}
               viewBox="0 0 10 10"
-              refX="9"
+              refX="8"
               refY="5"
-              markerWidth="6"
-              markerHeight="6"
+              markerWidth="8"
+              markerHeight="8"
+              markerUnits="userSpaceOnUse"
               orient="auto-start-reverse"
             >
-              <path d="M0 0L10 5L0 10Z" className={"arr " + k} />
+              <path d="M0 .8 9 5 0 9.2Z" className={"arr " + k} />
             </marker>
           ))}
         </defs>
-        {groups.map(({ node, edges, left }, i) => {
-          const x = left ? 116 : 844,
-            y =
-              ((Math.floor(i / 2) + 0.5) * (height - 32)) /
-                Math.ceil(groups.length / 2) +
-              16;
+        {rows.map(({ node, edges, left, y }) => {
           const edge = edges[0],
-            forward = edge.from.id === center.id;
-          const style = ["withdrawn", "superseded"].includes(edge.status)
-            ? "retired"
-            : edge.status === "confirmed"
-              ? "verified"
-              : "uncertain";
-          const dir = left ? -1 : 1,
-            end = x - dir * 100,
-            begin = cx + dir * 101,
-            mid = cx + dir * 182;
-          const path =
-            "M" +
-            begin +
-            " " +
-            cy +
-            " C" +
-            mid +
-            " " +
-            cy +
-            " " +
-            (cx + dir * 110) +
-            " " +
-            y +
-            " " +
-            end +
-            " " +
-            y;
-          const short =
+            forward = edge.from.id === center.id,
+            kind = stroke(edge),
+            side = left ? -1 : 1;
+          const begin = cx + side * (hub / 2 + 3),
+            end = cx + side * (cx - wide - 5),
+            label = end - side * (lead + space / 2),
+            turn = label - side * (space / 2 + 4),
+            bow = side * Math.min(52, Math.abs(turn - begin) * 0.64);
+          const path = `M${begin} ${cy}C${begin + bow} ${cy} ${turn - bow} ${y} ${turn} ${y}L${end} ${y}`;
+          const relation =
             names[edge.relation] +
             (edges.length > 1 ? " +" + (edges.length - 1) : "");
+          // The line runs up to the words, however long they are.
+          const gap = Math.min(
+            space,
+            Math.max(units(relation) + 2.5, units(names[edge.status])) * 6.3 +
+              14,
+          );
           return (
             <g key={node.id}>
               <g
-                className={"graph-edge " + style}
+                className={"graph-edge " + kind}
                 {...interactive(
                   () => inspect(edge),
                   edge.from.label +
@@ -275,28 +349,74 @@ function Diagram({ graph: g, focus, inspect }: Display) {
                     edge.to.label,
                 )}
               >
-                <title>{short + " · " + names[edge.status]}</title>
+                <title>{relation + " · " + names[edge.status]}</title>
                 <path
                   d={path}
-                  className="connector"
-                  markerEnd={forward ? "url(#arr-" + style + ")" : undefined}
-                  markerStart={!forward ? "url(#arr-" + style + ")" : undefined}
+                  className="wire"
+                  markerEnd={forward ? "url(#arr-" + kind + ")" : undefined}
+                  markerStart={!forward ? "url(#arr-" + kind + ")" : undefined}
                 />
-                <path d={path} className="touch-line" />
-                <g transform={"translate(" + mid + "," + y + ")"}>
-                  <rect x="-59" y="-19" width="118" height="38" rx="6" />
-                  <text y="-2">{(forward === left ? "← " : "→ ") + short}</text>
-                  <text y="13" className="legend-text">
+                <path d={path} className="reach" />
+                <g transform={"translate(" + label + "," + y + ")"}>
+                  <rect x={-gap / 2} y="-18" width={gap} height="36" rx="9" />
+                  <text y="-2">
+                    {(forward === left ? "← " : "→ ") + relation}
+                  </text>
+                  <text y="12.5" className="state">
                     {names[edge.status]}
                   </text>
                 </g>
               </g>
-              {box(node, x, y)}
+              <g
+                transform={
+                  "translate(" +
+                  (cx + side * (cx - wide / 2 - 1)) +
+                  "," +
+                  y +
+                  ")"
+                }
+                className="graph-node"
+                {...interactive(
+                  () => focus(node),
+                  t("展开 ", "Expand ") + node.label,
+                )}
+              >
+                {face(node, wide)}
+              </g>
             </g>
           );
         })}
-        {box(center, cx, cy, true)}
+        <g transform={"translate(" + cx + "," + cy + ")"} className="graph-hub">
+          {face(center, hub)}
+        </g>
       </svg>
+    </div>
+  );
+}
+function Legend() {
+  const { t } = useUI();
+  return (
+    <div className="legend">
+      <ul>
+        {[
+          ["verified", t("已确认", "Confirmed")],
+          ["uncertain", t("需核对", "Needs review")],
+          ["retired", t("已取代或撤回", "Superseded or withdrawn")],
+        ].map(([kind, name]) => (
+          <li key={kind}>
+            <svg viewBox="0 0 30 8" aria-hidden="true" className={kind}>
+              <path className="wire" d="M1 4h28" />
+            </svg>
+            {name}
+          </li>
+        ))}
+      </ul>
+      <p>
+        {t(
+          "点击节点展开一跳，点击关系查看依据。",
+          "Select a node to expand it, or a link for its evidence.",
+        )}
+      </p>
     </div>
   );
 }
@@ -314,7 +434,7 @@ function EdgeTable({ graph, focus, inspect }: Display) {
     );
   return (
     <div className="tablewrap">
-      <table>
+      <table className="spread">
         <thead>
           <tr>
             <th>{t("起点", "From")}</th>
@@ -336,7 +456,7 @@ function EdgeTable({ graph, focus, inspect }: Display) {
                   {names[e.relation]}
                   <ArrowRight />
                 </button>
-                <small>{e.reference}</small>
+                <small className="ref">{e.reference}</small>
               </td>
               <td>
                 {node(e.to)}
@@ -345,7 +465,9 @@ function EdgeTable({ graph, focus, inspect }: Display) {
               <td>
                 <Badge state={e.status} />
               </td>
-              <td>{format(e.observed_at)}</td>
+              <td>
+                <time>{format(e.observed_at, true)}</time>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -374,23 +496,26 @@ function EdgeDetail({
       [v.from.id, v.to.id].includes(edge.from.id) &&
       [v.from.id, v.to.id].includes(edge.to.id),
   );
+  const node = (n: GraphNode) => (
+    <button
+      disabled={n.id === graph.focus}
+      onClick={() => {
+        focus(n);
+        close();
+      }}
+    >
+      {n.label}
+    </button>
+  );
   return (
     <Modal title={t("关系依据", "Relationship evidence")} close={close} wide>
-      <div className="row wrap">
-        {[edge.from, edge.to].map((n, i) => (
-          <span className="row wrap" key={n.id}>
-            {i === 1 && <b>{names[edge.relation]} →</b>}
-            <button
-              disabled={n.id === graph.focus}
-              onClick={() => {
-                focus(n);
-                close();
-              }}
-            >
-              {n.label}
-            </button>
-          </span>
-        ))}
+      <div className="triple">
+        {node(edge.from)}
+        <span>
+          {names[edge.relation]}
+          <ArrowRight />
+        </span>
+        {node(edge.to)}
         <Badge state={edge.status} />
       </div>
       <dl className="facts">
@@ -426,42 +551,61 @@ function EdgeDetail({
       </dl>
       {s && (
         <>
-          <h3>
-            {s.title} · {s.source}
-          </h3>
-          <p className="original">{s.text}</p>
-          <small>{s.url}</small>
-          <button
-            className="link"
-            onClick={() => go("feed", s.event_id, s.observed_at)}
-          >
-            {t("回到资料获知时刻", "View at acquisition")}
-            <ArrowUpRight />
-          </button>
+          <blockquote>
+            <div>
+              <b>{s.title}</b>
+              {s.source}
+            </div>
+            <p>{s.text}</p>
+          </blockquote>
+          <div className="row between wrap">
+            <small className="break">{s.url !== s.source && s.url}</small>
+            <button
+              className="link"
+              onClick={() => go("feed", s.event_id, s.observed_at)}
+            >
+              {t("回到资料获知时刻", "View at acquisition")}
+              <ArrowUpRight />
+            </button>
+          </div>
         </>
       )}
-      {c && (
-        <button onClick={() => go("assets", c.snapshot, asOf)}>
-          {t("查看清单批次", "Open inventory snapshot")}
-        </button>
-      )}
-      {edge.from.kind === "report" && !asOf && (
-        <button onClick={() => go("reports", edge.from.key)}>
-          {t("查看原简报", "Open report")}
-        </button>
+      {(c || (edge.from.kind === "report" && !asOf)) && (
+        <div className="row wrap">
+          {c && (
+            <button onClick={() => go("assets", c.snapshot, asOf)}>
+              <HardDrive />
+              {t("查看清单批次", "Open inventory snapshot")}
+            </button>
+          )}
+          {edge.from.kind === "report" && !asOf && (
+            <button onClick={() => go("reports", edge.from.key)}>
+              <Newspaper />
+              {t("查看原简报", "Open report")}
+            </button>
+          )}
+        </div>
       )}
       {!!related.length && (
         <details open>
           <summary>
             {t("相同节点间的其他证据", "Other links between these nodes")}
           </summary>
-          {related.map((e) => (
-            <button className="list-row" key={e.id} onClick={() => inspect(e)}>
-              <strong>{names[e.relation]}</strong>
-              <span>{e.reference}</span>
-              <Badge state={e.status} />
-            </button>
-          ))}
+          <div>
+            {related.map((e) => (
+              <button
+                className="list-row"
+                key={e.id}
+                onClick={() => inspect(e)}
+              >
+                <span>
+                  {names[e.relation]}
+                  <small className="ref">{e.reference}</small>
+                </span>
+                <Badge state={e.status} />
+              </button>
+            ))}
+          </div>
         </details>
       )}
     </Modal>
@@ -488,16 +632,21 @@ export function Graph() {
           "Choose an event and explore its immediate neighbors.",
         )}
       />
-      <input
-        type="search"
-        placeholder={t(
-          "检索事件、公告编号或产品",
-          "Search events, advisory IDs or products",
-        )}
-        aria-label={t("检索事件", "Find an event")}
-        value={q}
-        onChange={(e) => search(e.target.value)}
-      />
+      <div className="row toolbar">
+        <div className="searchbox">
+          <Search />
+          <input
+            type="search"
+            placeholder={t(
+              "检索事件、公告编号或产品",
+              "Search events, advisory IDs or products",
+            )}
+            aria-label={t("检索事件", "Find an event")}
+            value={q}
+            onChange={(e) => search(e.target.value)}
+          />
+        </div>
+      </div>
       <section className="pane">
         {!list.data || list.error ? (
           <Load {...list} />
@@ -510,11 +659,10 @@ export function Graph() {
               key={e.id}
               onClick={() => go("graph", e.id, asOf)}
             >
-              <Network />
               <span>
                 {e.title}
                 <small>
-                  {e.id} · {e.product}
+                  <span className="ref">{e.id}</span> · {e.product}
                 </small>
               </span>
               <ChevronRight />
@@ -522,7 +670,7 @@ export function Graph() {
           ))
         )}
         {list.data?.next && (
-          <small>
+          <small className="muted">
             {t(
               "仅显示前 50 条，请缩小检索范围，或从情报流打开。",
               "Top 50 results. Refine your search or open from Intelligence.",
@@ -595,9 +743,9 @@ function Explorer({ id }: { id: string }) {
           {t("对比时点", "Compare frames")}
         </button>
       </Title>
-      <div className="row wrap">
+      <div className="row wrap graph-tools">
         <form
-          className="row wrap grow"
+          className="row"
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid(clock) || Date.parse(clock) > Date.parse(home.now))
@@ -607,9 +755,8 @@ function Explorer({ id }: { id: string }) {
         >
           <input
             type="text"
-            className="grow"
             aria-label={t("回放时刻", "Replay time")}
-            placeholder={home.now}
+            placeholder={home.now.replace(/\.\d+/, "")}
             list="frame-times"
             value={clock}
             onChange={(e) => when(e.target.value)}
@@ -660,60 +807,51 @@ function Explorer({ id }: { id: string }) {
             {t("用现行策略重算", "Apply current rules")}
           </label>
         )}
-      </div>
-      <section className="pane graph-pane">
-        <div className="row between wrap">
-          <div className="row wrap">
-            <button
-              className="quiet"
-              onClick={() => go("graph", undefined, asOf)}
-            >
-              <ArrowLeft />
-              {t("事件列表", "Events")}
-            </button>
-            <button
-              className="link"
-              onClick={() => {
-                visit([]);
+        <div className="row view">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={compact}
+              onChange={(e) => {
+                reduce(e.target.checked);
                 more([]);
               }}
-            >
-              {id}
+            />
+            {t("精简", "Compact")}
+          </label>
+          <div className="segmented">
+            <button aria-pressed={!table} onClick={() => mode(false)}>
+              <Network />
+              {t("图形", "Graph")}
             </button>
-            {trail.map((node) => (
-              <button
-                className="link"
-                key={node.id}
-                onClick={() => expand(node)}
-              >
-                <ChevronRight />
-                {shorten(node.label, 26)}
-              </button>
-            ))}
+            <button aria-pressed={table} onClick={() => mode(true)}>
+              <Table2 />
+              {t("表格", "Table")}
+            </button>
           </div>
-          <div className="row wrap">
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={compact}
-                onChange={(e) => {
-                  reduce(e.target.checked);
-                  more([]);
-                }}
-              />
-              {t("精简", "Compact")}
-            </label>
-            <div className="segmented">
-              <button aria-pressed={!table} onClick={() => mode(false)}>
-                <Network />
-                {t("图形", "Graph")}
-              </button>
-              <button aria-pressed={table} onClick={() => mode(true)}>
-                <Table2 />
-                {t("表格", "Table")}
-              </button>
-            </div>
-          </div>
+        </div>
+      </div>
+      <section className="pane graph-pane">
+        <div className="row wrap trail">
+          <button className="link" onClick={() => go("graph", undefined, asOf)}>
+            <ArrowLeft />
+            {t("事件列表", "Events")}
+          </button>
+          <button
+            className="link"
+            onClick={() => {
+              visit([]);
+              more([]);
+            }}
+          >
+            {id}
+          </button>
+          {trail.map((node) => (
+            <button className="link" key={node.id} onClick={() => expand(node)}>
+              <ChevronRight />
+              {clip(node.label.replace(/^https?:\/\//, ""), 26)}
+            </button>
+          ))}
         </div>
         {!detail || d.error ? (
           <Load {...d} />
@@ -754,7 +892,7 @@ function Explorer({ id }: { id: string }) {
               </small>
             </div>
             {(g.next || cursors.length > 0) && (
-              <div className="row wrap notice">
+              <div className="notice row wrap">
                 <b>
                   {g.truncated
                     ? t(
@@ -786,13 +924,7 @@ function Explorer({ id }: { id: string }) {
             ) : (
               <Diagram graph={g} focus={expand} inspect={inspect} />
             )}
-            <p className="status-line">
-              <History />
-              {t(
-                "点击节点展开一跳，点击关系查看依据。实线为确认，虚线为需核对，点线为已取代或撤回。",
-                "Select a node to expand, or a link for evidence. Solid is confirmed, dashed needs review, dotted is superseded or withdrawn.",
-              )}
-            </p>
+            {!table && <Legend />}
             {edge && (
               <EdgeDetail
                 graph={g}
@@ -924,7 +1056,7 @@ export function CompareFrames({
           </div>
           {!!d.changes.length && (
             <div className="tablewrap">
-              <table>
+              <table className="spread">
                 <thead>
                   <tr>
                     <th>{t("变化字段", "Changed fields")}</th>

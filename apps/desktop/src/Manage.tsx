@@ -1,44 +1,40 @@
-import { PaperFields, quality } from "./Research";
-import { PolicySettings } from "./Review";
-import { LocalData } from "./Recovery";
-import { ModelSettings } from "./Analysis";
 import { useState, useEffect } from "react";
 import {
   ArrowRight,
-  Check,
-  Upload,
-  RefreshCw,
-  FileUp,
-  ExternalLink,
-  Download,
   ChevronRight,
-  Plus,
-  Database,
-  Globe2,
-  Radio,
   CloudOff,
-  X,
-  Languages,
+  Database,
+  Download,
+  ExternalLink,
+  FileUp,
+  Plus,
+  RefreshCw,
+  Upload,
 } from "lucide-react";
-import {
-  Modal,
-  useUI,
-  Title,
-  labels,
-  Load,
-  useData,
-  Empty,
-  errorLabel,
-} from "./ui";
+import { ModelSettings } from "./Analysis";
 import type {
-  Preview,
+  Failure,
   Health,
-  Preferences,
-  Source,
   ImportOptions,
   ImportProgress,
-  Failure,
+  Preferences,
+  Preview,
+  Source,
 } from "./api";
+import { LocalData } from "./Recovery";
+import { PaperFields, quality } from "./Research";
+import { PolicySettings } from "./Review";
+import {
+  Badge,
+  errorLabel,
+  Group,
+  labels,
+  Load,
+  Modal,
+  Title,
+  useData,
+  useUI,
+} from "./ui";
 
 export function ImportBox({
   initial,
@@ -213,7 +209,7 @@ export function ImportBox({
       >
         {preview ? (
           <>
-            <div className="counts">
+            <dl className="counts">
               {[
                 [
                   paper ? t("论文", "Papers") : t("公告", "Articles"),
@@ -223,12 +219,12 @@ export function ImportBox({
                 [t("重复", "Duplicates"), preview.duplicates],
                 [t("未知版本", "Unknown"), preview.unknown],
               ].map(([k, v]) => (
-                <span key={k}>
-                  {k}
-                  <b>{v}</b>
-                </span>
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
               ))}
-            </div>
+            </dl>
             <div className="preview-list">
               {preview.sample.articles.map((s, i) => (
                 <p key={i}>
@@ -237,7 +233,7 @@ export function ImportBox({
                     {s.id} {s.product && " · " + s.product}
                     {s.pages != null && " · " + s.pages + t(" 页", " pages")}
                     {s.warnings?.map((w) => (
-                      <span className="warn-line" key={w}>
+                      <span className="caution" key={w}>
                         {quality(t, w)}
                       </span>
                     ))}
@@ -259,9 +255,9 @@ export function ImportBox({
                 {preview.coverage.map((c) => labels(t)[c] ?? c).join(", ")}
               </small>
             )}
-            <small className="break">SHA-256 · {preview.hash}</small>
+            <small className="ref break">SHA-256 · {preview.hash}</small>
             {!!preview.issues.length && (
-              <div className="notice">
+              <div className="notice warn">
                 <b>
                   {preview.issues.length} {t("行将隔离", "items to quarantine")}
                 </b>
@@ -404,23 +400,22 @@ export function ImportBox({
                 </small>
               </>
             )}
-            <div className="segmented">
-              {(["osv_zip", "paper_pdf"].includes(opts.format)
-                ? [false]
-                : [false, true]
-              ).map((v) => (
-                <button
-                  type="button"
-                  key={String(v)}
-                  aria-pressed={v === paste}
-                  onClick={() => toggle(v)}
-                >
-                  {v
-                    ? t("粘贴文本", "Paste text")
-                    : t("本地文件", "Local file")}
-                </button>
-              ))}
-            </div>
+            {!["osv_zip", "paper_pdf"].includes(opts.format) && (
+              <div className="segmented">
+                {[false, true].map((v) => (
+                  <button
+                    type="button"
+                    key={String(v)}
+                    aria-pressed={v === paste}
+                    onClick={() => toggle(v)}
+                  >
+                    {v
+                      ? t("粘贴文本", "Paste text")
+                      : t("本地文件", "Local file")}
+                  </button>
+                ))}
+              </div>
+            )}
             {paste ? (
               <textarea
                 className="editor"
@@ -519,14 +514,13 @@ export function ImportBox({
               )}
             </div>
             <progress
-              style={{ width: "100%", accentColor: "var(--accent)" }}
               aria-label={t("导入进度", "Import progress")}
               max={progress.total || 1}
               value={progress.total ? progress.completed : undefined}
             />
           </section>
         )}
-        <div className="row right">
+        <div className="right">
           {attempt && opts.format !== "paper_pdf" && (
             <button
               type="button"
@@ -641,7 +635,7 @@ export function SourcePage() {
         </button>
       </Title>
       {!home.preferences.online && (
-        <div className="notice row wrap">
+        <div className="notice row wrap offline">
           <CloudOff />
           {t(
             "当前离线，仍可使用本地文件。",
@@ -660,6 +654,7 @@ export function SourcePage() {
           (c) => (
             <button
               className={c === category ? "soft" : "quiet"}
+              aria-pressed={c === category}
               key={c}
               onClick={() => cat(c)}
             >
@@ -671,111 +666,117 @@ export function SourcePage() {
       {!sources.data ? (
         <Load {...sources} />
       ) : (
-        sources.data
-          .filter((h) => !category || h.config.category === category)
-          .map((h) => {
-            const c = h.config;
-            return (
-              <div className="source-row" key={c.id}>
-                <div className="source-glyph">
-                  {c.enabled ? <Radio /> : <Globe2 />}
-                </div>
-                <div className="grow">
-                  <strong>{c.name}</strong>{" "}
-                  <span className="tiny">{labels(t)[c.mode]}</span>
-                  <small>{c.license}</small>
+        <div className="sources">
+          {sources.data
+            .filter((h) => !category || h.config.category === category)
+            .map((h) => {
+              const c = h.config,
+                running = syncing?.source === c.id;
+              return (
+                <div className="source-row" key={c.id}>
+                  <div>
+                    <div className="row wrap">
+                      <strong>{c.name}</strong>
+                      <span className="tag">{labels(t)[c.mode]}</span>
+                      {c.enabled && (
+                        <span className="tag good">
+                          {t("定时获取", "Scheduled")}
+                        </span>
+                      )}
+                    </div>
+                    <small>{c.license}</small>
+                    {h.error && (
+                      <p className="danger">
+                        {errorLabel(t, { code: h.error })} ·{" "}
+                        {h.job_status === "retry"
+                          ? t("下次重试 ", "Next retry ") + format(h.next_due)
+                          : t(
+                              "查看诊断后手动重试",
+                              "Check diagnostics before retrying",
+                            )}
+                      </p>
+                    )}
+                  </div>
                   <small>
-                    {t("上次成功", "Last success")} · {format(h.last_success)}{" "}
-                    {h.isolated > 0 &&
-                      " · " + t("隔离", "Quarantined") + " " + h.isolated}
+                    {t("上次成功", "Last success")} · {format(h.last_success)}
+                    {h.isolated > 0 && (
+                      <span className="caution">
+                        {t("隔离", "Quarantined")} {h.isolated}
+                      </span>
+                    )}
                   </small>
-                  {h.error && (
-                    <p className="danger">
-                      {errorLabel(t, { code: h.error })} ·{" "}
-                      {h.job_status === "retry"
-                        ? t("下次重试 ", "Next retry ") + format(h.next_due)
-                        : t(
-                            "查看诊断后手动重试",
-                            "Check diagnostics before retrying",
-                          )}
-                    </p>
-                  )}
+                  <div className="row wrap">
+                    {c.mode !== "link" && (
+                      <button
+                        className="quiet"
+                        onClick={() => openImport(c.format)}
+                      >
+                        <Upload />
+                        {t("导入", "Import")}
+                      </button>
+                    )}
+                    {c.enabled && (
+                      <button
+                        disabled={!home.preferences.online || !!syncing}
+                        onClick={() => run(h)}
+                      >
+                        <RefreshCw className={running ? "spin" : ""} />
+                        {running ? t("同步中", "Syncing") : t("同步", "Sync")}
+                      </button>
+                    )}
+                    {running && (
+                      <button
+                        disabled={syncing.stopping}
+                        onClick={() => {
+                          call("cancel", { job: syncing.id })
+                            .then(({ cancelled }) => {
+                              if (cancelled) {
+                                setSync((old) =>
+                                  old?.id === syncing.id
+                                    ? { ...old, stopping: true }
+                                    : old,
+                                );
+                                notify(
+                                  t(
+                                    "已取消同步，未提交的响应将丢弃。",
+                                    "Cancelled. Uncommitted data will be discarded.",
+                                  ),
+                                );
+                              }
+                              refresh();
+                            })
+                            .catch(fail);
+                        }}
+                      >
+                        {syncing.stopping
+                          ? t("正在取消", "Cancelling")
+                          : t("取消同步", "Cancel sync")}
+                      </button>
+                    )}
+                    {["manual", "link"].includes(c.mode) ? (
+                      <button
+                        title={c.url}
+                        disabled={!home.preferences.online}
+                        onClick={() => {
+                          if (confirm(c.url))
+                            call("open_directory_link", { source: c.id }).catch(
+                              fail,
+                            );
+                        }}
+                      >
+                        <ExternalLink />
+                        {t("官网", "Website")}
+                      </button>
+                    ) : (
+                      <button onClick={() => setEdit(c)}>
+                        {t("配置", "Configure")}
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="row wrap">
-                  {c.mode !== "link" && (
-                    <button
-                      className="quiet"
-                      onClick={() => openImport(c.format)}
-                    >
-                      <Upload />
-                      {t("导入", "Import")}
-                    </button>
-                  )}
-                  {c.enabled && (
-                    <button
-                      disabled={!home.preferences.online || !!syncing}
-                      onClick={() => run(h)}
-                    >
-                      <RefreshCw
-                        className={syncing?.source === c.id ? "spin" : ""}
-                      />
-                      {syncing?.source === c.id
-                        ? t("同步中", "Syncing")
-                        : t("同步", "Sync")}
-                    </button>
-                  )}
-                  {syncing?.source === c.id && (
-                    <button
-                      disabled={syncing.stopping}
-                      onClick={() => {
-                        call("cancel", { job: syncing.id })
-                          .then(({ cancelled }) => {
-                            if (cancelled) {
-                              setSync((old) =>
-                                old?.id === syncing.id
-                                  ? { ...old, stopping: true }
-                                  : old,
-                              );
-                              notify(
-                                t(
-                                  "已取消同步，未提交的响应将丢弃。",
-                                  "Cancelled. Uncommitted data will be discarded.",
-                                ),
-                              );
-                            }
-                            refresh();
-                          })
-                          .catch(fail);
-                      }}
-                    >
-                      {syncing.stopping
-                        ? t("正在取消", "Cancelling")
-                        : t("取消同步", "Cancel sync")}
-                    </button>
-                  )}
-                  {["manual", "link"].includes(c.mode) ? (
-                    <button
-                      title={c.url}
-                      disabled={!home.preferences.online}
-                      onClick={() => {
-                        if (confirm(c.url))
-                          call("open_directory_link", { source: c.id }).catch(
-                            fail,
-                          );
-                      }}
-                    >
-                      <ExternalLink />
-                      {t("官网", "Website")}
-                    </button>
-                  ) : (
-                    <button onClick={() => setEdit(c)}>
-                      {t("配置", "Configure")}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })
+              );
+            })}
+        </div>
       )}
       {edit && <SourceEdit edit={edit} close={() => setEdit(undefined)} />}
     </section>
@@ -847,7 +848,8 @@ function SourceEdit({ edit, close }: { edit: Source; close: () => void }) {
           />
         </label>
         <small>
-          {s.license} · {t("首次预计", "Estimated first download")} {s.estimate}
+          {s.license && s.license + " · "}
+          {t("首次预计", "Estimated first download")} {s.estimate}
         </small>
         <label>
           {t("检查间隔（分钟）", "Interval in minutes")}
@@ -861,33 +863,39 @@ function SourceEdit({ edit, close }: { edit: Source; close: () => void }) {
             }
           />
         </label>
-        {(["enabled", "save", "ai", "redistribute"] as const).map((k, i) => (
-          <label className="check" key={k}>
-            <input
-              type="checkbox"
-              checked={s[k]}
-              disabled={home.demo && k === "enabled"}
-              onChange={(e) => set({ ...s, [k]: e.target.checked })}
-            />
-            {
-              [
-                t("启用定时获取", "Enable scheduled retrieval"),
-                t("允许保存本地副本", "Store a local copy"),
-                t("允许模型分析公开资料", "Allow analysis of public evidence"),
-                t("允许再分发公开材料", "Allow public redistribution"),
-              ][i]
-            }
-          </label>
-        ))}
+        <div>
+          {(["enabled", "save", "ai", "redistribute"] as const).map((k, i) => (
+            <label className="switch" key={k}>
+              <input
+                type="checkbox"
+                checked={s[k]}
+                disabled={home.demo && k === "enabled"}
+                onChange={(e) => set({ ...s, [k]: e.target.checked })}
+              />
+              {
+                [
+                  t("启用定时获取", "Enable scheduled retrieval"),
+                  t("允许保存本地副本", "Store a local copy"),
+                  t(
+                    "允许模型分析公开资料",
+                    "Allow analysis of public evidence",
+                  ),
+                  t("允许再分发公开材料", "Allow public redistribution"),
+                ][i]
+              }
+            </label>
+          ))}
+        </div>
         {error != null && (
           <p role="alert" className="danger">
             {errorLabel(t, error)}
           </p>
         )}
-        <button className="primary" disabled={s.enabled && !s.save}>
-          <Check />
-          {t("保存", "Save")}
-        </button>
+        <div className="right">
+          <button className="primary" disabled={s.enabled && !s.save}>
+            {t("保存", "Save")}
+          </button>
+        </div>
       </form>
     </Modal>
   );
@@ -918,127 +926,215 @@ export function Settings() {
         title={t("设置与诊断", "Settings")}
         subtitle={"Argus · v7.0.0 · SQLite"}
       />
-      <form
-        className="pane stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          call("save_preferences", {
-            preferences: {
-              ...p,
-              topics: topics
-                .split(/[,，]/)
-                .map((v) => v.trim())
-                .filter(Boolean),
-            },
-          })
-            .then(() => {
-              refresh();
-              notify(t("设置已保存", "Settings saved"));
-            })
-            .catch(fail);
-        }}
+      <Group
+        title={t("工作区偏好", "Preferences")}
+        note={t("仅用于这个工作区。", "These apply to this workspace only.")}
       >
-        <h2>{t("工作区偏好", "Preferences")}</h2>
-        <div className="columns">
-          <label>
-            {t("界面语言", "Language")}
-            <select
-              value={p.locale}
-              onChange={(e) =>
-                set({ ...p, locale: e.target.value as Preferences["locale"] })
-              }
-            >
-              <option value="zh-CN">简体中文</option>
-              <option value="en">English</option>
-            </select>
-          </label>
-          <label>
-            {t("外观", "Appearance")}
-            <select
-              value={p.theme}
-              onChange={(e) =>
-                set({ ...p, theme: e.target.value as Preferences["theme"] })
-              }
-            >
-              <option value="system">{t("跟随系统", "System")}</option>
-              <option value="light">{t("浅色", "Light")}</option>
-              <option value="dark">{t("深色", "Dark")}</option>
-            </select>
-          </label>
-          <label>
-            {t("工作区时区", "Time zone")}
-            <input
-              required
-              list="zones"
-              value={p.timezone}
-              onChange={(e) => set({ ...p, timezone: e.target.value })}
-            />
-            <datalist id="zones">
-              {[
-                "Australia/Melbourne",
-                "Asia/Shanghai",
-                "UTC",
-                "America/Los_Angeles",
-                "Europe/London",
-              ].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </datalist>
-          </label>
-          <label>
-            {t("关注主题，用逗号分隔", "Topics, comma separated")}
-            <input
-              value={topics}
-              placeholder="Kubernetes, AWS, Python"
-              onChange={(e) => setTopics(e.target.value)}
-            />
-          </label>
-        </div>
-        {(
-          [
-            "online",
-            "reduced_motion",
-            "muted",
-            "daily",
-            "weekly",
-            "monthly",
-          ] as const
-        ).map((k, i) => (
-          <label className="check" key={k}>
-            <input
-              type="checkbox"
-              disabled={home.demo && k === "online"}
-              checked={p[k]}
-              onChange={(e) => set({ ...p, [k]: e.target.checked })}
-            />
-            {
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            call("save_preferences", {
+              preferences: {
+                ...p,
+                topics: topics
+                  .split(/[,，]/)
+                  .map((v) => v.trim())
+                  .filter(Boolean),
+              },
+            })
+              .then(() => {
+                refresh();
+                notify(t("设置已保存", "Settings saved"));
+              })
+              .catch(fail);
+          }}
+        >
+          <div className="columns">
+            <label>
+              {t("界面语言", "Language")}
+              <select
+                value={p.locale}
+                onChange={(e) =>
+                  set({ ...p, locale: e.target.value as Preferences["locale"] })
+                }
+              >
+                <option value="zh-CN">简体中文</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <label>
+              {t("外观", "Appearance")}
+              <select
+                value={p.theme}
+                onChange={(e) =>
+                  set({ ...p, theme: e.target.value as Preferences["theme"] })
+                }
+              >
+                <option value="system">{t("跟随系统", "System")}</option>
+                <option value="light">{t("浅色", "Light")}</option>
+                <option value="dark">{t("深色", "Dark")}</option>
+              </select>
+            </label>
+            <label>
+              {t("工作区时区", "Time zone")}
+              <input
+                required
+                list="zones"
+                value={p.timezone}
+                onChange={(e) => set({ ...p, timezone: e.target.value })}
+              />
+              <datalist id="zones">
+                {[
+                  "Australia/Melbourne",
+                  "Asia/Shanghai",
+                  "UTC",
+                  "America/Los_Angeles",
+                  "Europe/London",
+                ].map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </datalist>
+            </label>
+            <label>
+              {t("关注主题，用逗号分隔", "Topics, comma separated")}
+              <input
+                value={topics}
+                placeholder="Kubernetes, AWS, Python"
+                onChange={(e) => setTopics(e.target.value)}
+              />
+            </label>
+          </div>
+          <div>
+            {(
               [
-                t(
-                  "允许联网（仅已配置的来源和另行授权的服务）",
-                  "Network access for configured sources and authorized services",
-                ),
-                t("减少动态效果", "Reduce motion"),
-                t("静音并保留提醒记录", "Mute alerts and keep history"),
-                t("每日简报", "Daily brief"),
-                t("每周研究推荐", "Weekly research review"),
-                t("月度报告", "Monthly trend report"),
-              ][i]
-            }
-          </label>
-        ))}
-        <div className="right">
-          <button className="primary">
-            <Check />
-            {t("保存偏好", "Save preferences")}
-          </button>
-        </div>
-      </form>
+                "online",
+                "reduced_motion",
+                "muted",
+                "daily",
+                "weekly",
+                "monthly",
+              ] as const
+            ).map((k, i) => (
+              <label className="switch" key={k}>
+                <input
+                  type="checkbox"
+                  disabled={home.demo && k === "online"}
+                  checked={p[k]}
+                  onChange={(e) => set({ ...p, [k]: e.target.checked })}
+                />
+                {
+                  [
+                    t(
+                      "允许联网（仅已配置的来源和另行授权的服务）",
+                      "Network access for configured sources and authorized services",
+                    ),
+                    t("减少动态效果", "Reduce motion"),
+                    t("静音并保留提醒记录", "Mute alerts and keep history"),
+                    t("每日简报", "Daily brief"),
+                    t("每周研究推荐", "Weekly research review"),
+                    t("月度报告", "Monthly trend report"),
+                  ][i]
+                }
+              </label>
+            ))}
+          </div>
+          <div className="row">
+            <button className="primary">
+              {t("保存偏好", "Save preferences")}
+            </button>
+          </div>
+        </form>
+      </Group>
       <PolicySettings />
       <ModelSettings />
       <LocalData />
-      <section className="pane stack">
-        <div className="row between wrap">
-          <h2>{t("同步与诊断", "Sync diagnostics")}</h2>
+      <Group
+        title={t("同步与诊断", "Sync diagnostics")}
+        note={t(
+          "来源最近的同步结果，以及未能读取的记录。",
+          "Recent source runs and records that could not be read.",
+        )}
+      >
+        {!jobs.data || !!jobs.error ? (
+          <Load {...jobs} />
+        ) : (
+          <>
+            <div>
+              {jobs.data.jobs.length === 0 && (
+                <p className="muted">
+                  {t("尚无同步任务。", "No sync jobs yet.")}
+                </p>
+              )}
+              {jobs.data.jobs.map((j) => (
+                <div className="job" key={j.id}>
+                  <div className="break">
+                    <b>{j.source}</b>
+                    <small>
+                      {t("尝试次数", "Attempts")} {j.attempt} ·{" "}
+                      {format(j.at, true)}
+                      {j.status === "running" && " · " + j.progress + "%"}
+                      {j.status === "retry" &&
+                        j.next_run &&
+                        " · " +
+                          t("下次重试 ", "Next retry ") +
+                          format(j.next_run)}
+                    </small>
+                    {j.status === "running" && (
+                      <small>
+                        {t("最近进度更新", "Last heartbeat")} ·{" "}
+                        {format(j.heartbeat)}
+                      </small>
+                    )}
+                    {j.error && (
+                      <small className={j.status === "failed" ? "danger" : ""}>
+                        {errorLabel(t, { code: j.error }, true)}
+                      </small>
+                    )}
+                  </div>
+                  <Badge state={j.status}>{states[j.status]}</Badge>
+                  {["running", "retry"].includes(j.status) ? (
+                    <button
+                      onClick={() =>
+                        call("cancel", { job: j.id }).then(refresh).catch(fail)
+                      }
+                    >
+                      {t("取消", "Cancel")}
+                    </button>
+                  ) : (
+                    j.status === "failed" && (
+                      <button
+                        disabled={!home.preferences.online}
+                        onClick={() =>
+                          call("sync", { source: j.source })
+                            .then(refresh)
+                            .catch(fail)
+                        }
+                      >
+                        {t("重试", "Retry")}
+                      </button>
+                    )
+                  )}
+                </div>
+              ))}
+            </div>
+            <h3>{t("隔离记录", "Quarantined rows")}</h3>
+            {jobs.data.issues.length ? (
+              <ul className="rules">
+                {jobs.data.issues.map((r, i) => (
+                  <li key={i}>
+                    #{r.row} · {errorLabel(t, r, true)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">
+                {t("无隔离条目", "No items in quarantine")}
+              </p>
+            )}
+          </>
+        )}
+        <div className="row">
           <button
             onClick={() =>
               call("rebuild", {})
@@ -1057,77 +1153,7 @@ export function Settings() {
             {t("重建索引", "Rebuild indexes")}
           </button>
         </div>
-        {!jobs.data || !!jobs.error ? (
-          <Load {...jobs} />
-        ) : (
-          <>
-            {jobs.data.jobs.length === 0 && (
-              <p className="muted">
-                {t("尚无同步任务。", "No sync jobs yet.")}
-              </p>
-            )}
-            {jobs.data.jobs.map((j) => (
-              <div className="row between wrap" key={j.id}>
-                <div className="grow break">
-                  <b>{j.source}</b> · {states[j.status] ?? j.status}
-                  <small>
-                    {t("尝试次数", "Attempts")} {j.attempt} ·{" "}
-                    {format(j.at, true)}
-                    {j.status === "running" && " · " + j.progress + "%"}
-                    {j.status === "retry" &&
-                      j.next_run &&
-                      " · " +
-                        t("下次重试 ", "Next retry ") +
-                        format(j.next_run)}
-                  </small>
-                  {j.status === "running" && (
-                    <small>
-                      {t("最近进度更新", "Last heartbeat")} ·{" "}
-                      {format(j.heartbeat)}
-                    </small>
-                  )}
-                  {j.error && (
-                    <small className={j.status === "failed" ? "danger" : ""}>
-                      {errorLabel(t, { code: j.error }, true)}
-                    </small>
-                  )}
-                </div>
-                {["running", "retry"].includes(j.status) ? (
-                  <button
-                    onClick={() =>
-                      call("cancel", { job: j.id }).then(refresh).catch(fail)
-                    }
-                  >
-                    {t("取消", "Cancel")}
-                  </button>
-                ) : (
-                  j.status === "failed" && (
-                    <button
-                      disabled={!home.preferences.online}
-                      onClick={() =>
-                        call("sync", { source: j.source })
-                          .then(refresh)
-                          .catch(fail)
-                      }
-                    >
-                      {t("重试", "Retry")}
-                    </button>
-                  )
-                )}
-              </div>
-            ))}
-            <h3>{t("隔离记录", "Quarantined rows")}</h3>
-            {jobs.data.issues.map((r, i) => (
-              <small key={i}>
-                #{r.row} · {errorLabel(t, r, true)}
-              </small>
-            ))}
-            {!jobs.data.issues.length && (
-              <small>{t("无隔离条目", "No items in quarantine")}</small>
-            )}
-          </>
-        )}
-      </section>
+      </Group>
     </section>
   );
 }

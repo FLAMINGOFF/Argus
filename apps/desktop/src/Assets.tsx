@@ -1,29 +1,27 @@
 import { useState } from "react";
 import {
-  Upload,
-  History,
-  ArrowRight,
   ArrowLeft,
-  ChevronRight,
-  FileSearch,
-  ShieldCheck,
-  Clock,
-  ListFilter,
+  ArrowRight,
   ArrowUpRight,
+  ChevronRight,
+  History,
+  Search,
+  Upload,
 } from "lucide-react";
 import {
-  useUI,
-  Title,
-  Load,
-  Empty,
-  Modal,
-  useData,
-  labels,
   Badge,
-  Version,
-  platform,
+  Empty,
   errorLabel,
+  labels,
+  Load,
+  Modal,
+  platform,
+  Priority,
   TaskTable,
+  Title,
+  useData,
+  useUI,
+  Version,
 } from "./ui";
 import type { ComponentRow, Task, Decision, Failure, Detail } from "./api";
 
@@ -114,21 +112,23 @@ export function Assets() {
           </button>
         )}
       </Title>
-      <div className="row wrap">
-        <input
-          className="grow"
-          type="search"
-          placeholder={t(
-            "筛选设备、项目、包名、版本或依赖",
-            "Filter assets, projects, packages, versions or dependencies",
-          )}
-          aria-label={t("筛选清单", "Filter inventory")}
-          value={search}
-          onChange={(e) => {
-            move(0);
-            find(e.target.value);
-          }}
-        />
+      <div className="row wrap toolbar">
+        <div className="searchbox">
+          <Search />
+          <input
+            type="search"
+            placeholder={t(
+              "筛选设备、项目、包名、版本或依赖",
+              "Filter assets, projects, packages, versions or dependencies",
+            )}
+            aria-label={t("筛选清单", "Filter inventory")}
+            value={search}
+            onChange={(e) => {
+              move(0);
+              find(e.target.value);
+            }}
+          />
+        </div>
         {selected && (
           <button onClick={() => switchBatch()}>
             <ArrowLeft />
@@ -166,7 +166,7 @@ export function Assets() {
           </Empty>
         ) : (
           <div className="tablewrap">
-            <table>
+            <table className="records inventory">
               <thead>
                 <tr>
                   <th>{t("组件 / 生态", "Component / Ecosystem")}</th>
@@ -179,20 +179,19 @@ export function Assets() {
               </thead>
               <tbody>
                 {list.data.slice(0, 200).map((c, i) => (
-                  <tr key={i}>
+                  <tr key={i} className="opens" onClick={() => select(c)}>
                     <td>
                       <button className="link" onClick={() => select(c)}>
                         {c.product}
-                        <ChevronRight />
                       </button>
                       <small>{c.ecosystem || names.unknown}</small>
                     </td>
                     <td>
-                      {c.asset}
+                      {c.asset}{" "}
                       {c.critical && (
-                        <ShieldCheck
-                          aria-label={t("关键资产", "Critical asset")}
-                        />
+                        <span className="tag warn">
+                          {t("关键资产", "Critical asset")}
+                        </span>
                       )}
                       <small>{platform(c.platform)}</small>
                     </td>
@@ -203,10 +202,12 @@ export function Assets() {
                       {names[c.scope] ?? c.scope}
                       <small>{names[c.coverage] ?? c.coverage}</small>
                     </td>
-                    <td>
+                    <td data-name={t("实测时间", "Collected")}>
                       <time>{format(c.collected_at)}</time>
                     </td>
-                    <td>{names[c.dependency] ?? c.dependency}</td>
+                    <td data-name={t("依赖", "Dependency")}>
+                      {names[c.dependency] ?? c.dependency}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -215,8 +216,7 @@ export function Assets() {
           </div>
         )}
       </section>
-      <p className="status-line">
-        <FileSearch />
+      <p className="footnote">
         {t(
           "离线匹配仅覆盖本工作区已保存的公告。未导入或过期的生态数据会留下覆盖缺口。",
           "Offline matching covers saved advisories only. Missing or stale ecosystem data leaves coverage gaps.",
@@ -235,22 +235,26 @@ export function Assets() {
         {!coverage.data || coverage.error ? (
           <Load {...coverage} />
         ) : !coverage.data.length ? (
-          <p className="status-line">
+          <p className="muted">
             {t(
               "没有离线 OSV 数据。请导入获授权的 JSON 或分生态 ZIP。",
               "No offline OSV data. Import authorized JSON or a per-ecosystem ZIP.",
             )}
           </p>
         ) : (
-          coverage.data.map((c) => (
-            <div key={c.ecosystem} className="list-row">
-              <strong>
-                {c.ecosystem || names.unknown} · {c.count}
-              </strong>
-              <span>{format(c.last)}</span>
-              {!!c.stale && <Badge state="epss_stale_osv" />}
-            </div>
-          ))
+          <div>
+            {coverage.data.map((c) => (
+              <div key={c.ecosystem} className="list-row">
+                <span>
+                  {c.ecosystem || names.unknown} · {c.count}
+                  <small>{format(c.last)}</small>
+                </span>
+                {!!c.stale && (
+                  <span className="tag warn">{names.epss_stale_osv}</span>
+                )}
+              </div>
+            ))}
+          </div>
         )}
         <small>
           {t(
@@ -269,25 +273,25 @@ export function Assets() {
           ) : !snaps.data.length ? (
             <Empty title={t("还没有批次", "No snapshots")} />
           ) : (
-            snaps.data.slice(0, 100).map((s) => (
-              <button
-                key={s.id}
-                className="list-row"
-                onClick={() => switchBatch(s.id)}
-              >
-                <span>
-                  <strong>
+            <div>
+              {snaps.data.slice(0, 100).map((s) => (
+                <button
+                  key={s.id}
+                  className="list-row"
+                  onClick={() => switchBatch(s.id)}
+                >
+                  <span>
                     {s.format} · {s.count}
-                  </strong>
-                  <small>
-                    {t("观察于", "Observed")} {format(s.observed)} ·{" "}
-                    {names[s.coverage] ?? s.coverage}
-                  </small>
-                  <code>{s.id}</code>
-                </span>
-                <ChevronRight />
-              </button>
-            ))
+                    <small>
+                      {t("观察于", "Observed")} {format(s.observed)} ·{" "}
+                      {names[s.coverage] ?? s.coverage}
+                    </small>
+                    <small className="ref">{s.id}</small>
+                  </span>
+                  <ChevronRight />
+                </button>
+              ))}
+            </div>
           )}
           <Pager
             size={100}
@@ -326,15 +330,17 @@ export function Assets() {
               </div>
             ))}
           </dl>
-          <button
-            onClick={() => {
-              switchBatch(row.snapshot);
-              select(undefined);
-            }}
-          >
-            <History />
-            {t("查看原批次", "View original snapshot")}
-          </button>
+          <div className="right">
+            <button
+              onClick={() => {
+                switchBatch(row.snapshot);
+                select(undefined);
+              }}
+            >
+              <History />
+              {t("查看原批次", "View original snapshot")}
+            </button>
+          </div>
         </Modal>
       )}
     </div>
@@ -380,22 +386,23 @@ export function Tasks() {
         )}
       </Title>
       {!selected && (
-        <div className="row wrap">
-          <input
-            className="grow"
-            type="search"
-            aria-label={t("筛选任务", "Filter tasks")}
-            placeholder={t(
-              "搜索资产、产品、负责人或编号",
-              "Filter by asset, product, owner or ID",
-            )}
-            value={search}
-            onChange={(e) => {
-              find(e.target.value);
-              move(0);
-            }}
-          />
-          <ListFilter />
+        <div className="row toolbar">
+          <div className="searchbox">
+            <Search />
+            <input
+              type="search"
+              aria-label={t("筛选任务", "Filter tasks")}
+              placeholder={t(
+                "搜索资产、产品、负责人或编号",
+                "Filter by asset, product, owner or ID",
+              )}
+              value={search}
+              onChange={(e) => {
+                find(e.target.value);
+                move(0);
+              }}
+            />
+          </div>
           <select
             className="fit"
             aria-label={t("任务状态", "Task state")}
@@ -447,7 +454,7 @@ export function Tasks() {
           </Empty>
         ) : (
           <div className="tablewrap">
-            <table>
+            <table className="records queue">
               <thead>
                 <tr>
                   <th>{t("优先级", "Priority")}</th>
@@ -463,14 +470,13 @@ export function Tasks() {
                 {list.data
                   .slice(offsetIfSelected(), offsetIfSelected() + 200)
                   .map((r) => (
-                    <tr key={r.id}>
+                    <tr key={r.id} className="opens" onClick={() => open(r)}>
                       <td>
-                        <Badge state={r.priority} />
+                        <Priority value={r.priority} />
                       </td>
                       <td>
                         <button className="link" onClick={() => open(r)}>
                           {r.asset}
-                          <ChevronRight />
                         </button>
                         <small>
                           {platform(r.platform)} · {names[r.scope] ?? r.scope}
@@ -480,23 +486,29 @@ export function Tasks() {
                         {r.product}
                         <small>
                           <button
-                            className="link"
-                            onClick={() => go("feed", r.event_id, asOf)}
+                            className="link ref"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              go("feed", r.event_id, asOf);
+                            }}
                           >
                             {r.event_id}
                           </button>
                         </small>
                       </td>
                       <td>
-                        <Version value={r.installed} /> →{" "}
-                        <Version value={r.fixed} />
+                        <span className="upgrade">
+                          <Version value={r.installed} />
+                          <ArrowRight />
+                          <Version value={r.fixed} />
+                        </span>
                       </td>
                       <td>
                         <Badge state={r.state} />
                       </td>
-                      <td>
+                      <td className={r.owner || r.until ? undefined : "none"}>
                         {r.owner || "—"}
-                        <small>{format(r.until, true)}</small>
+                        {r.until && <small>{format(r.until, true)}</small>}
                       </td>
                       <td>
                         <time>{format(r.updated_at, true)}</time>
@@ -513,12 +525,24 @@ export function Tasks() {
           </div>
         )}
       </section>
-      <div className="status-line">
-        <Clock />
-        {t(
-          "P0 立即核实 · P1 当日安排 · P2 纳入维护。KEV 证明有现实利用记录，无法据此判断本机已遭入侵。",
-          "P0 immediate review · P1 plan today · P2 maintenance. KEV records real-world exploitation and cannot confirm device compromise.",
-        )}
+      <div className="footnote">
+        <ul className="ranks">
+          <li>
+            <Priority value="P0" /> {t("立即核实", "Immediate review")}
+          </li>
+          <li>
+            <Priority value="P1" /> {t("当日安排", "Plan today")}
+          </li>
+          <li>
+            <Priority value="P2" /> {t("纳入维护", "Maintenance")}
+          </li>
+        </ul>
+        <p>
+          {t(
+            "KEV 证明有现实利用记录，无法据此判断本机已遭入侵。",
+            "KEV records real-world exploitation and cannot confirm device compromise.",
+          )}
+        </p>
       </div>
       {task && (
         <TaskDialog task={task} close={() => open(undefined)} reload={open} />
@@ -558,9 +582,9 @@ function TaskDialog({
   return (
     <Modal wide title={task.asset + " · " + task.product} close={close}>
       <div className="row wrap">
-        <Badge state={task.priority} />
+        <Priority value={task.priority} />
         <Badge state={task.applicability} />
-        <code>{task.event_id}</code>
+        <span className="ref">{task.event_id}</span>
         <small>
           {t("记录版本", "Record version")} {task.row_version}
         </small>
@@ -622,14 +646,15 @@ function TaskDialog({
               .filter((a) => task.evidence_refs.includes(a.evidence_id))
               .map((a) => (
                 <blockquote key={a.evidence_id}>
-                  <strong>
-                    {a.source} · {format(a.published_at ?? a.observed_at)}
-                  </strong>
-                  <p className="original">{a.text}</p>
-                  <code>{a.evidence_id}</code>
+                  <div>
+                    <b>{names[a.source] ?? a.source}</b>
+                    <span className="ref">{a.evidence_id}</span>
+                    <span>{format(a.published_at ?? a.observed_at)}</span>
+                  </div>
+                  <p>{a.text}</p>
                 </blockquote>
               ))}
-            <code>{task.inventory_ref}</code>
+            <span className="ref">{task.inventory_ref}</span>
           </details>
           {!asOf && (
             <DecisionForm
@@ -640,27 +665,35 @@ function TaskDialog({
               reload={reload}
             />
           )}
-          <h3>{t("状态变化", "State history")}</h3>
-          {changes
-            ?.slice()
-            .reverse()
-            .map((r) => (
-              <button
-                className="list-row"
-                key={r.row_version}
-                onClick={() => go("feed", r.event_id, r.updated_at)}
-              >
-                <Badge state={r.state} />
-                <span>
-                  {format(r.updated_at)} · {r.installed || "?"} →{" "}
-                  {r.fixed || "?"}
-                  <small>
-                    {r.advisory_ref} · {r.inventory_ref} · {r.rule_version}
-                  </small>
-                </span>
-                <ChevronRight />
-              </button>
-            ))}
+          <section>
+            <h3>{t("状态变化", "State history")}</h3>
+            <div>
+              {changes
+                ?.slice()
+                .reverse()
+                .map((r) => (
+                  <button
+                    className="list-row past"
+                    key={r.row_version}
+                    onClick={() => go("feed", r.event_id, r.updated_at)}
+                  >
+                    <Badge state={r.state} />
+                    <span>
+                      {format(r.updated_at)}
+                      <small className="ref">
+                        {r.advisory_ref} · {r.inventory_ref} · {r.rule_version}
+                      </small>
+                    </span>
+                    <span className="upgrade">
+                      <Version value={r.installed} />
+                      <ArrowRight />
+                      <Version value={r.fixed} />
+                    </span>
+                    <ChevronRight />
+                  </button>
+                ))}
+            </div>
+          </section>
           {!!work?.length && <h3>{t("人工记录", "Human decisions")}</h3>}
           {work?.map((d) => (
             <div className="subtle-box" key={d.request_id}>
@@ -669,9 +702,15 @@ function TaskDialog({
               </strong>
               <p className="original">{d.reason}</p>
               <small>
-                {format(d.at)} · {d.selected_ref} · {format(d.until)}
+                {[
+                  format(d.at),
+                  d.selected_ref,
+                  d.until && t("跟进期限", "Deadline") + " " + format(d.until),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </small>
-              <code>{d.evidence_refs.join(" · ")}</code>
+              <small className="ref">{d.evidence_refs.join(" · ")}</small>
             </div>
           ))}
         </>

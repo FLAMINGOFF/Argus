@@ -1,12 +1,13 @@
 import { createContext, useContext, type ReactNode } from "react";
 import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
   LoaderCircle,
   RotateCcw,
-  ShieldCheck,
-  AlertCircle,
 } from "lucide-react";
 import { connect, type Task } from "./api";
-import { errorLabel, labels, type T } from "./ui";
+import { errorLabel, labels, StateIcon, tone, urgency, type T } from "./ui";
 
 type Request = Record<string, unknown>;
 declare module "./api" {
@@ -120,43 +121,49 @@ export function Heading({
 }) {
   const { t, space } = useTeam();
   return (
-    <div className="section-title row between wrap">
+    <div className="section-title">
       <div>
         <h1>{title}</h1>
         <p className="muted">
           {subtitle ?? space.name + " · " + roleName(t, space)}
         </p>
       </div>
-      {children}
+      <div className="row wrap">{children}</div>
     </div>
   );
 }
+const KINDS = [
+  "advisory",
+  "reprint",
+  "independent",
+  "signal",
+  "paper",
+  "kev",
+  "withdrawn",
+];
 export function Pill({ value }: { value: string }) {
   const { t } = useTeam();
-  const tone = [
-    "verified",
-    "confirmed",
-    "unaffected",
-    "clear",
-    "done",
-    "ok",
-  ].includes(value)
-    ? "good"
-    : ["P0", "failed", "access_denied"].includes(value)
-      ? "bad"
-      : [
-            "P1",
-            "needs_review",
-            "pending_verification",
-            "reopened",
-            "in_progress",
-          ].includes(value)
-        ? "warn"
-        : "";
+  const name =
+    {
+      queued: t("排队中", "Queued"),
+      running: t("运行中", "Running"),
+      retry: t("等待重试", "Waiting to retry"),
+      done: t("已完成", "Completed"),
+      failed: t("失败", "Failed"),
+      cancelled: t("已取消", "Cancelled"),
+    }[value] ??
+    labels(t)[value] ??
+    value;
+  if (value in urgency)
+    return <span className={"priority " + urgency[value]}>{name}</span>;
+  if (KINDS.includes(value))
+    return (
+      <span className={"tag " + (value === "kev" ? "bad" : "")}>{name}</span>
+    );
   return (
-    <span className={"badge " + tone}>
-      {tone === "good" && <ShieldCheck />}
-      {labels(t)[value] ?? value}
+    <span className={"badge " + tone(value)}>
+      <StateIcon state={value} />
+      {name}
     </span>
   );
 }
@@ -171,13 +178,15 @@ export function Pages({
 }) {
   const { t } = useTeam();
   return !offset && !next ? null : (
-    <div className="row between">
+    <div className="row between pager">
       <button disabled={!offset} onClick={() => change(offset - 50)}>
+        <ChevronLeft />
         {t("上一页", "Previous page")}
       </button>
-      <small>{offset / 50 + 1}</small>
+      {offset / 50 + 1}
       <button disabled={!next} onClick={() => change(offset + 50)}>
         {t("下一页", "Next page")}
+        <ChevronRight />
       </button>
     </div>
   );

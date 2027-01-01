@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ArchiveRestore, FileLock2, Trash2, Download } from "lucide-react";
+import { ArchiveRestore, Download, FileLock2, Trash2 } from "lucide-react";
 import { connect, type Workspace } from "./api";
-import { errorLabel, Load, Modal, type T, useData, useUI } from "./ui";
+import { errorLabel, Group, Load, Modal, type T, useData, useUI } from "./ui";
 
 type Diagnostics = {
   schema: number;
@@ -127,18 +127,15 @@ export function LocalData() {
   };
   const c = counts.data;
   return (
-    <section className="pane stack">
-      <div className="row between wrap">
-        <h2>{t("本机数据与备份", "Local data and backups")}</h2>
-        <small>
-          SQLite · {t("结构版本", "Schema")} {c?.schema}
-        </small>
-      </div>
+    <Group
+      title={t("本机数据与备份", "Local data and backups")}
+      note={"SQLite · " + t("结构版本", "Schema") + " " + (c?.schema ?? "")}
+    >
       {!c ? (
         <Load {...counts} />
       ) : (
         <>
-          <div className="health-grid">
+          <dl className="health-grid">
             {[
               [t("证据修订", "Revisions"), c.revisions],
               [t("清单快照", "Snapshots"), c.snapshots],
@@ -150,30 +147,37 @@ export function LocalData() {
               [t("导出失败", "Export failures"), c.export_failures],
             ].map(([name, n]) => (
               <div key={name}>
-                <small>{name}</small>
-                <b>{n}</b>
+                <dt>{name}</dt>
+                <dd>{n}</dd>
               </div>
             ))}
-          </div>
-          <div className="row between wrap">
-            <span>
-              {t("最近成功采集", "Last successful run")} ·{" "}
-              {format(c.last_success ?? undefined)}
-            </span>
-            <span>
-              {t("采集延迟", "Lag")} ·{" "}
-              {c.lag_seconds == null
-                ? "—"
-                : Math.floor(c.lag_seconds / 60) + " min"}
-            </span>
-            <span>
-              {t("预算预留", "Reserved")} ·{" "}
-              {"$" + (c.reserved_micro_usd / 1e6).toFixed(6)}
-            </span>
-          </div>
+          </dl>
+          <dl className="figures">
+            {[
+              [
+                t("最近成功采集", "Last successful run"),
+                format(c.last_success ?? undefined),
+              ],
+              [
+                t("采集延迟", "Lag"),
+                c.lag_seconds == null
+                  ? "—"
+                  : Math.floor(c.lag_seconds / 60) + " min",
+              ],
+              [
+                t("预算预留", "Reserved"),
+                "$" + (c.reserved_micro_usd / 1e6).toFixed(6),
+              ],
+            ].map(([name, value]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
         </>
       )}
-      <p className="muted">
+      <p className="muted small">
         {t(
           "诊断文件仅含版本、时间及运行计数，不含工作区名称、正文、路径或凭据。仅在你选择后写入本机。",
           "Diagnostics include versions, timestamps and counters only. No workspace names, text, paths or credentials. Saved locally on request.",
@@ -199,7 +203,10 @@ export function LocalData() {
               <FileLock2 />
               {t("创建加密备份", "Create encrypted backup")}
             </button>
-            <button className="quiet danger" onClick={() => show("remove")}>
+            <button
+              className="quiet danger apart"
+              onClick={() => show("remove")}
+            >
               <Trash2 />
               {t("删除工作区", "Delete workspace")}
             </button>
@@ -334,7 +341,7 @@ export function LocalData() {
                 {errorLabel(t, error)}
               </p>
             )}
-            <div className="row between">
+            <div className="right">
               <button type="button" onClick={close}>
                 {t("取消", "Cancel")}
               </button>
@@ -349,6 +356,6 @@ export function LocalData() {
           </form>
         </Modal>
       )}
-    </section>
+    </Group>
   );
 }

@@ -1,23 +1,24 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
-  ArrowRight,
   Building2,
   Check,
-  ChevronDown,
+  ChevronRight,
+  ChevronsUpDown,
+  Languages,
   ListChecks,
+  LoaderCircle,
+  LogIn,
   LogOut,
   Newspaper,
   PanelLeft,
   Radio,
   RefreshCw,
+  ScrollText,
   Server,
-  ShieldCheck,
   UsersRound,
   X,
-  ScrollText,
-  LogIn,
-  Languages,
 } from "lucide-react";
+import { Tail } from "./Brand";
 import { errorLabel, Modal, useData, type T } from "./ui";
 import {
   type Identity,
@@ -102,20 +103,16 @@ export function TeamConnect({
     >
       {challenge ? (
         <>
-          <div className="notice stack">
+          <div className="notice domains">
             <b>{t("请核对登录地址", "Check the sign-in domains")}</b>
-            <div>
-              <small>{t("团队服务器", "Team server")}</small>
-              <p className="original">{challenge.server}</p>
-            </div>
-            <div>
-              <small>{t("身份签发方", "Identity provider")}</small>
-              <p className="original">{challenge.issuer}</p>
-            </div>
-            <div>
-              <small>{t("系统浏览器将打开", "Browser will open")}</small>
-              <p className="original">{challenge.authorization_origin}</p>
-            </div>
+            <dl>
+              <dt>{t("团队服务器", "Team server")}</dt>
+              <dd>{challenge.server}</dd>
+              <dt>{t("身份签发方", "Identity provider")}</dt>
+              <dd>{challenge.issuer}</dd>
+              <dt>{t("系统浏览器将打开", "Browser will open")}</dt>
+              <dd>{challenge.authorization_origin}</dd>
+            </dl>
           </div>
           <p className="muted">
             {t(
@@ -209,75 +206,82 @@ export function TeamShell(props: Props) {
   if (loggedOut || spaces.error || !current)
     return (
       <div className="launcher">
-        <div className="pane stack team-select">
+        <Tail />
+        <section className="team-select">
           <div className="row between">
             {brand}
-            <span className="badge">
-              <Building2 />
-              {t("团队", "Team")}
-            </span>
+            <span className="tag">{t("团队", "Team")}</span>
           </div>
-          <h1>
-            {loggedOut
-              ? t("已在本机退出", "Signed out locally")
-              : t("选择团队工作区", "Choose a team workspace")}
-          </h1>
-          {loggedOut ? (
-            <>
-              <p>
-                {t(
-                  "无法确认服务器是否终止了会话。请联系管理员，或等待此时刻后再登录。",
-                  "The server could not confirm session termination. Contact the administrator or wait until expiry.",
-                )}{" "}
-                {who.expires_at}
-              </p>
-              <button onClick={leave}>{t("返回", "Back")}</button>
-            </>
-          ) : (
-            <>
-              <p className="muted break">
-                {who.server} · {who.subject}
-              </p>
-              {spaces.error ? (
-                <p className="danger" role="alert">
-                  {errorLabel(t, spaces.error)}
-                </p>
-              ) : (
-                available.map((s) => (
-                  <button
-                    key={s.id}
-                    className="list-row"
-                    onClick={() => set(s.id)}
-                  >
-                    <UsersRound />
-                    <span>
-                      {s.name}
-                      <small>
-                        {roleName(t, s)} · {s.id.slice(0, 8)}
-                      </small>
-                    </span>
-                    <ArrowRight />
-                  </button>
-                ))
-              )}
-              {!spaces.error && !available.length && !spaces.loading && (
+          <div className="start-content">
+            <h1>
+              {loggedOut
+                ? t("已在本机退出", "Signed out locally")
+                : t("选择团队工作区", "Choose a team workspace")}
+            </h1>
+            {loggedOut ? (
+              <>
                 <p>
-                  {t("目前没有工作区访问权限。", "No accessible workspaces.")}
+                  {t(
+                    "无法确认服务器是否终止了会话。请联系管理员，或等待此时刻后再登录。",
+                    "The server could not confirm session termination. Contact the administrator or wait until expiry.",
+                  )}{" "}
+                  {who.expires_at}
                 </p>
-              )}
-              <div className="row between">
-                <button disabled={closing} onClick={() => void logout()}>
-                  <LogOut />
-                  {t("退出团队", "Sign out")}
-                </button>
-                <button onClick={spaces.retry} disabled={spaces.loading}>
-                  <RefreshCw />
-                  {t("刷新", "Refresh")}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+                <button onClick={leave}>{t("返回", "Back")}</button>
+              </>
+            ) : (
+              <>
+                <p className="muted break">
+                  {who.server} · {who.subject}
+                </p>
+                {spaces.error ? (
+                  <p className="danger" role="alert">
+                    {errorLabel(t, spaces.error)}
+                  </p>
+                ) : (
+                  <div className="choices">
+                    {available.map((s) => (
+                      <button key={s.id} onClick={() => set(s.id)}>
+                        <UsersRound />
+                        <span>
+                          {s.name}
+                          <small>
+                            {roleName(t, s)} · {s.id.slice(0, 8)}
+                          </small>
+                        </span>
+                        <ChevronRight />
+                      </button>
+                    ))}
+                    {!spaces.data && <LoaderCircle className="spin" />}
+                  </div>
+                )}
+                {!spaces.error && !available.length && !spaces.loading && (
+                  <p>
+                    {t("目前没有工作区访问权限。", "No accessible workspaces.")}
+                  </p>
+                )}
+                <div className="row between">
+                  <button
+                    className="link"
+                    disabled={closing}
+                    onClick={() => void logout()}
+                  >
+                    <LogOut />
+                    {t("退出团队", "Sign out")}
+                  </button>
+                  <button
+                    className="link"
+                    onClick={spaces.retry}
+                    disabled={spaces.loading}
+                  >
+                    <RefreshCw />
+                    {t("刷新", "Refresh")}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
       </div>
     );
   return (
@@ -390,32 +394,24 @@ function Board({
             <PanelLeft />
           </button>
           {brand}
-          <button className="workspace" onClick={() => show(true)}>
-            <span>{space.name}</span>
-            <ChevronDown />
-          </button>
-          <div className="row header-tools">
-            <span className="demo-tag">
-              <ShieldCheck />
-              {roleName(t, space)}
+          <button
+            className="workspace"
+            aria-label={
+              t("切换团队工作区", "Switch team workspace") + " · " + space.name
+            }
+            onClick={() => show(true)}
+          >
+            <span>
+              {space.name}
+              <small>{roleName(t, space)}</small>
             </span>
-            <button
-              className="icon"
-              onClick={locale}
-              aria-label={t("English", "中文")}
-            >
-              <Languages />
-            </button>
-            <button
-              className="icon"
-              aria-label={t("刷新团队", "Refresh team")}
-              onClick={refresh}
-            >
-              <RefreshCw />
-            </button>
+            <ChevronsUpDown />
+          </button>
+          <div className="header-tools">
             <button
               className="icon"
               aria-label={t("退出团队", "Sign out")}
+              title={t("退出团队", "Sign out")}
               onClick={logout}
             >
               <LogOut />
@@ -446,18 +442,27 @@ function Board({
                 ),
             )}
           </nav>
-          <div className="sidefoot stack">
+          <div className="sidefoot">
+            <div className="columns">
+              <button
+                aria-label={t("刷新团队", "Refresh team")}
+                onClick={refresh}
+              >
+                <RefreshCw />
+                {t("刷新", "Refresh")}
+              </button>
+              <button onClick={locale}>
+                <Languages />
+                {t("English", "中文")}
+              </button>
+            </div>
             <div className="mode">
               <Building2 />
-              <span className="break">
+              <span>
                 {who.subject}
                 <small>{who.server}</small>
               </span>
             </div>
-            <button className="quiet" onClick={logout}>
-              <LogOut />
-              {t("退出登录", "Sign out")}
-            </button>
           </div>
         </aside>
         <main key={page + selected}>
@@ -475,10 +480,10 @@ function Board({
             title={t("切换团队工作区", "Switch team workspace")}
             close={() => show(false)}
           >
-            <div className="stack">
-              <p className="muted break">
-                {who.server} · {who.subject}
-              </p>
+            <p className="muted break">
+              {who.server} · {who.subject}
+            </p>
+            <div>
               {others.map((s) => (
                 <button
                   key={s.id}
@@ -498,16 +503,20 @@ function Board({
                   {s.id === space.id && <Check />}
                 </button>
               ))}
-              <small>
-                {t("会话到期", "Session ends")} · {ctx.format(who.expires_at)}
-              </small>
             </div>
+            <small>
+              {t("会话到期", "Session ends")} · {ctx.format(who.expires_at)}
+            </small>
           </Modal>
         )}
         {message && (
           <div role="status" className="toast">
             {message}
-            <button onClick={() => setMessage("")}>
+            <button
+              className="icon"
+              aria-label={t("关闭", "Close")}
+              onClick={() => setMessage("")}
+            >
               <X />
             </button>
           </div>

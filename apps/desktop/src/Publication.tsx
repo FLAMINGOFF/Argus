@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Download, ShieldCheck, RefreshCw } from "lucide-react";
-import { useUI, useData, Modal, Load, errorLabel } from "./ui";
+import { Download, RefreshCw } from "lucide-react";
 import type { Failure } from "./api";
+import { errorLabel, Load, Modal, useData, useUI } from "./ui";
+
 type Rights = {
   reference: string;
   analysis: boolean;
@@ -65,10 +66,7 @@ export function UseControl({ reference }: { reference: string }) {
   }
   return (
     <details>
-      <summary>
-        <ShieldCheck />
-        {t("本条资料的授权", "Use permissions")}
-      </summary>
+      <summary>{t("本条资料的授权", "Use permissions")}</summary>
       <fieldset className="stack" disabled={busy}>
         <label className="check">
           <input
@@ -218,7 +216,7 @@ export function ExportReport({ id, close }: { id: string; close: () => void }) {
                       : errorLabel(t, { code: a.result })}
                   </small>
                   {a.digest && (
-                    <small className="break">SHA-256 · {a.digest}</small>
+                    <small className="break ref">SHA-256 · {a.digest}</small>
                   )}
                 </div>
               ))}

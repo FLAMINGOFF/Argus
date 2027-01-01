@@ -1,12 +1,20 @@
 import { useState } from "react";
 import {
-  Bell,
   ChartNoAxesCombined,
   CheckCheck,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import { Empty, Load, Modal, platform, useData, useUI, errorLabel } from "./ui";
+import {
+  Empty,
+  Load,
+  Modal,
+  platform,
+  Priority,
+  useData,
+  useUI,
+  errorLabel,
+} from "./ui";
 import type { Alert } from "./api";
 
 type Totals = {
@@ -260,10 +268,10 @@ export function Alerts({ close }: { close: () => void }) {
                 disabled={saving || !a.event_id}
                 onClick={() => mark(a.read ? [] : [a.key], a)}
               >
-                <Bell />
+                <Priority value={a.priority} />
                 <span>
                   {a.event_id ?? t("缺少事件引用", "Missing event reference")} ·{" "}
-                  {platform(a.platform)} · {a.priority}
+                  {platform(a.platform)}
                   <small>
                     {format(a.at)} ·{" "}
                     {a.channel === "in_app"
@@ -271,9 +279,7 @@ export function Alerts({ close }: { close: () => void }) {
                       : t("摘要", "Digest")}
                   </small>
                 </span>
-                {!a.read && (
-                  <span className="badge">{t("未读", "Unread")}</span>
-                )}
+                {!a.read && <span className="tag">{t("未读", "Unread")}</span>}
                 <ChevronRight />
               </button>
             ))}

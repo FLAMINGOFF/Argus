@@ -1,12 +1,5 @@
 import { useState } from "react";
-import {
-  ArrowRight,
-  CloudUpload,
-  Eye,
-  FileCheck,
-  FileText,
-  FolderOpen,
-} from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Modal, errorLabel } from "./ui";
 import { ErrorText, transport, useTeam } from "./teamApi";
 import type { Issue, Preview, Stats } from "./api";
@@ -26,7 +19,7 @@ export function TeamImport({ close }: { close: () => void }) {
     [text, edit] = useState(""),
     [project, assign] = useState(""),
     [share, grant] = useState(false),
-    [local, stage] = useState<Local>(),
+    [local, keep] = useState<Local>(),
     [accept, agree] = useState(false),
     [server, set] = useState<Preview>(),
     [error, fail] = useState<unknown>(),
@@ -76,7 +69,7 @@ export function TeamImport({ close }: { close: () => void }) {
             allow_exchange: share,
           },
         });
-        stage(res);
+        keep(res);
       }
     } catch (e) {
       fail(e);
@@ -85,6 +78,7 @@ export function TeamImport({ close }: { close: () => void }) {
     }
   }
   const p = server ?? local;
+  const stage = server ? 2 : local ? 1 : 0;
   return (
     <Modal
       title={t("导入团队资料", "Import team evidence")}
@@ -98,24 +92,26 @@ export function TeamImport({ close }: { close: () => void }) {
           void proceed();
         }}
       >
-        <div className="steps">
+        <ol className="steps">
           {[
             t("选择资料", "Choose data"),
             t("本机核对", "Local review"),
             t("团队预览", "Team preview"),
           ].map((v, i) => (
-            <span
+            <li
               key={v}
-              aria-current={
-                i === (server ? 2 : local ? 1 : 0) ? "step" : undefined
-              }
+              className={i < stage ? "done" : ""}
+              aria-current={i === stage ? "step" : undefined}
             >
-              {i + 1} · {v}
-            </span>
+              <i>{i < stage ? <Check /> : i + 1}</i>
+              {v}
+            </li>
           ))}
-        </div>
+        </ol>
         <div className="notice break">
-          <b>{space.name}</b> · {who.server}
+          <span>
+            <b>{space.name}</b> · {who.server}
+          </span>
           <p>
             {server
               ? t(
@@ -166,13 +162,12 @@ export function TeamImport({ close }: { close: () => void }) {
                 </label>
               )}
             </div>
-            <div className="row wrap">
+            <div className="segmented">
               <button
                 type="button"
                 aria-pressed={!paste}
                 onClick={() => switchMode(false)}
               >
-                <FolderOpen />
                 {t("选择文件", "Choose file")}
               </button>
               <button
@@ -180,7 +175,6 @@ export function TeamImport({ close }: { close: () => void }) {
                 aria-pressed={paste}
                 onClick={() => switchMode(true)}
               >
-                <FileText />
                 {t("粘贴文本", "Paste text")}
               </button>
             </div>
@@ -188,6 +182,7 @@ export function TeamImport({ close }: { close: () => void }) {
               <label>
                 {t("待核对内容", "Evidence to review")}
                 <textarea
+                  className="editor"
                   rows={7}
                   required
                   value={text}
@@ -209,26 +204,28 @@ export function TeamImport({ close }: { close: () => void }) {
           </>
         ) : (
           <>
-            <div className="row wrap">
-              <span>
-                {t("公告修订", "Revisions")} · {p!.articles}
-              </span>
-              <span>
-                {t("组件", "Components")} · {p!.components}
-              </span>
-              <span>
-                {t("问题", "Issues")} · {p!.issues.length}
-              </span>
-              {server && (
-                <span>
-                  {t("重复", "Duplicates")} · {server.duplicates}
-                </span>
-              )}
-            </div>
-            <small className="break">SHA-256 · {local.digest}</small>
+            <dl className="counts">
+              {[
+                [t("公告修订", "Revisions"), p!.articles],
+                [t("组件", "Components"), p!.components],
+                [t("问题", "Issues"), p!.issues.length],
+                [t("重复", "Duplicates"), server?.duplicates ?? "—"],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <small className="ref break">SHA-256 · {local.digest}</small>
             <label>
               {t("完整原始内容", "Complete input")}
-              <textarea readOnly rows={8} value={local.input} />
+              <textarea
+                className="editor"
+                readOnly
+                rows={8}
+                value={local.input}
+              />
             </label>
             {p!.issues.slice(0, 20).map((issue, i) => (
               <small key={i} className="danger">
@@ -256,7 +253,7 @@ export function TeamImport({ close }: { close: () => void }) {
             <button
               type="button"
               onClick={() => {
-                stage(undefined);
+                keep(undefined);
                 agree(false);
                 fail(null);
               }}
@@ -274,22 +271,11 @@ export function TeamImport({ close }: { close: () => void }) {
               (!!local && (!accept || local.articles + local.components === 0))
             }
           >
-            {server ? (
-              <>
-                <FileCheck />
-                {t("确认入库", "Commit import")}
-              </>
-            ) : local ? (
-              <>
-                <CloudUpload />
-                {t("发送至团队预览", "Send for team preview")}
-              </>
-            ) : (
-              <>
-                <Eye />
-                {t("在本机预览", "Preview locally")}
-              </>
-            )}
+            {server
+              ? t("确认入库", "Commit import")
+              : local
+                ? t("发送至团队预览", "Send for team preview")
+                : t("在本机预览", "Preview locally")}
             <ArrowRight />
           </button>
         </div>

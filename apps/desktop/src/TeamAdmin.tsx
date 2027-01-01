@@ -1,13 +1,6 @@
 import { useState } from "react";
-import {
-  Download,
-  PencilLine,
-  Plus,
-  RefreshCw,
-  ShieldCheck,
-  UserRoundCog,
-} from "lucide-react";
-import { Modal, useData, errorLabel } from "./ui";
+import { Download, PencilLine, Plus, RefreshCw } from "lucide-react";
+import { errorLabel, Group, Modal, useData } from "./ui";
 import type { Source } from "./api";
 import {
   Busy,
@@ -47,51 +40,53 @@ export function Members() {
           {t("添加成员", "Add member")}
         </button>
       </Heading>
-      <div className="pane stack">
-        <div className="row between wrap">
-          <h2>{t("成员权限", "Memberships")}</h2>
-          <span className="badge">
-            {members.data?.items.filter((m) => m.active).length ?? 0}{" "}
-            {t("位活跃成员", "active")}
-          </span>
-        </div>
-        <p className="muted">
-          {t(
-            "管理权限与业务角色分别授予。管理员须具备复核员角色才能审批。",
-            "Admin and business permissions are separate. Approval requires the reviewer role.",
-          )}
-        </p>
+      <Group
+        title={t("成员权限", "Memberships")}
+        note={
+          <>
+            {t(
+              "管理权限与业务角色分别授予。管理员须具备复核员角色才能审批。",
+              "Admin and business permissions are separate. Approval requires the reviewer role.",
+            )}
+            <small>
+              {members.data?.items.filter((m) => m.active).length ?? 0}{" "}
+              {t("位活跃成员", "active")}
+            </small>
+          </>
+        }
+      >
         {!members.data || members.error ? (
           <Busy {...members} />
         ) : (
-          members.data.items.map((m) => (
-            <button
-              className="list-row"
-              key={m.subject}
-              onClick={() => select(m)}
-            >
-              <UserRoundCog />
-              <span>
-                {m.subject}
-                <small>
-                  {m.actor} · {format(m.changed_at)}
-                </small>
-              </span>
-              <span className="team-grant">
-                {roleName(t, m)}
-                <small>
-                  {m.active
-                    ? m.can_export
-                      ? t("可导出", "Export enabled")
-                      : t("禁用导出", "No export")
-                    : t("已撤权", "Revoked")}
-                </small>
-              </span>
-              <PencilLine />
-            </button>
-          ))
+          <div>
+            {members.data.items.map((m) => (
+              <button
+                className="list-row"
+                key={m.subject}
+                onClick={() => select(m)}
+              >
+                <span>
+                  {m.subject}
+                  <small>
+                    {m.actor} · {format(m.changed_at)}
+                  </small>
+                </span>
+                <span className={"team-grant" + (m.active ? "" : " muted")}>
+                  {roleName(t, m)}
+                  <small>
+                    {m.active
+                      ? m.can_export
+                        ? t("可导出", "Export enabled")
+                        : t("禁用导出", "No export")
+                      : t("已撤权", "Revoked")}
+                  </small>
+                </span>
+                <PencilLine />
+              </button>
+            ))}
+          </div>
         )}
-      </div>
+      </Group>
       <BudgetPanel />
       {current && (
         <EditMember initial={current} close={() => select(undefined)} />
@@ -174,36 +169,38 @@ function EditMember({
             ))}
           </select>
         </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={form.admin}
-            onChange={(e) => update({ admin: e.target.checked })}
-          />
-          {t(
-            "管理成员、预算、审计与来源",
-            "Manage users, budget, audit and sources",
-          )}
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            disabled={form.role === "reader" && !form.admin}
-            checked={form.can_export}
-            onChange={(e) => update({ can_export: e.target.checked })}
-          />
-          {t("允许导出脱敏统计", "Allow aggregate exports")}
-        </label>
-        {initial.subject && (
-          <label className="check">
+        <div>
+          <label className="switch">
             <input
               type="checkbox"
-              checked={form.active}
-              onChange={(e) => update({ active: e.target.checked })}
+              checked={form.admin}
+              onChange={(e) => update({ admin: e.target.checked })}
             />
-            {t("保留成员访问权", "Active membership")}
+            {t(
+              "管理成员、预算、审计与来源",
+              "Manage users, budget, audit and sources",
+            )}
           </label>
-        )}
+          <label className="switch">
+            <input
+              type="checkbox"
+              disabled={form.role === "reader" && !form.admin}
+              checked={form.can_export}
+              onChange={(e) => update({ can_export: e.target.checked })}
+            />
+            {t("允许导出脱敏统计", "Allow aggregate exports")}
+          </label>
+          {initial.subject && (
+            <label className="switch">
+              <input
+                type="checkbox"
+                checked={form.active}
+                onChange={(e) => update({ active: e.target.checked })}
+              />
+              {t("保留成员访问权", "Active membership")}
+            </label>
+          )}
+        </div>
         {!form.active && (
           <p className="danger">
             {t(
@@ -226,7 +223,6 @@ function EditMember({
             className="primary"
             disabled={!confirmed || busy || !form.subject.trim()}
           >
-            <ShieldCheck />
             {form.active
               ? t("保存授权", "Save access")
               : t("撤销访问", "Revoke access")}
@@ -245,66 +241,67 @@ function BudgetPanel() {
   const data = input ?? value.data;
   if (!data || value.error) return <Busy {...value} />;
   return (
-    <form
-      className="pane stack"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (busy) return;
-        wait(true);
-        fail(null);
-        api("set_budget", {
-          ...data,
-          daily: data.daily,
-          monthly: data.monthly,
-          unit: undefined,
-          cloud: undefined,
-        })
-          .then(() => {
-            notify(t("已保存预算", "Budget saved"));
-            edit(undefined);
-            refresh();
-          })
-          .catch(fail)
-          .finally(() => wait(false));
-      }}
+    <Group
+      title={t("团队预算", "Team budget")}
+      note={t(
+        "单位为百万分之一美元。当前团队服务只提供离线摘要及分析预览，保存限额不会开启付费调用。",
+        "Units are millionths of a US dollar. This service offers aggregate reports and analysis previews. Saving limits leaves paid inference off.",
+      )}
     >
-      <h2>{t("团队预算", "Team budget")}</h2>
-      <p className="muted">
-        {t(
-          "单位为百万分之一美元。当前团队服务只提供离线摘要及分析预览，保存限额不会开启付费调用。",
-          "Units are millionths of a US dollar. This service offers aggregate reports and analysis previews. Saving limits leaves paid inference off.",
-        )}
-      </p>
-      <div className="columns">
-        {(["daily", "monthly"] as const).map((k) => (
-          <label key={k}>
-            {k === "daily"
-              ? t("日上限", "Daily cap")
-              : t("月上限", "Monthly cap")}
-            <input
-              type="number"
-              min={0}
-              max={1e12}
-              required
-              value={data[k]}
-              onChange={(e) =>
-                edit({
-                  daily: data.daily,
-                  monthly: data.monthly,
-                  [k]: Number(e.target.value),
-                })
-              }
-            />
-          </label>
-        ))}
-      </div>
-      <ErrorText error={error} />
-      <div className="right">
-        <button disabled={busy || data.daily > data.monthly}>
-          {t("保存预算", "Save budget")}
-        </button>
-      </div>
-    </form>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (busy) return;
+          wait(true);
+          fail(null);
+          api("set_budget", {
+            ...data,
+            daily: data.daily,
+            monthly: data.monthly,
+            unit: undefined,
+            cloud: undefined,
+          })
+            .then(() => {
+              notify(t("已保存预算", "Budget saved"));
+              edit(undefined);
+              refresh();
+            })
+            .catch(fail)
+            .finally(() => wait(false));
+        }}
+      >
+        <div className="columns">
+          {(["daily", "monthly"] as const).map((k) => (
+            <label key={k}>
+              {k === "daily"
+                ? t("日上限", "Daily cap")
+                : t("月上限", "Monthly cap")}
+              <input
+                type="number"
+                min={0}
+                max={1e12}
+                required
+                value={data[k]}
+                onChange={(e) =>
+                  edit({
+                    daily: data.daily,
+                    monthly: data.monthly,
+                    [k]: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+          ))}
+        </div>
+        <ErrorText error={error} />
+        <div className="row">
+          <button disabled={busy || data.daily > data.monthly}>
+            {t("保存预算", "Save budget")}
+          </button>
+        </div>
+      </form>
+    </Group>
   );
 }
 type TeamSource = {
@@ -361,9 +358,9 @@ export function TeamSources() {
           {t("刷新进度", "Refresh jobs")}
         </button>
       </Heading>
-      <div className="pane stack">
+      <section className="pane">
         <h2>{t("公开来源", "Public sources")}</h2>
-        <p className="muted">
+        <p className="muted small">
           {t(
             "启用后手动采集当前页。每页完成后保存进度，遇到限流会延后重试。",
             "Start each page manually after enabling a source. Successful pages advance the cursor. Throttled requests retry later.",
@@ -373,50 +370,62 @@ export function TeamSources() {
         {!list.data || list.error ? (
           <Busy {...list} />
         ) : (
-          list.data.items.map(({ config: c, health: h }) => (
-            <div key={c.id} className="team-line">
-              <div className="grow">
-                <b>{c.name}</b>
-                <small className="break">
-                  {c.license} · {c.estimate}
-                </small>
-                <small>
-                  {t("上次成功", "Last success")} · {format(h?.last_success)}{" "}
-                  {h?.error && errorLabel(t, { code: h.error }, true)}
-                </small>
-              </div>
-              {space.admin ? (
-                <div className="row wrap">
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      void send("configure", c.id, { enabled: !h?.enabled })
-                    }
-                  >
-                    {h?.enabled ? t("停用", "Disable") : t("启用", "Enable")}
-                  </button>
-                  <button
-                    disabled={busy || !h?.enabled}
-                    onClick={() =>
-                      void send("sync", c.id, { cursor: h?.cursor })
-                    }
-                  >
-                    <RefreshCw />
-                    {h?.cursor
-                      ? t("采集下一页", "Fetch next page")
-                      : t("开始同步", "Sync now")}
-                  </button>
+          <div className="sources">
+            {list.data.items.map(({ config: c, health: h }) => (
+              <div key={c.id} className="source-row team-line">
+                <div>
+                  <div className="row wrap">
+                    <strong>{c.name}</strong>
+                    {h?.enabled && (
+                      <span className="tag good">{t("启用", "Enabled")}</span>
+                    )}
+                  </div>
+                  <small>
+                    {c.license} · {c.estimate}
+                  </small>
+                  {h?.error && (
+                    <p className="danger">
+                      {errorLabel(t, { code: h.error }, true)}
+                    </p>
+                  )}
                 </div>
-              ) : (
                 <small>
-                  {h?.enabled ? t("启用", "Enabled") : t("停用", "Disabled")}
+                  {t("上次成功", "Last success")} · {format(h?.last_success)}
                 </small>
-              )}
-            </div>
-          ))
+                {space.admin ? (
+                  <div className="row wrap">
+                    <button
+                      className="quiet"
+                      disabled={busy}
+                      onClick={() =>
+                        void send("configure", c.id, { enabled: !h?.enabled })
+                      }
+                    >
+                      {h?.enabled ? t("停用", "Disable") : t("启用", "Enable")}
+                    </button>
+                    <button
+                      disabled={busy || !h?.enabled}
+                      onClick={() =>
+                        void send("sync", c.id, { cursor: h?.cursor })
+                      }
+                    >
+                      <RefreshCw />
+                      {h?.cursor
+                        ? t("采集下一页", "Fetch next page")
+                        : t("开始同步", "Sync now")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="row">
+                    {!h?.enabled && <small>{t("停用", "Disabled")}</small>}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         )}
-      </div>
-      <section className="pane stack">
+      </section>
+      <section className="pane">
         <h2>{t("作业状态", "Job queue")}</h2>
         {!jobs.data || jobs.error ? (
           <Busy {...jobs} />
@@ -425,47 +434,51 @@ export function TeamSources() {
             {!jobs.data.items.length && (
               <p className="muted">{t("暂无作业。", "No jobs yet.")}</p>
             )}
-            {jobs.data.items.map((j) => (
-              <div className="team-line" key={j.job_id}>
-                <div className="grow">
-                  <b>
-                    {j.source} · {j.progress}%
-                  </b>
-                  <small>
-                    {j.job_id} · {j.attempt} / 4
-                  </small>
-                  {j.error && (
-                    <small>{errorLabel(t, { code: j.error }, true)}</small>
-                  )}
-                  {j.status === "retry" && <small>{format(j.next_run)}</small>}
-                  {j.result && (
+            <div>
+              {jobs.data.items.map((j) => (
+                <div className="job team-line" key={j.job_id}>
+                  <div className="break">
+                    <b>
+                      {j.source} · {j.progress}%
+                    </b>
                     <small>
-                      {t("新增", "Added")} {j.result.added} ·{" "}
-                      {t("跳过", "Skipped")} {j.result.skipped}
+                      <span className="ref">{j.job_id}</span> · {j.attempt} / 4
                     </small>
-                  )}
-                </div>
-                <Pill value={j.status} />
-                {space.admin &&
-                  (j.status === "failed" || j.status === "cancelled" ? (
-                    <button
-                      onClick={() => void send("retry_job", j.job_id)}
-                      disabled={busy}
-                    >
-                      {t("重试", "Retry")}
-                    </button>
-                  ) : (
-                    j.status !== "done" && (
+                    {j.error && (
+                      <small>{errorLabel(t, { code: j.error }, true)}</small>
+                    )}
+                    {j.status === "retry" && (
+                      <small>{format(j.next_run)}</small>
+                    )}
+                    {j.result && (
+                      <small>
+                        {t("新增", "Added")} {j.result.added} ·{" "}
+                        {t("跳过", "Skipped")} {j.result.skipped}
+                      </small>
+                    )}
+                  </div>
+                  <Pill value={j.status} />
+                  {space.admin &&
+                    (j.status === "failed" || j.status === "cancelled" ? (
                       <button
-                        onClick={() => void send("cancel_job", j.job_id)}
+                        onClick={() => void send("retry_job", j.job_id)}
                         disabled={busy}
                       >
-                        {t("取消", "Cancel")}
+                        {t("重试", "Retry")}
                       </button>
-                    )
-                  ))}
-              </div>
-            ))}
+                    ) : (
+                      j.status !== "done" && (
+                        <button
+                          onClick={() => void send("cancel_job", j.job_id)}
+                          disabled={busy}
+                        >
+                          {t("取消", "Cancel")}
+                        </button>
+                      )
+                    ))}
+                </div>
+              ))}
+            </div>
             <Pages change={change} next={!!jobs.data.more} offset={offset} />
           </>
         )}
@@ -521,27 +534,43 @@ export function TeamAudit() {
         </button>
       </Heading>
       <ErrorText error={error} />
-      <section className="pane stack">
+      <section className="pane">
         {!log.data || log.error ? (
           <Busy {...log} />
         ) : (
           <>
-            {log.data.items.map((row) => (
-              <div className="team-line" key={row.id}>
-                <div className="grow">
-                  <b>
-                    {row.operation} · {format(row.at)}
-                  </b>
-                  <small className="ref">
-                    {t("主体", "Subject")} · {row.actor}
-                  </small>
-                  <small className="ref">
-                    {t("对象", "Object")} · {row.object}
-                  </small>
-                </div>
-                <Pill value={row.result} />
-              </div>
-            ))}
+            <div className="tablewrap">
+              <table className="spread">
+                <thead>
+                  <tr>
+                    <th>{t("操作", "Operation")}</th>
+                    <th>{t("时间", "Time")}</th>
+                    <th>{t("主体", "Subject")}</th>
+                    <th>{t("对象", "Object")}</th>
+                    <th>{t("结果", "Result")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {log.data.items.map((row) => (
+                    <tr key={row.id}>
+                      <td>{row.operation}</td>
+                      <td>
+                        <time>{format(row.at)}</time>
+                      </td>
+                      <td>
+                        <span className="ref break">{row.actor}</span>
+                      </td>
+                      <td>
+                        <span className="ref break">{row.object}</span>
+                      </td>
+                      <td>
+                        <Pill value={row.result} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <Pages change={change} offset={offset} next={!!log.data.more} />
           </>
         )}

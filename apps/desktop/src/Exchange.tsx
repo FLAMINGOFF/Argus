@@ -1,15 +1,24 @@
 import { useState } from "react";
 import {
   ArrowRight,
-  FolderOpen,
   BookOpen,
-  Download,
-  ShieldCheck,
-  FileUp,
-  ChevronRight,
   ChevronLeft,
+  ChevronRight,
+  Download,
+  FileUp,
+  FolderOpen,
+  Search,
 } from "lucide-react";
-import { useUI, Title, Load, Empty, useData, errorLabel, Modal } from "./ui";
+import {
+  Empty,
+  errorLabel,
+  Group,
+  Load,
+  Modal,
+  Title,
+  useData,
+  useUI,
+} from "./ui";
 import { PublicBlocks, type Publication } from "./Publication";
 import type { Failure } from "./api";
 type Delivery = {
@@ -63,7 +72,7 @@ declare module "./api" {
 function Result({ receipt }: { receipt: Delivery }) {
   const { t, format } = useUI();
   return (
-    <section className="notice">
+    <section className="notice receipt">
       <h3>
         {receipt.result === "duplicate"
           ? t("相同内容已归档", "Already archived")
@@ -75,7 +84,7 @@ function Result({ receipt }: { receipt: Delivery }) {
       </small>
       {Object.entries(receipt.files).map(([file, sha]) => (
         <small className="break" key={file}>
-          {file} · SHA-256 {sha}
+          {file} · SHA-256 <code>{sha}</code>
         </small>
       ))}
     </section>
@@ -85,39 +94,35 @@ function Folder() {
   const { t, call, cycle, refresh, fail } = useUI();
   const label = useData(() => call("archive_folder", {}), [cycle]);
   return (
-    <section className="stack">
-      <div className="row between wrap">
-        <h3>
-          <FolderOpen />{" "}
-          {label.data ?? t("未授权归档目录", "No folder authorized")}
-        </h3>
-        <div className="row wrap">
-          {label.data && (
-            <button
-              onClick={() =>
-                call("archive_grant", { revoke: true })
-                  .then(refresh)
-                  .catch(fail)
-              }
-            >
-              {t("撤销访问", "Revoke access")}
-            </button>
+    <section className="folder">
+      <FolderOpen />
+      <div>
+        <h3>{label.data ?? t("未授权归档目录", "No folder authorized")}</h3>
+        <small>
+          {t(
+            "授权仅限本次应用会话。将 PDF 放入 Aether 已接入的文件夹。同名 JSON 供 Argus 查阅。",
+            "Permission expires on exit. Choose a folder connected to Aether. The matching JSON is for Argus.",
           )}
+        </small>
+      </div>
+      <div className="row wrap">
+        {label.data && (
           <button
             onClick={() =>
-              call("archive_grant", { revoke: false }).then(refresh).catch(fail)
+              call("archive_grant", { revoke: true }).then(refresh).catch(fail)
             }
           >
-            {t("选择现有文件夹", "Choose folder")}
+            {t("撤销访问", "Revoke access")}
           </button>
-        </div>
-      </div>
-      <small>
-        {t(
-          "授权仅限本次应用会话。将 PDF 放入 Aether 已接入的文件夹。同名 JSON 供 Argus 查阅。",
-          "Permission expires on exit. Choose a folder connected to Aether. The matching JSON is for Argus.",
         )}
-      </small>
+        <button
+          onClick={() =>
+            call("archive_grant", { revoke: false }).then(refresh).catch(fail)
+          }
+        >
+          {t("选择现有文件夹", "Choose folder")}
+        </button>
+      </div>
     </section>
   );
 }
@@ -164,9 +169,7 @@ export function ArchiveCard({
             <PublicBlocks doc={preview.data.document} />
             <details>
               <summary>{t("归档索引", "Card index")} · JSON</summary>
-              <pre className="wire">
-                {JSON.stringify(preview.data.index, null, 2)}
-              </pre>
+              <pre>{JSON.stringify(preview.data.index, null, 2)}</pre>
               <small>
                 {t(
                   "写入时另记归档时间与文件摘要",
@@ -181,7 +184,7 @@ export function ArchiveCard({
                 {errorLabel(t, error)}
               </p>
             )}
-            <div className="row right">
+            <div className="right">
               <button
                 className="primary"
                 onClick={save}
@@ -279,16 +282,19 @@ function Trace() {
             {t("导入公告", "Import advisory")}
           </button>
         </div>
-        <input
-          type="search"
-          aria-label={t("筛选公告", "Filter advisories")}
-          value={text}
-          placeholder={t("标题、编号或产品", "Title, ID or product")}
-          onChange={(e) => {
-            filter(e.target.value);
-            move([]);
-          }}
-        />
+        <div className="searchbox">
+          <Search />
+          <input
+            type="search"
+            aria-label={t("筛选公告", "Filter advisories")}
+            value={text}
+            placeholder={t("标题、编号或产品", "Title, ID or product")}
+            onChange={(e) => {
+              filter(e.target.value);
+              move([]);
+            }}
+          />
+        </div>
         {!entries.data ? (
           <Load {...entries} />
         ) : (
@@ -330,7 +336,8 @@ function Trace() {
                   <span>
                     {e.title}
                     <small>
-                      {e.id} · {format(e.latest, true)}
+                      <span className="ref">{e.id}</span> ·{" "}
+                      {format(e.latest, true)}
                     </small>
                   </span>
                 </label>
@@ -339,42 +346,50 @@ function Trace() {
                 <Empty title={t("没有可选记录", "No records")} />
               )}
             </div>
-            <div className="row between">
-              <button
-                disabled={!pages.length}
-                onClick={() => move(pages.slice(0, -1))}
-              >
-                <ChevronLeft />
-                {t("上页", "Previous")}
-              </button>
-              <button
-                disabled={!entries.data.next}
-                onClick={() => move([...pages, entries.data!.next!])}
-              >
-                {t("下页", "Next")}
-                <ChevronRight />
-              </button>
-            </div>
           </>
         )}
-        <button
-          disabled={!selected.length || busy}
-          className="primary"
-          onClick={inspect}
-        >
-          {t("预览字段", "Preview fields")} · {selected.length} <ArrowRight />
-        </button>
+        <div className="row between wrap">
+          <div className="row">
+            <button
+              className="icon"
+              aria-label={t("上页", "Previous")}
+              title={t("上页", "Previous")}
+              disabled={!pages.length}
+              onClick={() => move(pages.slice(0, -1))}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              className="icon"
+              aria-label={t("下页", "Next")}
+              title={t("下页", "Next")}
+              disabled={!entries.data?.next}
+              onClick={() => move([...pages, entries.data!.next!])}
+            >
+              <ChevronRight />
+            </button>
+          </div>
+          <button
+            disabled={!selected.length || busy}
+            className="primary"
+            onClick={inspect}
+          >
+            {t("预览字段", "Preview fields")} · {selected.length} <ArrowRight />
+          </button>
+        </div>
       </section>
 
-      <section className="pane stack">
-        <h2>TraceGraph · STIX 2.1</h2>
-        <small>
-          {t(
-            "仅导出文件名或 SHA-256 单值等式。可见范围不含设备、清单、私人笔记和原始日志。",
-            "Single filename or SHA-256 equality only. Excludes inventory, devices, raw logs and notes.",
-          )}{" "}
-          2,048 · 512 KiB
-        </small>
+      <section className="pane stack parcel">
+        <div>
+          <h2>TraceGraph · STIX 2.1</h2>
+          <small>
+            {t(
+              "仅导出文件名或 SHA-256 单值等式。可见范围不含设备、清单、私人笔记和原始日志。",
+              "Single filename or SHA-256 equality only. Excludes inventory, devices, raw logs and notes.",
+            )}{" "}
+            2,048 · 512 KiB
+          </small>
+        </div>
         {error != null && (
           <p role="alert" className="danger">
             {errorLabel(t, error)}
@@ -394,10 +409,10 @@ function Trace() {
                   <div className="transfer-row" key={i}>
                     {indicator ? (
                       <>
-                        <strong>
+                        <b>
                           {i + 1}. {source?.external_id} · {source?.source_name}
-                        </strong>
-                        <pre className="wire">{indicator.pattern}</pre>
+                        </b>
+                        <pre>{indicator.pattern}</pre>
                         <small>
                           {indicator.valid_from} →{" "}
                           {indicator.valid_until ?? "—"}
@@ -409,7 +424,7 @@ function Trace() {
                         {i + 1}. {reason[row.reason] ?? row.reason}
                       </p>
                     )}
-                    <small>{row.reference}</small>
+                    <small className="ref">{row.reference}</small>
                   </div>
                 );
               })}
@@ -418,11 +433,9 @@ function Trace() {
               <summary>
                 {t("调查摘要和完整字段", "Summary and all fields")}
               </summary>
-              <pre className="wire">{preview.summary}</pre>
+              <pre>{preview.summary}</pre>
               {preview.bundle != null && (
-                <pre className="wire">
-                  {JSON.stringify(preview.bundle, null, 2)}
-                </pre>
+                <pre>{JSON.stringify(preview.bundle, null, 2)}</pre>
               )}
             </details>
             {receipt ? (
@@ -440,32 +453,35 @@ function Trace() {
                     "I verified the fields and may share these records",
                   )}
                 </label>
-                <button
-                  className="primary"
-                  onClick={save}
-                  disabled={busy || !confirmed}
-                >
-                  <Download />
-                  {preview.included
-                    ? t("选择目录并导出", "Choose folder and export")
-                    : t("仅保存跳过清单", "Save exclusions only")}
-                </button>
+                <div className="right">
+                  <button
+                    className="primary"
+                    onClick={save}
+                    disabled={busy || !confirmed}
+                  >
+                    <Download />
+                    {preview.included
+                      ? t("选择目录并导出", "Choose folder and export")
+                      : t("仅保存跳过清单", "Save exclusions only")}
+                  </button>
+                </div>
               </>
             )}
           </>
         ) : (
-          <div className="placeholder">
-            <ShieldCheck />
-            <h3>
-              {t("先选择资料，再核对字段", "Select records to review fields")}
-            </h3>
+          <Empty
+            title={t(
+              "先选择资料，再核对字段",
+              "Select records to review fields",
+            )}
+          >
             <p>
               {t(
                 "无法表示或受限的记录会在清单中标出。交接仅生成文件，不会发送到外部服务。",
                 "Unsupported or restricted records are listed as exclusions. Files stay local.",
               )}
             </p>
-          </div>
+          </Empty>
         )}
       </section>
     </div>
@@ -492,32 +508,34 @@ export function Exchange() {
       {tab === "TraceGraph" ? (
         <Trace />
       ) : (
-        <section className="pane stack">
-          <h2>Aether</h2>
+        <Group
+          title="Aether"
+          note={t(
+            "在研究中心选择一份允许再分发的版本，核对 PDF 和索引后归档。",
+            "Select a shareable paper edition in Research and review the card before saving.",
+          )}
+        >
           <Folder />
-          <small>
-            {t(
-              "在研究中心选择一份允许再分发的版本，核对 PDF 和索引后归档。",
-              "Select a shareable paper edition in Research and review the card before saving.",
-            )}
-          </small>
           <div className="row">
             <button className="primary" onClick={() => go("research")}>
               <BookOpen />
               {t("选择研究卡", "Choose a paper")}
             </button>
           </div>
-        </section>
+        </Group>
       )}
-      <details className="pane">
+      <details className="pane transfers">
         <summary>{t("最近交接记录", "Recent transfers")}</summary>
-        {history.data
-          ?.filter((a) => ["trace", "aether"].includes(a.kind))
-          .map((a) => (
-            <p className="break" key={a.id}>
-              {format(a.at)} · {a.kind} · {a.result} <small>{a.digest}</small>
-            </p>
-          ))}
+        <ul className="rules">
+          {history.data
+            ?.filter((a) => ["trace", "aether"].includes(a.kind))
+            .map((a) => (
+              <li key={a.id}>
+                {format(a.at)} · {a.kind} · {a.result}{" "}
+                <small className="ref">{a.digest}</small>
+              </li>
+            ))}
+        </ul>
       </details>
     </section>
   );

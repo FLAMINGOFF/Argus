@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   ChevronRight,
   Download,
   FileDiff,
@@ -20,7 +21,7 @@ import {
   type ComponentRow,
   type Decision,
 } from "./api";
-import { Modal, labels, useData, ruleText } from "./ui";
+import { Empty, Modal, labels, useData, ruleText } from "./ui";
 import {
   Busy,
   ErrorText,
@@ -78,7 +79,7 @@ export function TeamEvents() {
         )}
       </Heading>
       <div className="team-columns">
-        <section className="pane stack team-catalog">
+        <section className="stack team-catalog">
           <div className="searchbox">
             <Search />
             <input
@@ -100,34 +101,38 @@ export function TeamEvents() {
                   {t("覆盖事件", "Coverage")} · {data.data.coverage}
                 </small>
                 {data.data.stale && (
-                  <span className="badge warn">
+                  <span className="tag warn">
                     {t("资料待更新", "Stale evidence")}
                   </span>
                 )}
               </div>
+              {!data.data.items.length && (
+                <Empty
+                  title={t(
+                    "没有符合条件的团队公告",
+                    "No team advisories found",
+                  )}
+                />
+              )}
               <div>
-                {!data.data.items.length && (
-                  <div className="placeholder">
-                    {t("没有符合条件的团队公告", "No team advisories found")}
-                  </div>
-                )}
                 {data.data.items.map((e) => (
                   <button
                     key={e.id}
                     className={"event-row " + (e.id === latest ? "active" : "")}
                     onClick={() => select(e.id)}
                   >
+                    <strong>{e.title}</strong>
                     <span>
-                      <small>
-                        {e.id} · {e.revisions}{" "}
+                      <span className="ref">{e.id}</span>
+                      <span>
+                        {e.revisions}{" "}
                         {t(
                           "个修订",
                           e.revisions === 1 ? "revision" : "revisions",
                         )}
-                      </small>
-                      <strong>{e.title}</strong>
-                      <small>{format(e.latest)}</small>
+                      </span>
                     </span>
+                    <time>{format(e.latest)}</time>
                   </button>
                 ))}
               </div>
@@ -149,13 +154,12 @@ export function TeamEvents() {
         {latest && !data.error && !data.loading ? (
           <TeamDetail key={latest} id={latest} />
         ) : (
-          <div className="pane placeholder">
-            <NotebookPen />
-            {t(
+          <Empty
+            title={t(
               "选择公告查看原始证据和处置依据",
               "Choose an advisory to inspect evidence and decisions",
             )}
-          </div>
+          />
         )}
       </div>
       {upload && (
@@ -192,31 +196,32 @@ function TeamDetail({ id }: { id: string }) {
     (a) => a.source === current.source && a.external_id === current.external_id,
   );
   return (
-    <article className="pane stack team-article">
-      <div className="row between wrap">
-        <span className="ref">{event.id}</span>
-        <div className="row wrap">
+    <article className="stack team-article">
+      <div>
+        <div className="row">
+          <span className="ref">{event.id}</span>
           {event.withdrawn && <Pill value="withdrawn" />}
           {event.signals.kev && <Pill value="kev" />}
-          {!asOf && (
-            <button onClick={() => go("tasks", id)}>
-              <ListChecks />
-              {t("查看任务", "View tasks")}
-            </button>
-          )}
+        </div>
+        <h2>{event.title}</h2>
+        <div className="meta">
+          <span>
+            {event.origins}{" "}
+            {t("个独立来源", event.origins === 1 ? "origin" : "origins")}
+          </span>
+          <span>
+            {event.reprints}{" "}
+            {t("篇转载", event.reprints === 1 ? "reprint" : "reprints")}
+          </span>
         </div>
       </div>
-      <h2 className="original">{event.title}</h2>
-      <div className="row wrap">
-        <span>
-          {event.origins}{" "}
-          {t("个独立来源", event.origins === 1 ? "origin" : "origins")}
-        </span>{" "}
-        ·{" "}
-        <span>
-          {event.reprints}{" "}
-          {t("篇转载", event.reprints === 1 ? "reprint" : "reprints")}
-        </span>
+      <div className="tools">
+        {!asOf && (
+          <button onClick={() => go("tasks", id)}>
+            <ListChecks />
+            {t("查看任务", "View tasks")}
+          </button>
+        )}
         <button onClick={() => view("graph")}>
           <GitBranch />
           {t("图谱关系", "Graph relations")}
@@ -252,19 +257,21 @@ function TeamDetail({ id }: { id: string }) {
       <div className="team-paper stack">
         <div className="row between wrap">
           <Pill value={current.kind} />
-          <span>
+          <small>
             {t("修订", "Revision")} {current.revision} ·{" "}
             {format(current.observed_at)}
-          </span>
+          </small>
         </div>
         <p className="original">{current.text || current.title}</p>
-        {current.rules.map((r, i) => (
-          <div className="row wrap" key={i}>
-            <span>{ruleText(r, t)}</span>
-          </div>
-        ))}
+        {current.rules.length > 0 && (
+          <ul className="rules">
+            {current.rules.map((r, i) => (
+              <li key={i}>{ruleText(r, t)}</li>
+            ))}
+          </ul>
+        )}
         {current.url && <small className="original">{current.url}</small>}
-        <div className="row wrap">
+        <div className="tools">
           <button onClick={() => at(current.observed_at)}>
             <History />
             {t("回放此时", "Replay at this time")}
@@ -281,11 +288,11 @@ function TeamDetail({ id }: { id: string }) {
         {t("团队标注", "Team notes")} · {notes.length}
       </h3>
       {notes.map((n) => (
-        <div key={n.id} className="stack">
-          <small className="original">
+        <div key={n.id} className="note">
+          <p className="original">{n.text}</p>
+          <small className="break">
             {n.actor} · {format(n.at)} · {n.reference}
           </small>
-          <p className="original">{n.text}</p>
         </div>
       ))}
       {canWrite && !asOf && (
@@ -396,8 +403,8 @@ function TeamDiff({
               {t("受影响任务", "Affected tasks")} · {data.data.tasks.length}
             </p>
             {data.data.fields.map((f) => (
-              <div key={f.field} className="team-paper">
-                <b>{f.field}</b>
+              <div key={f.field}>
+                <h3>{f.field}</h3>
                 <div className="columns">
                   {[f.before, f.after].map((v, i) => (
                     <pre key={i}>
@@ -443,7 +450,7 @@ function TeamGraph({
       wide
     >
       <div className="stack">
-        <div className="row wrap">
+        <div className="segmented">
           {[1, 2, 3].map((n) => (
             <button
               key={n}
@@ -463,21 +470,23 @@ function TeamGraph({
               {result.data.edges.length} {t("条关系", "edges")}
               {result.data.truncated && t(" · 已达上限", " · Limit reached")}
             </small>
-            {result.data.edges.map((e) => (
-              <button
-                key={e.id}
-                className="list-row"
-                onClick={() => select(e.reference)}
-              >
-                <span>
-                  {e.from.label} → {e.to.label}
-                  <small>
-                    {e.relation} · {e.reference}
-                  </small>
-                </span>
-                <Pill value={e.status} />
-              </button>
-            ))}
+            <div>
+              {result.data.edges.map((e) => (
+                <button
+                  key={e.id}
+                  className="list-row"
+                  onClick={() => select(e.reference)}
+                >
+                  <span>
+                    {e.from.label} → {e.to.label}
+                    <small>
+                      {e.relation} · {e.reference}
+                    </small>
+                  </span>
+                  <Pill value={e.status} />
+                </button>
+              ))}
+            </div>
           </>
         )}
       </div>
@@ -520,33 +529,38 @@ export function TeamTasks() {
         ) : (
           <>
             {!data.data.items.length && (
-              <div className="placeholder">
-                {t("暂无对应任务", "No matching tasks")}
-              </div>
+              <Empty title={t("暂无对应任务", "No matching tasks")} />
             )}
-            {data.data.items.map((task) => (
-              <button
-                className="list-row"
-                key={task.id}
-                onClick={() => show(task.id)}
-              >
-                <Pill value={task.priority} />
-                <span>
-                  {task.product} · {task.asset}{" "}
-                  <small>
-                    {task.event_id} · {task.platform} · {task.installed ?? "?"}{" "}
-                    → {task.fixed ?? "?"}
-                  </small>
-                  {task.review_blocked && (
-                    <small className="danger">
-                      {t("尚无其他复核员", "No independent reviewer")}
+            <div>
+              {data.data.items.map((task) => (
+                <button
+                  className="list-row due"
+                  key={task.id}
+                  onClick={() => show(task.id)}
+                >
+                  <Pill value={task.priority} />
+                  <span>
+                    {task.product} · {task.asset}{" "}
+                    <small>
+                      <span className="ref">{task.event_id}</span> ·{" "}
+                      {task.platform}
                     </small>
-                  )}
-                </span>
-                <Pill value={task.state} />
-                <ChevronRight />
-              </button>
-            ))}
+                    {task.review_blocked && (
+                      <small className="danger">
+                        {t("尚无其他复核员", "No independent reviewer")}
+                      </small>
+                    )}
+                  </span>
+                  <span className="upgrade">
+                    <code>{task.installed ?? "?"}</code>
+                    <ArrowRight />
+                    <code>{task.fixed ?? "?"}</code>
+                  </span>
+                  <Pill value={task.state} />
+                  <ChevronRight />
+                </button>
+              ))}
+            </div>
             <Pages offset={offset} next={!!data.data.more} change={change} />
           </>
         )}
@@ -653,22 +667,30 @@ function ReviewTask({ id, close }: { id: string; close: () => void }) {
       ) : (
         <div className="stack">
           <div className="row between wrap">
-            <h2 className="original">
+            <h3 className="original">
               {task.product} · {task.platform}
-            </h2>
+            </h3>
             <Pill value={task.state} />
           </div>
           <div className="team-paper stack">
             <div className="row between wrap">
-              <span>
-                {t("已安装", "Installed")} · {task.installed ?? "?"}
-              </span>
-              <span>
-                {t("修复版本", "Fixed")} · {task.fixed ?? "?"}
-              </span>
+              <dl className="figures">
+                <div>
+                  <dt>{t("已安装", "Installed")}</dt>
+                  <dd>
+                    <code>{task.installed ?? "?"}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("修复版本", "Fixed")}</dt>
+                  <dd>
+                    <code>{task.fixed ?? "?"}</code>
+                  </dd>
+                </div>
+              </dl>
               <Pill value={task.applicability} />
             </div>
-            <p className="original">
+            <p className="break">
               {task.asset} · {task.inventory_ref} ·{" "}
               {format(d.inventory.collected_at)}
             </p>
@@ -686,8 +708,8 @@ function ReviewTask({ id, close }: { id: string; close: () => void }) {
               {t("引用", "References")} · {task.evidence_refs.join(", ")}
             </small>
           </div>
-          <div className="row wrap">
-            <b>v{task.row_version}</b>
+          <div className="meta">
+            <span>v{task.row_version}</span>
             <span>
               {t("负责人", "Owner")} · {task.owner || "—"}
             </span>
@@ -727,7 +749,7 @@ function ReviewTask({ id, close }: { id: string; close: () => void }) {
           )}
           {canWrite && actions.length > 0 && (
             <form
-              className="stack"
+              className="stack decision-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 void verify();
@@ -798,6 +820,9 @@ function ReviewTask({ id, close }: { id: string; close: () => void }) {
             </form>
           )}
           <h3>{t("决定记录", "Decision history")}</h3>
+          {!d.decisions.length && (
+            <p className="muted">{t("还没有决定。", "No decisions yet.")}</p>
+          )}
           {d.decisions.map((item) => (
             <div key={item.request_id} className="team-paper">
               <small>
@@ -896,7 +921,7 @@ export function TeamReports() {
       />
       {canWrite && (
         <form
-          className="pane row wrap"
+          className="columns generator"
           onSubmit={(e) => {
             e.preventDefault();
             void issue();
@@ -942,28 +967,25 @@ export function TeamReports() {
       ) : (
         <>
           {!list.data.items.length && (
-            <div className="placeholder">
-              {t("暂无团队简报", "No team reports yet")}
-            </div>
+            <Empty title={t("暂无团队简报", "No team reports yet")} />
           )}
           {list.data.items.map((r) => (
-            <article className="pane stack" key={r.id}>
+            <article className="stack team-report" key={r.id}>
               <div className="row between wrap">
-                <h2>
-                  {r.title} ·{" "}
-                  {r.period === "all" ? t("全部时间", "All time") : r.period} ·
-                  v{r.revision}
-                </h2>
-                <small>
-                  {r.stale && (
-                    <span className="badge warn">
-                      {t("已有更新", "Superseded")}
-                    </span>
-                  )}{" "}
-                  {format(r.at)}
-                </small>
+                <div>
+                  <h2>{r.title}</h2>
+                  <small>
+                    {r.period === "all" ? t("全部时间", "All time") : r.period}{" "}
+                    · v{r.revision} · {format(r.at)}
+                  </small>
+                </div>
+                {r.stale && (
+                  <span className="tag warn">
+                    {t("已有更新", "Superseded")}
+                  </span>
+                )}
               </div>
-              <div className="health-grid">
+              <dl className="health-grid">
                 {[
                   [t("获准事件", "Eligible events"), r.events],
                   ["KEV", r.kev],
@@ -971,12 +993,12 @@ export function TeamReports() {
                   [t("排除事件", "Excluded"), r.excluded],
                 ].map(([k, v]) => (
                   <div key={k}>
-                    <small>{k}</small>
-                    <b>{v}</b>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
                   </div>
                 ))}
-              </div>
-              <div className="row between wrap">
+              </dl>
+              <div className="tools">
                 <button
                   onClick={() =>
                     api<Report>("report", {}, r.id).then(show).catch(fail)
@@ -1031,14 +1053,16 @@ function Reference({ id }: { id: string }) {
       </button>
       <ErrorText error={error} />
       {data && (
-        <>
-          <h3 className="original">{data.title}</h3>
-          <p className="original">{data.text}</p>
-          <button onClick={() => go("events", data.event_id)}>
+        <blockquote>
+          <div>
+            <b>{data.title}</b>
+          </div>
+          <p>{data.text}</p>
+          <button className="link" onClick={() => go("events", data.event_id)}>
             {data.event_id}
             <ChevronRight />
           </button>
-        </>
+        </blockquote>
       )}
     </div>
   );

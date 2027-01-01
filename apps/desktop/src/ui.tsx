@@ -7,19 +7,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  CheckCircle2,
-  CircleHelp,
-  AlertCircle,
-  RotateCcw,
-  LoaderCircle,
-  Database,
-  Clock3,
-  X,
-  RefreshCw,
-  Search,
-} from "lucide-react";
+import { AlertCircle, LoaderCircle, RefreshCw, X } from "lucide-react";
 import type { Call, Failure, Home, Task, Rule } from "./api";
+import { Rest } from "./Brand";
 export type T = (zh: string, en: string) => string;
 export type Page =
   | "today"
@@ -124,15 +114,13 @@ export function Load({
 export function Empty({
   title,
   children,
-  search = false,
 }: {
   title: string;
   children?: ReactNode;
-  search?: boolean;
 }) {
   return (
     <section className="placeholder">
-      {search ? <Search /> : <Database />}
+      <Rest />
       <h3>{title}</h3>
       {children}
     </section>
@@ -168,20 +156,18 @@ export function Modal({
       }}
       aria-label={title}
     >
-      <div className="modal-body">
-        <div className="row between">
-          <h2>{title}</h2>
-          <button
-            type="button"
-            className="icon"
-            onClick={close}
-            aria-label="关闭 Close"
-          >
-            <X />
-          </button>
-        </div>
-        {children}
+      <div className="modal-head">
+        <h2>{title}</h2>
+        <button
+          type="button"
+          className="icon"
+          onClick={close}
+          aria-label="关闭 Close"
+        >
+          <X />
+        </button>
       </div>
+      <div className="modal-body">{children}</div>
     </dialog>
   );
 }
@@ -274,34 +260,135 @@ export function labels(t: T): Record<string, string> {
     partial: t("部分", "Partial"),
   };
 }
-export function Badge({ state }: { state: string }) {
-  const { t } = useUI();
-  const good = [
-    "verified",
-    "unaffected",
-    "accepted",
-    "done",
-    "confirmed",
-    "clear",
-  ].includes(state);
-  const Icon = good
-    ? CheckCircle2
-    : state === "reopened"
-      ? RotateCcw
-      : state === "needs_review"
-        ? CircleHelp
-        : state === "deferred"
-          ? Clock3
-          : AlertCircle;
+// What is settled, what needs another look and what has gone wrong. Everything
+// else is work in hand and stays in the text colour.
+const settled = [
+  "verified",
+  "unaffected",
+  "accepted",
+  "done",
+  "ok",
+  "confirmed",
+  "clear",
+];
+const unsettled = [
+  "reopened",
+  "needs_review",
+  "affected",
+  "conflict",
+  "unknown",
+  "supported",
+  "candidate",
+  "retry",
+];
+export function tone(state: string) {
+  if (settled.includes(state)) return "good";
+  if (unsettled.includes(state)) return "warn";
+  return ["failed", "access_denied"].includes(state) ? "bad" : "";
+}
+
+/** One ring for every state, drawn so that it also reads without colour. */
+export function StateIcon({ state }: { state: string }) {
+  let inside: ReactNode;
+  if (state === "verified")
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="7" fill="currentColor" />
+        <path
+          d="m5 8.2 2.1 2.1L11.1 6"
+          fill="none"
+          stroke="var(--sheet)"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  if (state === "reopened")
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M2.4 4.9A6.3 6.3 0 1 1 1.7 8M2 1.9v3.2h3.2" />
+        <circle cx="8" cy="8" r="2" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  if (settled.includes(state)) inside = <path d="m5.2 8.2 2 2 3.6-4" />;
+  else if (["in_progress", "running"].includes(state))
+    inside = (
+      <path d="M8 4.4a3.6 3.6 0 0 1 0 7.2Z" fill="currentColor" stroke="none" />
+    );
+  else if (state === "pending_verification")
+    inside = (
+      <path
+        d="M8 4.4A3.6 3.6 0 1 1 4.4 8H8Z"
+        fill="currentColor"
+        stroke="none"
+      />
+    );
+  else if (["deferred", "retry"].includes(state))
+    inside = <path d="M8 4.8V8l2 1.3" />;
+  else if (["withdrawn", "superseded", "cancelled"].includes(state))
+    inside = <path d="m3.8 12.2 8.4-8.4" />;
+  else if (["failed", "affected", "access_denied"].includes(state))
+    inside = <path d="M8 4.8v3.6M8 11v.1" />;
+  else if (unsettled.includes(state))
+    inside = (
+      <path d="M6.4 6.4c.2-2.2 3.4-2.1 3.3 0-.1 1.2-1.7 1.3-1.7 2.5M8 11.2v.1" />
+    );
+  else
+    inside = <circle cx="8" cy="8" r="2.3" fill="currentColor" stroke="none" />;
   return (
-    <span
-      className={
-        "badge " +
-        (good ? "good" : ["failed", "P0"].includes(state) ? "bad" : "warn")
-      }
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
     >
-      <Icon />
-      {labels(t)[state] ?? state}
+      <circle cx="8" cy="8" r="6.3" />
+      {inside}
+    </svg>
+  );
+}
+export function Badge({
+  state,
+  children,
+}: {
+  state: string;
+  children?: ReactNode;
+}) {
+  const { t } = useUI();
+  return (
+    <span className={"badge " + tone(state)}>
+      <StateIcon state={state} />
+      {children ?? labels(t)[state] ?? state}
+    </span>
+  );
+}
+/** P0 stands out, P1 is warm, the rest wait quietly. */
+export const urgency: Readonly<Record<string, string>> = {
+  P0: "p0",
+  P1: "p1",
+  P2: "",
+  P3: "",
+  review: "ask",
+  review_first: "p1",
+  clear: "done",
+};
+export function Priority({ value }: { value: string }) {
+  const { t } = useUI();
+  return (
+    <span className={"priority " + (urgency[value] ?? "")}>
+      {labels(t)[value] ?? value}
     </span>
   );
 }
@@ -407,6 +494,26 @@ export function TaskTable({
         </tbody>
       </table>
     </div>
+  );
+}
+/** Settings that belong together: what they are beside what can be changed. */
+export function Group({
+  title,
+  note,
+  children,
+}: {
+  title: string;
+  note?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="pane group">
+      <div className="group-title">
+        <h2>{title}</h2>
+        {note && <p>{note}</p>}
+      </div>
+      <div className="stack">{children}</div>
+    </section>
   );
 }
 export function Title({

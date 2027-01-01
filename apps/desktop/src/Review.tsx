@@ -14,10 +14,11 @@ import {
   Modal,
   Load,
   Badge,
-  labels,
   platform,
+  Priority,
   ruleText,
   errorLabel,
+  Group,
 } from "./ui";
 import type { Article, Detail, Task, EventRow, Rule } from "./api";
 
@@ -148,7 +149,7 @@ export function SourceReview({
   }
   return (
     <>
-      <button className="link" onClick={() => toggle(true)}>
+      <button onClick={() => toggle(true)}>
         <BookOpenCheck />
         {t("交叉核验", "Cross-check sources")}
       </button>
@@ -205,10 +206,15 @@ export function SourceReview({
                               </small>
                             </div>
                             <p className="original">{a.text || a.title}</p>
-                            {claim.variants[index].map((r, i) => (
-                              <code key={i}>{ruleText(r, t)}</code>
-                            ))}
-                            <button className="link" onClick={() => inspect(v)}>
+                            <ul className="rules">
+                              {claim.variants[index].map((r, i) => (
+                                <li key={i}>{ruleText(r, t)}</li>
+                              ))}
+                            </ul>
+                            <button
+                              className="link ref"
+                              onClick={() => inspect(v)}
+                            >
                               {v}
                               <ChevronRight />
                             </button>
@@ -242,7 +248,9 @@ export function SourceReview({
                           className="link"
                           onClick={() => inspect(l.root)}
                         >
-                          {a.source} · {l.root}
+                          <b>{a.source}</b>
+                          <span className="ref">{l.root}</span>
+                          <ChevronRight />
                         </button>
                         <Badge state={l.status} />
                       </div>
@@ -272,7 +280,7 @@ export function SourceReview({
                           {t("引用该版", "Cited by")}
                           {l.copies.map((x) => (
                             <button
-                              className="link"
+                              className="link ref"
                               key={x}
                               onClick={() => inspect(x)}
                             >
@@ -450,17 +458,28 @@ export function PolicySettings() {
   const { call, t, cycle } = useUI();
   const p = useData(() => call("policies", {}), [cycle]);
   return (
-    <section className="pane stack">
-      <div className="row between">
-        <h2>{t("判断策略", "Assessment policy")}</h2>
-        <ShieldCheck />
-      </div>
+    <Group
+      title={t("判断策略", "Assessment policy")}
+      note={
+        <>
+          {t(
+            "仅改变工作区判断。原文、历史和已有提醒不变。",
+            "Affects workspace decisions only. Source records, past frames and notices are preserved.",
+          )}
+          {p.data && (
+            <small>
+              {t("当前规则", "Active rules")} · {p.data[0].version}
+            </small>
+          )}
+        </>
+      }
+    >
       {!p.data || p.error ? (
         <Load {...p} />
       ) : (
         <PolicyForm initial={p.data[0]} history={p.data} />
       )}
-    </section>
+    </Group>
   );
 }
 function PolicyForm({
@@ -504,13 +523,6 @@ function PolicyForm({
         void submit();
       }}
     >
-      <small>
-        {t("当前规则", "Active rules")} · {initial.version} ·{" "}
-        {t(
-          "仅改变工作区判断。原文、历史和已有提醒不变。",
-          "Affects workspace decisions only. Source records, past frames and notices are preserved.",
-        )}
-      </small>
       <div className="columns">
         <label>
           {t("P1 的 CVSS 下限", "CVSS for P1")}
@@ -547,13 +559,13 @@ function PolicyForm({
           placeholder="vendor"
           onChange={(e) => set({ ...form, preferred_source: e.target.value })}
         />
+        <small>
+          {t(
+            "仅影响相符证据的选取顺序。遇到版本冲突仍须复核，已知利用信号始终优先。",
+            "Breaks ties between compatible sources. Conflicts require review and known exploitation stays urgent.",
+          )}
+        </small>
       </label>
-      <small>
-        {t(
-          "仅影响相符证据的选取顺序。遇到版本冲突仍须复核，已知利用信号始终优先。",
-          "Breaks ties between compatible sources. Conflicts require review and known exploitation stays urgent.",
-        )}
-      </small>
       {error != null && <p className="danger">{errorLabel(t, error)}</p>}
       <div className="row wrap">
         <button className="primary" disabled={busy}>
@@ -588,48 +600,52 @@ function PolicyForm({
             {changes.evaluated} {t("项重算", "recalculated")} ·{" "}
             {changes.changed} {t("项发生变化", "changed")}
           </p>
-          {changes.examples.map(({ before: a, after: b }) => (
-            <button
-              type="button"
-              key={b.id}
-              className="list-row"
-              onClick={() => go("tasks", b.event_id)}
-            >
-              <span>
-                {b.event_id} · {b.asset}
-                <small>
-                  {a.advisory_ref} → {b.advisory_ref}
-                </small>
-              </span>
-              <Badge state={a.priority} />
-              <ArrowRight />
-              <Badge state={b.priority} />
-            </button>
-          ))}
+          <div>
+            {changes.examples.map(({ before: a, after: b }) => (
+              <button
+                type="button"
+                key={b.id}
+                className="list-row"
+                onClick={() => go("tasks", b.event_id)}
+              >
+                <span>
+                  {b.event_id} · {b.asset}
+                  <small>
+                    {a.advisory_ref} → {b.advisory_ref}
+                  </small>
+                </span>
+                <Priority value={a.priority} />
+                <ArrowRight />
+                <Priority value={b.priority} />
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <details>
         <summary>{t("策略历史", "Policy history")}</summary>
-        {history.map((x) => (
-          <button
-            type="button"
-            className="list-row"
-            key={x.version}
-            onClick={() => set({ ...x, version: initial.version })}
-          >
-            <span>
-              {x.version} · CVSS {x.cvss} · EPSS{" "}
-              {Math.round(x.percentile * 1000) / 10}% ·{" "}
-              {x.preferred_source ?? "—"}
-              <small>
-                {x.version === "argus-1"
-                  ? t("出厂默认", "Default")
-                  : format(x.at)}
-              </small>
-            </span>
-            {t("填入", "Apply values")}
-          </button>
-        ))}
+        <div>
+          {history.map((x) => (
+            <button
+              type="button"
+              className="list-row"
+              key={x.version}
+              onClick={() => set({ ...x, version: initial.version })}
+            >
+              <span>
+                {x.version} · CVSS {x.cvss} · EPSS{" "}
+                {Math.round(x.percentile * 1000) / 10}% ·{" "}
+                {x.preferred_source ?? "—"}
+                <small>
+                  {x.version === "argus-1"
+                    ? t("出厂默认", "Default")
+                    : format(x.at)}
+                </small>
+              </span>
+              <small>{t("填入", "Apply values")}</small>
+            </button>
+          ))}
+        </div>
       </details>
     </form>
   );

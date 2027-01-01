@@ -1,22 +1,21 @@
-import { ArchiveCard } from "./Exchange";
-import { UseControl } from "./Publication";
 import { useEffect, useRef, useState } from "react";
 import {
-  BookOpen,
+  ArrowRight,
   Bookmark,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   FileText,
-  Library,
   FileUp,
-  Search,
-  Plus,
   NotebookPen,
-  ArrowRight,
+  Plus,
+  Search,
 } from "lucide-react";
-import { useUI, Modal, Title, Load, Empty, useData, type T } from "./ui";
-import type { Article, ImportOptions, Detail } from "./api";
+import type { Article, Detail, ImportOptions } from "./api";
+import { ArchiveCard } from "./Exchange";
+import { UseControl } from "./Publication";
+import { Empty, Load, Modal, Title, useData, useUI, type T } from "./ui";
 
 type Guide = {
   score: number;
@@ -330,9 +329,9 @@ function Reader({
       .join(" · ");
   const missing = t("未知", "Unknown");
   return (
-    <article className="pane stack research-paper">
+    <article className="stack research-paper">
       <div className="row between wrap">
-        <button className="link" onClick={close}>
+        <button className="quiet" onClick={close}>
           <ChevronLeft />
           {t("研究列表", "Library")}
         </button>
@@ -458,7 +457,6 @@ function Reader({
       <UseControl key={a.evidence_id} reference={a.evidence_id} />
       <div className="study-guide">
         <strong>
-          <BookOpen />
           {t("阅读提示", "Reading guide")} · {guide.score}{" "}
           {guide.reasons.join(" / ")}
         </strong>
@@ -530,7 +528,6 @@ function Reader({
           <h3>{t("标题相似，未自动合并", "Similar titles, still separate")}</h3>
           {book.similar.map(([score, key, title]) => (
             <button className="list-row" key={key} onClick={() => open(key)}>
-              <Library />
               <span>
                 {title}
                 <small>
@@ -619,8 +616,8 @@ export function Research() {
         />
       ) : (
         <>
-          <div className="row wrap study-filter">
-            <label>
+          <div className="row wrap toolbar">
+            <div className="searchbox">
               <Search />
               <input
                 type="search"
@@ -636,8 +633,9 @@ export function Research() {
                   seek(0);
                 }}
               />
-            </label>
+            </div>
             <button
+              className={favorites ? "soft" : ""}
               aria-pressed={favorites}
               onClick={() => {
                 toggle(!favorites);
@@ -674,16 +672,15 @@ export function Research() {
               </button>
             </Empty>
           ) : (
-            <div className="pane library">
+            <div className="library">
               {studies.data.slice(0, 100).map((s) => (
                 <button
                   className="list-row"
                   key={s.event_id}
                   onClick={() => select(s.event_id)}
                 >
-                  {s.starred ? <Bookmark fill="currentColor" /> : <FileText />}
                   <span>
-                    <strong>{s.title}</strong>
+                    {s.title}
                     <small>
                       {[
                         s.authors.join(", "),
@@ -693,13 +690,19 @@ export function Research() {
                         .filter(Boolean)
                         .join(" · ")}
                     </small>
-                    <small className="interest">
+                    <small>
                       {s.recommended.reasons.join(" / ")}
                       {s.recommended.score > 0
                         ? " · " + s.recommended.score
                         : ""}
                     </small>
                   </span>
+                  {s.starred && (
+                    <Bookmark
+                      fill="currentColor"
+                      aria-label={t("我的收藏", "Saved")}
+                    />
+                  )}
                   <ChevronRight />
                 </button>
               ))}

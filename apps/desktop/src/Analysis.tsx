@@ -1,14 +1,6 @@
 import { useState } from "react";
-import {
-  BrainCircuit,
-  Check,
-  KeyRound,
-  Eye,
-  RefreshCw,
-  SlidersHorizontal,
-  Network,
-} from "lucide-react";
-import { useUI, useData, Load, Modal, errorLabel } from "./ui";
+import { KeyRound, Eye, SlidersHorizontal, Network } from "lucide-react";
+import { useUI, useData, Load, Modal, errorLabel, Group } from "./ui";
 import type { Article } from "./api";
 
 type Price = {
@@ -220,9 +212,7 @@ export function AnalysisPanel({
   return (
     <section className="detail-section stack">
       <div className="row between wrap">
-        <h3>
-          <BrainCircuit /> {t("辅助分析", "Assisted analysis")}
-        </h3>
+        <h3>{t("辅助分析", "Assisted analysis")}</h3>
         {!asOf && (
           <button className="quiet" onClick={() => go("settings")}>
             <SlidersHorizontal />
@@ -451,10 +441,12 @@ export function AnalysisPanel({
             .filter((v) => !!v)
             .map((a) => (
               <div key={a!.id} className="analysis">
-                <strong>{a!.model}</strong>
-                <small>
-                  {format(a!.at)} · {purposeLabel(a!)}
-                </small>
+                <div className="row between wrap">
+                  <strong>{a!.model}</strong>
+                  <small>
+                    {format(a!.at)} · {purposeLabel(a!)}
+                  </small>
+                </div>
                 {a!.brief?.claims.map((claim, i) => (
                   <div key={i}>
                     {different &&
@@ -517,17 +509,27 @@ export function AnalysisPanel({
 }
 
 export function ModelSettings() {
-  const { call, cycle } = useUI();
+  const { call, cycle, t } = useUI();
   const request = useData(() => call("models", {}), [cycle]);
   // A refresh initially retains the last fetched value. Remount after the
   // saved configuration arrives, never in response to an unrelated audit.
-  return request.data && !request.error ? (
-    <ConfigForm
-      key={JSON.stringify(request.data.config)}
-      initial={request.data}
-    />
-  ) : (
-    <Load {...request} />
+  return (
+    <Group
+      title={t("模型与应用预算", "Models and app budget")}
+      note={t(
+        "清单和私人笔记不会发给模型。",
+        "Inventory and private notes are never sent to a model.",
+      )}
+    >
+      {request.data && !request.error ? (
+        <ConfigForm
+          key={JSON.stringify(request.data.config)}
+          initial={request.data}
+        />
+      ) : (
+        <Load {...request} />
+      )}
+    </Group>
   );
 }
 function ConfigForm({ initial }: { initial: Models }) {
@@ -549,7 +551,7 @@ function ConfigForm({ initial }: { initial: Models }) {
   const b = initial.budget;
   return (
     <form
-      className="pane stack"
+      className="stack"
       onSubmit={(e) => {
         e.preventDefault();
         call("model_config", {
@@ -568,7 +570,6 @@ function ConfigForm({ initial }: { initial: Models }) {
           .catch(fail);
       }}
     >
-      <h2>{t("模型与应用预算", "Models and app budget")}</h2>
       <label>
         {t("处理策略", "Processing mode")}
         <select
@@ -638,20 +639,22 @@ function ConfigForm({ initial }: { initial: Models }) {
               <option key={s}>{s}</option>
             ))}
           </datalist>
-          <button
-            type="button"
-            onClick={() =>
-              call("model_probe", {})
-                .then((a) => {
-                  setAvailable(a);
-                  notify(a.slice(0, 4).join(" · "));
-                })
-                .catch(fail)
-            }
-          >
-            <Network />
-            {t("测试已保存的本机连接", "Test saved local connection")}
-          </button>
+          <div className="row">
+            <button
+              type="button"
+              onClick={() =>
+                call("model_probe", {})
+                  .then((a) => {
+                    setAvailable(a);
+                    notify(a.slice(0, 4).join(" · "));
+                  })
+                  .catch(fail)
+              }
+            >
+              <Network />
+              {t("测试已保存的本机连接", "Test saved local connection")}
+            </button>
+          </div>
           <label>
             {t("提示模板版本", "Template version")}
             <input
@@ -759,43 +762,56 @@ function ConfigForm({ initial }: { initial: Models }) {
               </label>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() =>
-              call("credential", { clear: false }).then(refresh).catch(fail)
-            }
-          >
-            <KeyRound />
-            {t(
-              "从已有凭据文件导入系统凭据库",
-              "Import existing key file into OS credential store",
-            )}
-          </button>
         </>
       )}
-      {initial.credential && (
-        <button
-          type="button"
-          onClick={() => {
-            if (
-              confirm(
-                t(
-                  "清除此工作区的系统凭据？",
-                  "Remove the OS credential for this workspace?",
-                ),
-              )
-            )
-              call("credential", { clear: true }).then(refresh).catch(fail);
-          }}
-        >
-          {t("清除项目密钥", "Clear project key")}
-        </button>
+      {(c.mode === "public_cloud" || initial.credential) && (
+        <div className="row wrap">
+          {c.mode === "public_cloud" && (
+            <button
+              type="button"
+              onClick={() =>
+                call("credential", { clear: false }).then(refresh).catch(fail)
+              }
+            >
+              <KeyRound />
+              {t(
+                "从已有凭据文件导入系统凭据库",
+                "Import existing key file into OS credential store",
+              )}
+            </button>
+          )}
+          {initial.credential && (
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  confirm(
+                    t(
+                      "清除此工作区的系统凭据？",
+                      "Remove the OS credential for this workspace?",
+                    ),
+                  )
+                )
+                  call("credential", { clear: true }).then(refresh).catch(fail);
+              }}
+            >
+              {t("清除项目密钥", "Clear project key")}
+            </button>
+          )}
+        </div>
       )}
-      <small>
-        {t("本月使用（含预留）", "Month including holds")} {dollars(b.period)} ·{" "}
-        {t("今日", "Today")} {dollars(b.day)} · {t("待结算", "Pending")}{" "}
-        {dollars(b.pending)}
-      </small>
+      <dl className="figures">
+        {[
+          [t("本月使用（含预留）", "Month including holds"), b.period],
+          [t("今日", "Today"), b.day],
+          [t("待结算", "Pending"), b.pending],
+        ].map(([name, amount]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{dollars(Number(amount))}</dd>
+          </div>
+        ))}
+      </dl>
       {b.halted && (
         <p className="danger">
           {errorLabel(t, { code: b.halted })} ·{" "}
@@ -814,7 +830,7 @@ function ConfigForm({ initial }: { initial: Models }) {
         </small>
       )}
       {b.entries.map((e) => (
-        <div className="row between wrap" key={e.id}>
+        <div className="ledger" key={e.id}>
           <details>
             <summary>
               {format(e.at)} · {e.model} ·{" "}
@@ -875,11 +891,8 @@ function ConfigForm({ initial }: { initial: Models }) {
           )}
         </div>
       ))}
-      <div className="right">
-        <button className="primary">
-          <Check />
-          {t("保存模型设置", "Save models")}
-        </button>
+      <div className="row">
+        <button className="primary">{t("保存模型设置", "Save models")}</button>
       </div>
     </form>
   );

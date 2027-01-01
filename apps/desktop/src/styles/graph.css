@@ -1,0 +1,277 @@
+/* Evidence around one node */
+
+.graph-tools {
+  gap: 10px 12px;
+  margin-bottom: 20px;
+}
+
+.graph-tools input[type="text"] {
+  width: 238px;
+}
+
+.graph-tools .view {
+  gap: 16px;
+  margin-left: auto;
+}
+
+.graph-tools .check {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.trail {
+  gap: 4px 10px;
+  font-size: 13px;
+}
+
+.trail .link:last-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.trail .link:first-child {
+  margin-right: 6px;
+}
+
+.graph-pane > .notice {
+  margin-bottom: 12px;
+}
+
+.graph-pane > .notice button:first-of-type {
+  margin-left: auto;
+}
+
+.graph-meta {
+  margin: 10px 0 12px;
+}
+
+.diagram {
+  max-height: max(360px, calc(100vh - 318px));
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--sunken);
+}
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 10px 14px;
+}
+
+.diagram text {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.diagram svg svg {
+  min-width: 0;
+  padding: 0;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.diagram .kind {
+  fill: var(--ink-3);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.diagram [role="button"] {
+  outline: 0;
+  cursor: pointer;
+}
+
+.graph-node rect {
+  fill: var(--sheet);
+  stroke: var(--line-2);
+  transition: stroke var(--swift);
+}
+
+.graph-node:hover rect {
+  stroke: var(--ink-3);
+}
+
+.graph-hub rect {
+  fill: var(--fill);
+}
+
+.graph-hub text {
+  fill: var(--on-fill);
+}
+
+.graph-hub .kind {
+  fill: var(--on-fill);
+  opacity: 0.68;
+}
+
+.diagram .graph-hub svg {
+  color: var(--on-fill);
+  opacity: 0.8;
+}
+
+.wire {
+  fill: none;
+  stroke: var(--teal-mark);
+  stroke-width: 1.5;
+}
+
+.reach {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+}
+
+.graph-edge rect {
+  fill: var(--sunken);
+  transition: fill var(--swift);
+}
+
+.diagram .graph-edge text {
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.diagram .graph-edge .state {
+  fill: var(--teal);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.arr {
+  fill: var(--teal-mark);
+}
+
+.uncertain .wire {
+  stroke: var(--bronze-mark);
+  stroke-dasharray: 5 4;
+}
+
+.arr.uncertain {
+  fill: var(--bronze-mark);
+}
+
+.diagram .uncertain .state {
+  fill: var(--bronze);
+}
+
+.retired .wire {
+  stroke: var(--ink-3);
+  stroke-dasharray: 0.1 4.5;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.arr.retired {
+  fill: var(--ink-3);
+}
+
+.diagram .retired .state {
+  fill: var(--ink-3);
+}
+
+.graph-edge:hover rect,
+.graph-edge:focus-visible rect {
+  fill: var(--press);
+}
+
+.graph-edge:hover .wire,
+.graph-edge:focus-visible .wire {
+  stroke-width: 2.5;
+}
+
+.diagram [role="button"]:focus-visible rect {
+  stroke: var(--iris);
+  stroke-width: 2;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  margin-top: 14px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+.legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend svg {
+  width: 30px;
+  height: 8px;
+}
+
+/* One relationship */
+
+.triple {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.triple button {
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+
+.triple button:disabled {
+  border-color: var(--fill);
+  background: var(--fill);
+  color: var(--on-fill);
+  opacity: 1;
+}
+
+.triple > span:not(.badge) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.triple > span > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.triple .badge {
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .graph-tools .view {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .graph-tools form {
+    width: 100%;
+  }
+
+  .graph-tools input[type="text"] {
+    flex: 1;
+    width: auto;
+  }
+
+  .graph-tools select.fit {
+    width: 100%;
+  }
+}

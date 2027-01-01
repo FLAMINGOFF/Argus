@@ -1,14 +1,13 @@
-import { ExportReport } from "./Publication";
 import { useState } from "react";
 import {
-  CalendarDays,
-  Newspaper,
-  Download,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
-  ArrowUpRight,
+  Download,
+  Newspaper,
 } from "lucide-react";
-import { useData, useUI, Load, Empty, Title } from "./ui";
+import { ExportReport } from "./Publication";
+import { Empty, Load, Title, useData, useUI } from "./ui";
 export type Kind = "daily" | "weekly" | "monthly";
 export type Report = {
   id: string;
@@ -150,13 +149,8 @@ export function Reports() {
           " · " +
           t("应用下次启动补发", "Catch up at next launch")
         }
-      >
-        <button className="primary" disabled={busy} onClick={generate}>
-          <Newspaper />
-          {t("生成简报", "Generate")}
-        </button>
-      </Title>
-      <div className="columns">
+      />
+      <div className="columns generator">
         <label>
           {t("报告类型", "Report type")}
           <select
@@ -183,6 +177,10 @@ export function Reports() {
             onChange={(e) => setAt(e.target.value)}
           />
         </label>
+        <button className="primary" disabled={busy} onClick={generate}>
+          <Newspaper />
+          {t("生成简报", "Generate")}
+        </button>
       </div>
       {!list.data || !!list.error ? (
         <Load {...list} />
@@ -197,9 +195,11 @@ export function Reports() {
         </Empty>
       ) : (
         <div className="report-layout">
-          <section className="pane stack">
-            <h2>{t("历史归档", "Archive")}</h2>
-            {list.pager(() => select(undefined))}
+          <section className="archive">
+            <div className="row between">
+              <h2>{t("历史归档", "Archive")}</h2>
+              {list.pager(() => select(undefined))}
+            </div>
             <div className="report-index scroll" key={list.data.items[0]?.id}>
               {list.data.items.map((x) => (
                 <button
@@ -208,7 +208,6 @@ export function Reports() {
                   key={x.id}
                   onClick={() => select(x.id)}
                 >
-                  <CalendarDays />
                   <span>
                     {x.title}
                     <small>
@@ -223,14 +222,17 @@ export function Reports() {
           {!r ? (
             <Load {...full} />
           ) : (
-            <article key={r.id} className="pane stack report">
+            <article key={r.id} className="report">
               <div className="row between wrap">
-                <h1>{r.body.title}</h1>
+                <small>
+                  {format(r.at)} · {r.body.period.key} · v{r.revision}
+                </small>
                 <button onClick={() => show(true)}>
                   <Download />
                   {t("导出公开版", "Export public copy")}
                 </button>
               </div>
+              <h1>{r.body.title}</h1>
               {exporting && (
                 <ExportReport key={r.id} id={r.id} close={() => show(false)} />
               )}
@@ -242,9 +244,6 @@ export function Reports() {
                   <small>{r.body.gaps.join(", ")}</small>
                 </details>
               )}
-              <small>
-                {format(r.at)} · {r.body.period.key} · v{r.revision}
-              </small>
               {r.body.sections.map((s, i) => (
                 <section key={i}>
                   <h3>{s.heading}</h3>
@@ -252,25 +251,30 @@ export function Reports() {
                     <p key={i}>{line}</p>
                   ))}
                   {s.refs.map((ref) => (
-                    <small key={ref}>[{ref}]</small>
+                    <small key={ref} className="ref">
+                      [{ref}]
+                    </small>
                   ))}
                 </section>
               ))}
-              <h3>{t("资料来源", "Sources")}</h3>
-              {r.body.sources.map((s) => (
-                <div key={s.reference}>
-                  <button
-                    className="link"
-                    onClick={() => go("feed", s.event_id, s.observed_at)}
-                  >
-                    {s.title} <ArrowUpRight />
-                  </button>
-                  <small>
-                    {s.source} · {s.reference} · {format(s.observed_at)}
-                  </small>
-                  <small>{s.url}</small>
-                </div>
-              ))}
+              <section className="sources">
+                <h3>{t("资料来源", "Sources")}</h3>
+                {r.body.sources.map((s) => (
+                  <div key={s.reference}>
+                    <button
+                      className="link"
+                      onClick={() => go("feed", s.event_id, s.observed_at)}
+                    >
+                      {s.title} <ArrowUpRight />
+                    </button>
+                    <small>
+                      {s.source} · <span className="ref">{s.reference}</span> ·{" "}
+                      {format(s.observed_at)}
+                    </small>
+                    <small>{s.url}</small>
+                  </div>
+                ))}
+              </section>
               <small className="break">SHA-256 · {r.digest}</small>
             </article>
           )}

@@ -1,157 +1,64 @@
-import { Alerts } from "./Overview";
-import { Restore } from "./Recovery";
-import { ArchiveRestore } from "lucide-react";
-import { Exchange } from "./Exchange";
-import { FolderOutput } from "lucide-react";
-import { Graph } from "./Graph";
-import { Network } from "lucide-react";
-import { Assets, Tasks } from "./Assets";
-import { Reports } from "./Reports";
-import { Research } from "./Research";
-import { Newspaper, Library } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowRight,
-  Plus,
-  Play,
-  UsersRound,
-  ChevronDown,
-  Search,
-  PanelLeft,
-  Bell,
-  LayoutDashboard,
-  Radio,
-  HardDrive,
-  ListChecks,
-  Settings2,
-  CloudOff,
-  Cloud,
-  Upload,
-  Globe2,
-  FolderOpen,
-  ChevronRight,
-  Clock3,
-  Languages,
-  Database,
+  ArchiveRestore,
   ArrowLeft,
+  ArrowRight,
+  Bell,
+  ChevronRight,
+  ChevronsUpDown,
+  Clock3,
+  Cloud,
+  CloudOff,
+  FolderOpen,
+  FolderOutput,
+  Globe2,
+  HardDrive,
+  Languages,
+  LayoutDashboard,
+  Library,
+  ListChecks,
   LockKeyhole,
-  X,
+  Network,
+  Newspaper,
+  PanelLeft,
+  Play,
+  Plus,
+  Radio,
   RefreshCw,
+  Search,
+  Settings2,
+  Upload,
+  UsersRound,
+  X,
 } from "lucide-react";
-import { connect, type Home, type Workspace, type Failure } from "./api";
-import {
-  AppContext,
-  Modal,
-  useData,
-  type T,
-  type Page,
-  type UI,
-  useUI,
-  Empty,
-  Load,
-  errorLabel,
-} from "./ui";
-import { Today, Feed } from "./Feed";
-import { ImportBox, SourcePage, Settings } from "./Manage";
-import "./style.css";
-
-function Brand() {
-  return (
-    <span className="brand">
-      <svg
-        viewBox="0 0 44 44"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <path d="M38 14A18 18 0 1 1 29 5M32 19A10.5 10.5 0 1 1 23 11.5M22 22L38 6" />
-        <circle cx="22" cy="22" r="2.8" fill="currentColor" />
-        <circle cx="38" cy="6" r="1.6" fill="currentColor" />
-      </svg>
-      ARGUS
-    </span>
-  );
-}
-
-function Radar() {
-  return (
-    <svg viewBox="0 0 490 490" className="radar" aria-hidden="true">
-      <defs>
-        <radialGradient id="glow">
-          <stop stopColor="#28dfbc" stopOpacity=".25" />
-          <stop offset="1" stopColor="#1ac9a4" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="sweep" x1=".3" y1=".05" x2=".78" y2=".9">
-          <stop stopColor="#48f6c6" stopOpacity="0" />
-          <stop offset="1" stopColor="#48f6c6" stopOpacity=".35" />
-        </linearGradient>
-      </defs>
-      <circle cx="245" cy="245" r="240" fill="url(#glow)" />
-      <g stroke="#68d7c1" fill="none">
-        {[41, 82, 123, 164, 205].map((r, i) => (
-          <circle
-            key={i}
-            cx="245"
-            cy="245"
-            r={r}
-            opacity={i === 4 ? 0.42 : 0.23}
-          />
-        ))}
-        {Array.from({ length: 72 }, (_, i) => (
-          <path
-            key={i}
-            d={i % 6 === 0 ? "M245 26V41" : "M245 33V39"}
-            opacity={i % 6 === 0 ? 0.6 : 0.24}
-            transform={"rotate(" + i * 5 + " 245 245)"}
-          />
-        ))}
-        {[0, 45, 90, 135].map((i) => (
-          <path
-            opacity=".26"
-            key={i}
-            d="M245 40V450"
-            strokeDasharray="3 4"
-            transform={"rotate(" + i + " 245 245)"}
-          />
-        ))}
-      </g>
-      <path d="M245 245L236 40A205 205 0 0 1 425 147Z" fill="url(#sweep)" />
-      <path d="M245 245L425 147" stroke="#70f8d1" strokeWidth="1.7" />
-      <g fill="#79ffdc">
-        {[
-          [245, 245],
-          [334, 196],
-          [152, 148],
-          [112, 304],
-          [291, 357],
-          [369, 275],
-          [267, 124],
-          [186, 286],
-        ].map(([cx, cy], i) => (
-          <g key={i}>
-            <circle cx={cx} cy={cy} r={i < 2 ? 4 : 2.7} />
-            <circle cx={cx} cy={cy} r={i === 1 ? 17 : 8} opacity=".14" />
-            {i === 1 && (
-              <circle
-                cx={cx}
-                cy={cy}
-                r={25}
-                fill="none"
-                stroke="#70f8d1"
-                opacity=".48"
-              />
-            )}
-          </g>
-        ))}
-      </g>
-    </svg>
-  );
-}
+import { connect, type Failure, type Home, type Workspace } from "./api";
+import { Assets, Tasks } from "./Assets";
+import { Brand, Tail } from "./Brand";
+import { Exchange } from "./Exchange";
+import { Feed, Today } from "./Feed";
+import { Graph } from "./Graph";
+import { ImportBox, Settings, SourcePage } from "./Manage";
+import { Alerts } from "./Overview";
+import { Restore } from "./Recovery";
+import { Reports } from "./Reports";
+import { Research } from "./Research";
 import { TeamConnect, TeamShell } from "./Team";
 import type { Identity } from "./teamApi";
+import {
+  AppContext,
+  Empty,
+  errorLabel,
+  Load,
+  Modal,
+  useData,
+  useUI,
+  type Page,
+  type T,
+  type UI,
+} from "./ui";
+import "./style.css";
+
 const bootstrap = connect("");
 function Launcher({ enter }: { enter: (p: Workspace) => void }) {
   const [identity, signed] = useState<Identity>();
@@ -206,196 +113,182 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
     );
   return (
     <div className="launcher">
-      <div className="welcome">
-        <div className="lead">
-          <div className="row between">
-            <Brand />
-            <span className="version">v7.0</span>
-          </div>
-          <Radar />
-          <div className="lead-copy">
-            <p className="eyebrow">SECURITY INTELLIGENCE</p>
-            <h1>{t("看清每一次变化", "See what changed")}</h1>
-            <p>
-              {t(
-                "追踪安全公告，核对软件版本，用证据确认修复。",
-                "Trace advisories, check installed versions and verify each fix with evidence.",
-              )}
-            </p>
-          </div>
+      <Tail />
+      <section className="start">
+        <div className="row between">
+          <Brand />
+          <button className="quiet" onClick={() => setEn(!en)}>
+            <Languages />
+            {en ? "简体中文" : "English"}
+          </button>
         </div>
-        <section className="start">
-          <div className="right">
-            <button className="quiet" onClick={() => setEn(!en)}>
-              <Languages />
-              {en ? "简体中文" : "English"}
-            </button>
-          </div>
-          <div className="start-content">
-            {mode ? (
-              <>
-                <button
-                  className="link"
-                  disabled={busy}
-                  onClick={() => {
-                    setMode(undefined);
-                    setError(null);
+        <div className="start-content">
+          {mode ? (
+            <>
+              <button
+                className="link"
+                disabled={busy}
+                onClick={() => {
+                  setMode(undefined);
+                  setError(null);
+                }}
+              >
+                <ArrowLeft />
+                {t("返回", "Back")}
+              </button>
+              <h1>
+                {mode === "team"
+                  ? t("连接团队", "Connect to team")
+                  : mode === "restore"
+                    ? t("从备份恢复", "Restore from backup")
+                    : t("创建本地工作区", "Create a local workspace")}
+              </h1>
+              {mode === "create" ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void create(false);
                   }}
+                  className="stack"
                 >
-                  <ArrowLeft />
-                  {t("返回", "Back")}
-                </button>
-                <h1>
-                  {mode === "team"
-                    ? t("连接团队", "Connect to team")
-                    : mode === "restore"
-                      ? t("从备份恢复", "Restore from backup")
-                      : t("创建本地工作区", "Create a local workspace")}
-                </h1>
-                {mode === "create" ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void create(false);
-                    }}
-                    className="stack"
-                  >
-                    <label>
-                      {t("工作区名称", "Workspace name")}
-                      <input
-                        required
-                        autoFocus
-                        maxLength={64}
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder={t(
-                          "例如，个人项目",
-                          "e.g. Personal projects",
-                        )}
-                      />
-                    </label>
-                    <p className="muted">
-                      {t(
-                        "每个工作区独立保存数据。默认使用墨尔本时区，联网和模型均关闭。",
-                        "Separate local database. Starts offline with Melbourne time and models disabled.",
+                  <label>
+                    {t("工作区名称", "Workspace name")}
+                    <input
+                      required
+                      autoFocus
+                      maxLength={64}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={t(
+                        "例如，个人项目",
+                        "e.g. Personal projects",
                       )}
-                    </p>
-                    <button className="primary" disabled={busy || !name.trim()}>
-                      {t("创建并进入", "Create and open")}
-                      <ArrowRight />
-                    </button>
-                  </form>
-                ) : mode === "restore" ? (
-                  <Restore t={t} enter={enter} busy={busy} setBusy={setBusy} />
-                ) : (
-                  <TeamConnect
-                    t={t}
-                    enter={signed}
-                    busy={busy}
-                    setBusy={setBusy}
-                  />
-                )}
-              </>
-            ) : (
-              <>
-                <h1>{t("选择工作区", "Choose a workspace")}</h1>
-                <p className="muted">
-                  {t(
-                    "从本机资料开始，或先体验一次公告回放。",
-                    "Start with local data or explore an advisory replay.",
-                  )}
-                </p>
-                {profiles.loading ? (
-                  <p role="status">…</p>
-                ) : profiles.error ? (
-                  <button onClick={profiles.retry}>
-                    <RefreshCw />
-                    {t("重试", "Retry")}
+                    />
+                  </label>
+                  <p className="muted">
+                    {t(
+                      "每个工作区独立保存数据。默认使用墨尔本时区，联网和模型均关闭。",
+                      "Separate local database. Starts offline with Melbourne time and models disabled.",
+                    )}
+                  </p>
+                  <button className="primary" disabled={busy || !name.trim()}>
+                    {t("创建并进入", "Create and open")}
+                    <ArrowRight />
                   </button>
-                ) : (
-                  <div className="choices">
-                    {profiles.data
-                      ?.filter((p) => !p.demo)
-                      .map((p) => (
-                        <button key={p.id} onClick={() => enter(p)}>
-                          <FolderOpen />
-                          <span>
-                            {p.name}
-                            <small>{t("本地工作区", "Local workspace")}</small>
-                          </span>
-                          <ChevronRight />
-                        </button>
-                      ))}
-                    <button
-                      className="featured"
-                      disabled={busy}
-                      onClick={() => void create(true)}
-                    >
-                      <Play />
-                      <span>
-                        {t("体验演示", "Explore demo")}
-                        <small>
-                          {t(
-                            "回放 SC-042 从发布到修复的过程",
-                            "Replay SC-042 from disclosure to verification",
-                          )}
-                        </small>
-                      </span>
-                      <ArrowRight />
-                    </button>
-                    <button onClick={() => setMode("create")}>
-                      <Plus />
-                      <span>
-                        {t("创建本地工作区", "Create a local workspace")}
-                        <small>
-                          {t(
-                            "独立数据库，离线可用",
-                            "Private local database, works offline",
-                          )}
-                        </small>
-                      </span>
-                      <ChevronRight />
-                    </button>
-                    <button onClick={() => setMode("team")}>
-                      <UsersRound />
-                      <span>
-                        {t("连接团队", "Connect to team")}
-                        <small>
-                          {t(
-                            "通过自托管服务登录",
-                            "Sign in to a self-hosted server",
-                          )}
-                        </small>
-                      </span>
-                      <ChevronRight />
-                    </button>
-                  </div>
+                </form>
+              ) : mode === "restore" ? (
+                <Restore t={t} enter={enter} busy={busy} setBusy={setBusy} />
+              ) : (
+                <TeamConnect
+                  t={t}
+                  enter={signed}
+                  busy={busy}
+                  setBusy={setBusy}
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <h1>{t("选择工作区", "Choose a workspace")}</h1>
+              <p className="muted">
+                {t(
+                  "追踪安全公告，核对软件版本，用证据确认修复。",
+                  "Trace advisories, check installed versions and verify each fix with evidence.",
                 )}
-                <button
-                  className="link"
-                  disabled={busy}
-                  onClick={() => setMode("restore")}
-                >
-                  <ArchiveRestore />
-                  {t("从备份恢复", "Restore from backup")}
-                </button>
-              </>
-            )}
-            {error != null && (
-              <p className="danger" role="alert">
-                {errorLabel(t, error)}
               </p>
-            )}
-          </div>
-          <p className="foot">
-            <LockKeyhole />
+              {profiles.loading ? (
+                <p role="status">…</p>
+              ) : profiles.error ? (
+                <button onClick={profiles.retry}>
+                  <RefreshCw />
+                  {t("重试", "Retry")}
+                </button>
+              ) : (
+                <div className="choices">
+                  {profiles.data
+                    ?.filter((p) => !p.demo)
+                    .map((p) => (
+                      <button key={p.id} onClick={() => enter(p)}>
+                        <FolderOpen />
+                        <span>
+                          {p.name}
+                          <small>{t("本地工作区", "Local workspace")}</small>
+                        </span>
+                        <ChevronRight />
+                      </button>
+                    ))}
+                  <button
+                    className="featured"
+                    disabled={busy}
+                    onClick={() => void create(true)}
+                  >
+                    <Play />
+                    <span>
+                      {t("体验演示", "Explore demo")}
+                      <small>
+                        {t(
+                          "回放 SC-042 从发布到修复的过程",
+                          "Replay SC-042 from disclosure to verification",
+                        )}
+                      </small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                  <button onClick={() => setMode("create")}>
+                    <Plus />
+                    <span>
+                      {t("创建本地工作区", "Create a local workspace")}
+                      <small>
+                        {t(
+                          "独立数据库，离线可用",
+                          "Private local database, works offline",
+                        )}
+                      </small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                  <button onClick={() => setMode("team")}>
+                    <UsersRound />
+                    <span>
+                      {t("连接团队", "Connect to team")}
+                      <small>
+                        {t(
+                          "通过自托管服务登录",
+                          "Sign in to a self-hosted server",
+                        )}
+                      </small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                </div>
+              )}
+              <button
+                className="link"
+                disabled={busy}
+                onClick={() => setMode("restore")}
+              >
+                <ArchiveRestore />
+                {t("从备份恢复", "Restore from backup")}
+              </button>
+            </>
+          )}
+          {error != null && (
+            <p className="danger" role="alert">
+              {errorLabel(t, error)}
+            </p>
+          )}
+        </div>
+        <div className="foot">
+          <LockKeyhole />
+          <span>
             {t(
               "本地模式无需账号或 API 密钥",
               "No account or API key needed for local use",
             )}
-          </p>
-        </section>
-      </div>
+          </span>
+          <span className="version">v7.0</span>
+        </div>
+      </section>
     </div>
   );
 }
@@ -453,22 +346,26 @@ function SearchBox({ close }: { close: () => void }) {
         {results.error ? (
           <Load {...results} />
         ) : (
-          matches.map((item, i) => (
-            <button
-              className={"list-row " + (index === i ? "active" : "")}
-              key={item.id}
-              onClick={() => select(item.id)}
-            >
-              <span>
-                {item.title}
-                <small>{item.id}</small>
-              </span>
-              <ArrowRight />
-            </button>
-          ))
+          matches.length > 0 && (
+            <div>
+              {matches.map((item, i) => (
+                <button
+                  className={"list-row " + (index === i ? "active" : "")}
+                  key={item.id}
+                  onClick={() => select(item.id)}
+                >
+                  <span>
+                    {item.title}
+                    <small className="ref">{item.id}</small>
+                  </span>
+                  <ArrowRight />
+                </button>
+              ))}
+            </div>
+          )
         )}
         {!matches.length && !results.loading && (
-          <Empty search title={t("未找到相关公告", "No matching advisories")} />
+          <Empty title={t("未找到相关公告", "No matching advisories")} />
         )}
       </div>
     </Modal>
@@ -634,7 +531,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
   }, [locale, timeZone]);
   if (!home)
     return (
-      <div className="placeholder">
+      <div className="placeholder opening">
         {bootError ? (
           <>
             <p>{errorLabel(t, bootError)}</p>
@@ -649,6 +546,9 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
       </div>
     );
   const prefs = home.preferences;
+  const workspaceLabel = profile.demo
+    ? t("演示工作区", "Demo workspace")
+    : profile.name;
   const go: UI["go"] = (next, id, at) => {
     setMobile(false);
     setPage(next);
@@ -722,23 +622,21 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
             onClick={leave}
             className="workspace"
             title={t("切换工作区", "Switch workspace")}
+            aria-label={
+              t("切换工作区", "Switch workspace") + " · " + workspaceLabel
+            }
           >
             <span>
-              {profile.demo ? t("演示工作区", "Demo workspace") : profile.name}
+              {workspaceLabel}
+              {profile.demo ? (
+                <small className="demo-tag">{t("模拟数据", "Demo data")}</small>
+              ) : (
+                <small>{t("本地工作区", "Local workspace")}</small>
+              )}
             </span>
-            <ChevronDown />
+            <ChevronsUpDown />
           </button>
-          <button className="global-search" onClick={() => show("search")}>
-            <Search />
-            <span>
-              {t("搜索公告、产品或编号", "Search advisories or products")}
-            </span>
-            <kbd>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl"} K</kbd>
-          </button>
-          <div className="row header-tools">
-            {profile.demo && (
-              <span className="demo-tag">{t("模拟数据", "Demo data")}</span>
-            )}
+          <div className="header-tools">
             <button
               className="icon"
               title={t("提醒记录", "Notifications")}
@@ -748,14 +646,22 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
               <Bell />
               {home.notifications > 0 && !prefs.muted && <i />}
             </button>
-            <button
-              className="avatar"
-              onClick={leave}
-              aria-label={t("切换工作区", "Switch workspace")}
-            >
-              {profile.demo ? "D" : profile.name.slice(0, 1).toUpperCase()}
-            </button>
           </div>
+          <button
+            className="global-search"
+            aria-label={t(
+              "搜索公告、产品或编号",
+              "Search advisories or products",
+            )}
+            onClick={() => show("search")}
+          >
+            <Search />
+            <span>
+              {t("搜索", "Search")}
+              <i>{t("公告、产品或编号", " advisories or products")}</i>
+            </span>
+            <kbd>{navigator.platform.includes("Mac") ? "⌘" : "Ctrl"} K</kbd>
+          </button>
         </header>
         {mobile && <div className="scrim" onClick={() => setMobile(false)} />}
         <aside className={"sidebar " + (mobile ? "reveal" : "")}>
@@ -774,11 +680,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
             {link("settings")}
           </nav>
           <div className="sidefoot">
-            <button
-              className="quiet"
-              disabled={!!asOf}
-              onClick={() => ui.openImport()}
-            >
+            <button disabled={!!asOf} onClick={() => ui.openImport()}>
               <Upload />
               {t("导入资料", "Import data")}
             </button>
