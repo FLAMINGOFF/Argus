@@ -15,10 +15,10 @@ cargo fetch --locked
 (cd apps/desktop && npm ci && npm exec -- prettier --check src tests && npm run build)
 ~~~
 
-## 第一组 · 交接、领域与应用
+## 第一组 · 验收基准、领域与应用
 
 ~~~sh
-python3 verify_handoff.py
+python3 scripts/check_acceptance.py --history
 python3 -m unittest discover -s tests -v
 python3 -m openapi_spec_validator contracts/team-v1.openapi.yaml
 python3 scripts/licenses.py --check
@@ -27,7 +27,8 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked -- --nocapture --test-threads=1
 ~~~
 
-- 交接校验核对原文件、Schema 与 72 条矩阵。身份单元测试只构造内存里的正反案例，无提交和远端写入。
+- [验收检查](../scripts/check_acceptance.py)核对[基准文件摘要](../acceptance/SHA256SUMS)、72 个用例、空白模板和实际证据。完整检出可加 `--history` 核对提交和跟踪文件。源码 ZIP 或浅克隆请省略此选项。
+- [样例测试](../tests/test_fixtures.py)独立检查两份 Schema、SC-042 五个时点和摘要引用。身份单元测试仅用本机模拟数据。7.0.0 的实测记录保留当时的命令，复验当前代码请使用本页命令。
 - 领域测试独立读取断言，生产输入只有公告号、产品和 events。测试覆盖 7 条主线输入的 5040 种排列及重复、缺版本分支和不同平台的第二套规则。回放依据观察时刻。
 - 应用测试使用真实 SQLite 或显式内存库。子进程在批次、分页和 PDF 发布中途非正常退出，重启后核对游标和完整性。单线程选项只控制测试间的并行度，单项内部仍使用并发线程及子进程。
 - 只查某一领域可使用 cargo test --locked -p argus-application --test inventory，替换末项为 [测试目录](../crates/application/tests) 中的文件名去掉 .rs。库内的租约、预算与崩溃用例另用 --lib 运行。

@@ -44,7 +44,7 @@ cargo run --locked -p argus-application --example ipc <<'INPUT'
 INPUT
 ~~~
 
-第二次请求看到更正公告，第三次请求只能看到前一版。测试断言使用[交接契约](../contracts/README.md)。正式应用没有加载测试期望的入口。
+第二次请求看到更正公告，第三次请求只能看到前一版。测试断言使用 [SC-042 回放契约](../contracts/README.md)。正式应用没有加载测试期望的入口。
 
 ## 团队 HTTP
 

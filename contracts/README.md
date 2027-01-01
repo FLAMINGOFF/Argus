@@ -31,33 +31,11 @@ Windows 在全部检查点均为 `unaffected`。验证 M1 时，复制截至 C3 
 
 ## 离线校验
 
-在交接包根目录运行。依赖 Python 3.11 或以上及支持 Draft 2020-12 的 `jsonschema`。命令只检查结构和本例的公开引用范围，实际行为需另跑应用集成测试。
+在仓库根目录使用 Python 3.11 或以上版本，先按[验证手册](../docs/testing.md)安装测试依赖。以下命令检查验收矩阵、证据路径、两份 Schema、五个回放时点和公开引文范围。
 
-```bash
-python3 - <<'PY'
-import json
-from pathlib import Path
-from jsonschema import Draft202012Validator as Validator
+~~~sh
+python3 scripts/check_acceptance.py
+python3 -m unittest discover -s tests -p 'test_fixtures.py' -v
+~~~
 
-def read(name):
-    return json.loads(Path(name).read_text(encoding="utf-8"))
-
-for name in ("sc-042", "ai-brief"):
-    schema = read(f"contracts/{name}.schema.json")
-    Validator.check_schema(schema)
-    Validator(schema).validate(read(f"fixtures/{name}.json"))
-
-brief = read("fixtures/ai-brief.json")
-case = read("fixtures/sc-042.json")
-assert brief["as_of"] == case["checkpoints"][2]["as_of"]
-assert brief["advisory_id"] == case["advisory_id"]
-assert brief["claims"]
-for claim in brief["claims"]:
-    refs = claim["evidence_refs"]
-    assert claim["text"].strip() and refs and len(set(refs)) == len(refs)
-    assert set(refs) <= {"adv-v1", "adv-v2"}
-    if claim["kind"] == "change":
-        assert set(refs) == {"adv-v1", "adv-v2"}
-print("Schemas, fixtures and public references OK")
-PY
-```
+[样例测试](../tests/test_fixtures.py)只检查输入及预期是否一致。要对照实际应用的输出，请运行[独立回放测试](../tests/replay_contract.py)。

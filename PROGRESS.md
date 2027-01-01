@@ -250,3 +250,9 @@
 - V7-06、07 已分别在 macOS 15.8.3 arm64 和 Windows Server 2025 x64 完成，含中文及空格的路径、首启、演示、检索、导出、重开及卸载保留应用数据。两端各两套独立资料。macOS 严格临时签名通过，未作 Developer ID 签名或公证。Windows 未签名。另在 Debian 13 无网络容器内用实际 WebKitGTK 窗口验证启动和重开。
 - 解压团队 ZIP，核对 6 层镜像、81 个摘要、79 份构建和部署输入，重新载入镜像。迁移、HTTPS、匿名拒绝、独立 PostgreSQL 恢复和拒绝覆盖均通过。三平台各 380 条计量通过，历史超限、环境及内存记录见[完整报告](docs/performance.md)。macOS 详情 P95 为 342.003 ms，接近 350 ms 上限。
 - V0-08、09 与 V7-09 最终构建复核通过。11:24:58 UTC 核对 GitHub 默认分支 main 的 43 个提交。初始网页上传签名有效，新增 42 次提交的作者和提交者均映射到 FLAMINGOFF。含匿名条目的全分页只有 User FLAMINGOFF，贡献数为 43。见[逐条核验](docs/evidence/github-build.txt)。安装与容量测试结束后只更新交付资料。最后一笔文档提交、远端收件及统计刷新记录随交付包单独提供。
+
+### 7.0.0 后的仓库整理
+
+- 从 `296583f` 同步完整历史。删去两份一次性启动说明，首页和手册直接使用验收目录的同一批截图。设计正文、带图 PDF、三份验收表和原始证据保留。程序、安装包与部署输入没有变化。
+- 将仍需校验的 10 份基准文件列入 [acceptance/SHA256SUMS](acceptance/SHA256SUMS)。编号、模板与摘要由 `python3 scripts/check_acceptance.py --history` 一起核对。两份 Schema、五个回放时点及引文范围随 `python3 -m unittest discover -s tests` 执行。早期日志和实测表保留原版本的命令。
+- 核对 72 个编号、120 份证据，20 项 Python 单元测试、OpenAPI 和工作流检查通过。`cargo test --locked -p argus-domain --test replay` 三项通过。`python3 tests/replay_contract.py` 的 12 条业务记录与归档逐字节一致。

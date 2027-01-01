@@ -10,6 +10,14 @@
 licenses/* text eol=lf
 THIRD_PARTY.md text eol=lf
 examples/*.json text eol=lf
+# Preserve the exact inputs checked by acceptance/SHA256SUMS on every platform.
+AGENTS.md text eol=lf
+Argus-Design-zh-CN.md text eol=lf
+acceptance/results-template.csv -text
+acceptance/verification.csv -text
+contracts/README.md text eol=lf
+contracts/*.schema.json text eol=lf
+fixtures/*.json text eol=lf
 *.mp4 binary
 # Retain byte-for-byte reports, including the final Markdown paragraph delimiter.
 docs/evidence/samples/** -text

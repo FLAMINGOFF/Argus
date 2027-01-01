@@ -1,12 +1,13 @@
-"""Check the identity and referential integrity of the 72-case evidence index.
+"""Verify pinned inputs and the 72-case evidence index.
 
 Does not decide whether any product test passed. With --history, a full Git
 checkout is required and all indexed commit IDs must be ancestors of HEAD.
 """
 
 import argparse
-from collections import Counter
 import csv
+import hashlib
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 import re
@@ -26,22 +27,48 @@ def require(condition, description):
         raise ValueError(description)
 
 
+def check_inputs():
+    """Paths in the manifest are relative to the repository root."""
+    seen = set()
+    for line in (ACCEPTANCE / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        digest, name = line.split("  ", 1)
+        path = ROOT / name
+        require(
+            not Path(name).anchor
+            and path.is_relative_to(ROOT)
+            and path.resolve() == path
+            and path.is_file(),
+            f"invalid reference path {name}",
+        )
+        require(path not in seen, f"duplicate reference {name}")
+        require(
+            hashlib.sha256(path.read_bytes()).hexdigest() == digest, f"changed {name}"
+        )
+        seen.add(path)
+    require(len(seen) == 10, "incomplete reference manifest")
+    print(f"Verified {len(seen)} reference checksums.")
+
+
 def check(history=False):
+    check_inputs()
     matrix, template, results = (
         read(f) for f in ("verification.csv", "results-template.csv", "results.csv")
     )
-    require(len(matrix) == len(results) == len(template) == 72, "invalid row count")
-    seen = set()
+    ids = [f"V{v}-{i:02d}" for v in range(8) for i in range(1, 10)]
+    require([row["id"] for row in matrix] == ids, "invalid case IDs or order")
+    columns = "id stage area preconditions action expected evidence".split()
     paths = set()
     for spec, blank, item in zip(matrix, template, results, strict=True):
         case = spec["id"]
+        require(list(spec) == columns, f"{case} wrong specification columns")
+        require(all(v and v.strip() for v in spec.values()), f"{case} empty criterion")
+        require(spec["stage"] == case.split("-")[0], f"{case} wrong stage")
         require(list(blank) == list(item), f"{case} wrong columns")
+        require(blank["status"] == "NOT_RUN", f"{case} nonblank template status")
         for field in ("id", "stage", "area"):
             require(
                 spec[field] == blank[field] == item[field], f"{case} changed {field}"
             )
-        require(case not in seen, f"{case} duplicate")
-        seen.add(case)
         status = item["status"]
         require(
             status in {"PASS", "FAIL", "BLOCKED", "NOT_RUN"}, f"{case} unknown status"

@@ -2,9 +2,11 @@
 
 Argus 是一款可离线运行的中英文安全情报桌面应用。导入一份公告和一份软件清单，就能核对哪些版本受影响。厂商更正公告后，可以看到哪些任务需要重开，也可以退回原来的时点检查当时的依据。
 
+Match security advisories to your software inventory and SBOMs, replay changes, and verify fixes. Works offline on Windows and macOS in English and Chinese.
+
 [中文手册](docs/manual-zh-CN.md) · [English quick start](docs/quickstart.md) · [构建与试装](docs/build.md) · [团队部署](deploy/README.md) · [验收结果](acceptance/results.csv) · [交付清单](docs/DELIVERY.md)
 
-![虚构公告 SC-042 在 12 月 29 日 08:30 的回放，macOS 需要升级，Windows 已满足](docs/images/replay.png)
+![虚构公告 SC-042 在 12 月 29 日 08:30 的回放，macOS 需要升级，Windows 已满足](docs/evidence/ui/reopened.png)
 
 ## 第一次使用
 
@@ -58,8 +60,7 @@ cargo test --locked --workspace
 7.0.0 已在 [macOS Apple Silicon](docs/evidence/native-aarch64-apple-darwin.json) 和 [Windows x64](docs/evidence/native-x86_64-pc-windows-msvc.json) 上完成原生试装、重开和卸载测试。macOS 应用为临时签名，未作 Developer ID 签名和公证。Windows 安装包未签名。测试包只适合受控环境。使用前核对[交付清单](docs/DELIVERY.md)的 SHA-256。应用未启用静默更新，不代你开通任何付费服务。
 
 - [数据处理、备份和回退](docs/data.md) · [接口](docs/api.md) · [已知限制](docs/limits.md) · [更新记录](CHANGELOG.md)
-- [需求映射](docs/requirements.md) · [性能及原始样本](docs/performance.md) · [验收矩阵](acceptance/verification.csv) · [实施记录](PROGRESS.md)
+- [设计规范](Argus-Design-zh-CN.md) · [带图 PDF](Argus-Design-zh-CN.pdf) · [需求映射](docs/requirements.md) · [验收矩阵](acceptance/verification.csv)
+- [性能及原始样本](docs/performance.md) · [实施记录](PROGRESS.md)
 - [验证手册](docs/testing.md) · [公开来源实测](docs/source-checks.md) · [本机模型实测](docs/inference.md)
 - [第三方许可和来源](THIRD_PARTY.md) · [依赖版本与完整性](licenses/dependencies.tsv) · [第三方声明](licenses/THIRD-PARTY-NOTICES.txt)
-
-[原始设计](Argus-Design-zh-CN.md)与[交接说明](START_HERE.md)保留了实施前的范围。核对实际功能和验证状态请使用本页与验收记录。

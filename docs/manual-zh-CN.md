@@ -25,7 +25,7 @@
 2. 选择「设备清单 · CSV」，导入 [02-inventory.csv](../examples/quickstart/02-inventory.csv)。预览应显示三个组件、一个未知版本。打开 **处置任务**。lab-red 的 1.2.10 在受影响范围，且标为关键资产，所以排在 P1。lab-blue 的 1.3.0 已达到要求。lab-green 缺实测版本，需要核实。
 3. 再导入 [03-follow-up.csv](../examples/quickstart/03-follow-up.csv)。lab-red 已验证，lab-green 的 1.1.9 低于范围下界。点开 lab-red 检查两次判断。再次导入较早的第二份文件，应该提示重复，最新版本不变。
 
-![练习清单显示三种状态](images/quickstart.png)
+![练习清单显示三种状态](evidence/ui/quickstart.png)
 
 每次也可以粘贴相同的 UTF-8 文本。演示文件中的 example.invalid 是保留的示例域名，无需打开。来源文件改变后应重新预览。预览仅在本次应用进程中有效，15 分钟后过期，最多缓存八份。导入大批量清单时可以在提交前选择取消。进入最终提交后请等待结果。取消不会撤销先前已完成的其他批次。
 
