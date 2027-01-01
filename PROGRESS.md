@@ -86,3 +86,8 @@
 
 - 导入确认使用后台线程。在写入、重算过程中无需等待 SQLite 写锁就能查看进度和按尝试号取消。提交阶段拒绝迟到的取消。发生取消时整批回滚，重试仍校验文件。cargo test --locked -p argus-application --test import_job -- --nocapture 实测重算 1/800 时取消，原图未改变且清单和提醒均未新增，再次确认只写入一次。浏览器与并发 IPC 已完成 1 万条 CSV 的中途取消。单一 PDF 原件保存不提供中途取消。
 - 发布模式 benchmark 在真实导入、投影和索引路径建立合成库。种子 764203，10 万修订、2 万组件、2 万事件、3 千任务、30 万关系。容量断言全部通过，界面预跑核对 120 节点、240 条边及表格行数。下一步由 scripts/performance.py 记录全量分布。
+
+### 首轮测量与原生启动核验
+
+- d4100f2 的首次受控 Linux 发布构建测量 380 个样本。4 核配额、16 GiB、Chromium 和 Rust IPC。冷启动、检索、详情、图谱、整批导入含重算的 P95 分别为 906.553、216.532、105.363、317.286、5954.817 毫秒。原始数据暂存 artifacts/performance-1，交付前对候选版复测。
+- scripts/verify_package.py 可检查安装包。Windows 预构建经 7-Zip 提取、PE 和逐字节比对通过，未签名，尚未 Windows 安装。Linux 使用 scripts/container_check.py 在只读、无网络、非 root 的 Debian 容器运行真实 Tauri 发布程序。修正不可执行的临时目录后，中文空格路径首次启动与重开各 9 步均通过，独立校验 SQLite 及 PDF。此项只验证 Linux。macOS、Windows 的原生试装与构建放入只读工作流单独运行。

@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod selfcheck;
 use argus_application::*;
 use std::{path::PathBuf, sync::Arc};
 use tauri::{Manager, State};
@@ -82,20 +83,44 @@ fn main() {
         pdf_worker();
         return;
     }
-    tauri::Builder::default()
-        .setup(|app| {
-            let root = WorkspaceRoot::new(&app.path().app_data_dir()?)?;
-            let desktop = Arc::new(Desktop::new(root, Arc::new(Native)));
-            app.manage(desktop.clone());
-            std::thread::spawn(move || {
-                loop {
-                    let _ = desktop.tick();
-                    std::thread::sleep(std::time::Duration::from_secs(60));
-                }
-            });
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![request])
+    let check =
+        if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--offline-check")) {
+            let Some(run) = std::env::args_os()
+                .nth(2)
+                .and_then(|v| v.to_str().and_then(|s| uuid::Uuid::parse_str(s).ok()))
+            else {
+                std::process::exit(2);
+            };
+            Some(run)
+        } else {
+            None
+        };
+    let builder = tauri::Builder::default().setup(move |app| {
+        if let Some(run) = check {
+            return selfcheck::install(app, run);
+        }
+        let root = WorkspaceRoot::new(&app.path().app_data_dir()?)?;
+        let desktop = Arc::new(Desktop::new(root, Arc::new(Native)));
+        app.manage(desktop.clone());
+        std::thread::spawn(move || {
+            loop {
+                let _ = desktop.tick();
+                std::thread::sleep(std::time::Duration::from_secs(60));
+            }
+        });
+        Ok(())
+    });
+    let builder = if check.is_some() {
+        builder
+            .on_page_load(selfcheck::loaded)
+            .invoke_handler(tauri::generate_handler![
+                request,
+                selfcheck::finish_install_check
+            ])
+    } else {
+        builder.invoke_handler(tauri::generate_handler![request])
+    };
+    builder
         .run(tauri::generate_context!())
         .expect("Argus could not initialize the desktop runtime");
 }
