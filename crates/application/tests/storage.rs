@@ -269,3 +269,103 @@ fn history_rejects_writes() {
     let req=serde_json::from_value(json!({"op":"rebuild","workspace":"demo","as_of":"2026-12-28T08:30:00+11:00","request_id":"no"})).unwrap();
     assert_eq!(app.execute(req).unwrap_err().code, "read_only");
 }
+
+#[test]
+fn one_and_two_character_pages_match_exhaustive_revision_search() {
+    let dir = tempdir().unwrap();
+    let mut db = Store::open(&dir.path().join("search.db")).unwrap();
+    let first = sample().articles[0].clone();
+    let first_time = first.observed_at;
+    let mut batch = Batch::default();
+    for n in 0..137 {
+        let mut item = first.clone();
+        item.event_id = format!("UNRELATED-{n:04}");
+        item.external_id = item.event_id.clone();
+        item.evidence_id = format!("ref-{n:04}-1");
+        item.source = "only-publisher".into();
+        item.observed_at = first_time + chrono::Duration::minutes(n / 7);
+        item.title = "维护 % Ab".into();
+        item.text = if n == 1 || n == 118 {
+            "稀少".into()
+        } else {
+            "同名".into()
+        };
+        item.rules.clear();
+        item.aliases.clear();
+        batch.articles.push(item.clone());
+        if n % 3 == 0 {
+            item.revision += 1;
+            item.evidence_id = format!("ref-{n:04}-2");
+            item.text = "变更".into();
+            item.title = "新文".into();
+            item.observed_at += chrono::Duration::seconds(1);
+            batch.articles.push(item);
+        }
+    }
+    db.ingest("short-load", "fixture", &batch, now()).unwrap();
+    for (needle, expected) in [
+        (" 维护 ", 137),
+        ("%", 137),
+        ("aB", 137),
+        ("变", 46),
+        ("稀少", 2),
+        ("无", 0),
+    ] {
+        for oldest in [false, true] {
+            let mut actual = Query {
+                q: needle.into(),
+                limit: Some(9),
+                oldest,
+                ..Default::default()
+            };
+            let mut reference = Query {
+                source: "only-publisher".into(),
+                ..actual.clone()
+            };
+            let mut count = 0;
+            loop {
+                let fast = db.events(&actual, now()).unwrap();
+                let full = db.events(&reference, now()).unwrap();
+                assert_eq!(
+                    fast.items, full.items,
+                    "{needle}, oldest={oldest}, page begins at {count}"
+                );
+                assert_eq!(fast.next.is_some(), full.next.is_some());
+                count += fast.items.len();
+                assert!(count <= expected);
+                actual.cursor = fast.next;
+                reference.cursor = full.next;
+                if actual.cursor.is_none() {
+                    break;
+                }
+            }
+            assert_eq!(count, expected);
+        }
+    }
+    let topic = Query {
+        topic: "维护".into(),
+        limit: Some(7),
+        ..Default::default()
+    };
+    assert_eq!(db.events(&topic, now()).unwrap().items.len(), 7);
+    let mixed = Query {
+        q: "变".into(),
+        ..topic
+    };
+    // "维护" and "变" are on different revisions. Neither qualifies on its own.
+    assert!(db.events(&mixed, now()).unwrap().items.is_empty());
+    let past = Query {
+        q: "变".into(),
+        as_of: Some(first_time),
+        ..Default::default()
+    };
+    assert!(db.events(&past, now()).unwrap().items.is_empty());
+    let too_long = Query {
+        q: format!("{}变", " ".repeat(512)),
+        ..Default::default()
+    };
+    assert_eq!(
+        db.events(&too_long, now()).unwrap_err().code,
+        "invalid_query"
+    );
+}

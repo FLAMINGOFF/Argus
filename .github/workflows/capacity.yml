@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/capacity.yml'
       - 'crates/application/examples/benchmark.rs'
+      - 'crates/application/src/query.rs'
+      - 'crates/application/src/ipc.rs'
+      - 'apps/desktop/src/Feed.tsx'
       - 'scripts/performance.py'
       - 'apps/desktop/tests/performance.mjs'
       - 'apps/desktop/tests/harness.mjs'

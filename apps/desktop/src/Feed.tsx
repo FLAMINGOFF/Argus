@@ -223,8 +223,8 @@ export function Feed() {
   };
   const patch = (value: Query) => update({ ...q, ...value });
   useEffect(() => {
-    setPrev([]);
-    setQ((v) => ({ ...v, cursor: undefined }));
+    setPrev((items) => (items.length ? [] : items));
+    setQ((v) => (v.cursor ? { ...v, cursor: undefined } : v));
   }, [asOf, cycle]);
   useEffect(() => {
     if (asOf) expand(true);
@@ -516,7 +516,11 @@ function Details({
   back: () => void;
 }) {
   const { call, t, cycle, asOf, setTime, format, home, go, notify } = useUI();
-  const live = useData(() => call("detail", { id }), [cycle, id]);
+  // Only a historical frame needs a separate live response for its timeline.
+  const live = useData(
+    async () => (asOf ? call("detail", { id }) : undefined),
+    [cycle, id, !!asOf],
+  );
   const view = useData(
     async () => ({
       asOf,
@@ -543,15 +547,16 @@ function Details({
   // Refreshes for the same frame must preserve drafts and the chosen model.
   // Never display the previous frame while a new historical cutoff is loading.
   const d = view.data?.asOf === asOf ? view.data?.detail : undefined;
+  const timeline = asOf ? live.data : d;
   const times = new Map<
     number,
     { at: string; what: string; icon: typeof FileText }
   >();
-  for (const a of live.data?.articles ?? []) {
+  for (const a of timeline?.articles ?? []) {
     const at = a.observed_at,
       n = Date.parse(at);
     const reprints =
-      live.data?.articles.filter(
+      timeline?.articles.filter(
         (v) => v.kind === "reprint" && Date.parse(v.observed_at) === n,
       ).length ?? 0;
     const what =
@@ -578,7 +583,7 @@ function Details({
             : FileText,
     });
   }
-  for (const task of live.data?.frame.history ?? []) {
+  for (const task of timeline?.frame.history ?? []) {
     const n = Date.parse(task.updated_at);
     if (!times.has(n))
       times.set(n, {
@@ -611,6 +616,7 @@ function Details({
         <section className="timeline scroll">
           <div>{link}</div>
           <h2>{t("公告历史", "Timeline")}</h2>
+          {asOf && !!live.error && <Load {...live} />}
           <div className="timeline-list">
             {sequence.map(([n, { at, what, icon: Icon }]) => (
               <button

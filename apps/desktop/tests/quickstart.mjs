@@ -39,8 +39,21 @@ try {
   assert((await row("lab-red").innerText()).includes("P1"));
   await shot("quickstart");
   await nav(/情报流/);
+  await page.evaluate(() => {
+    const request = window.argusTestRequest;
+    window.liveDetailReads = [];
+    window.argusTestRequest = (input) => {
+      if (input.op === "detail" && !input.as_of)
+        window.liveDetailReads.push(input.id);
+      return request(input);
+    };
+  });
   await event("LumenLab").click();
   await see("lab-red 需要升级到 1.3.0，另有 1 项待核实");
+  const currentId = await page.locator(".event-head code").textContent();
+  assert.deepEqual(await page.evaluate(() => window.liveDetailReads), [
+    currentId,
+  ]);
   await nav(/处置任务/);
   await paste("device_csv", sample("03-follow-up.csv"));
   await check("lab-red", "已验证");

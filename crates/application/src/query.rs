@@ -33,6 +33,61 @@ struct Cursor {
     last: i64,
     id: String,
 }
+/// FTS5's trigram index cannot seek one or two Unicode characters. For
+/// live, unfiltered short searches, check a bounded prefix in the requested
+/// page order. A full page plus the lookahead there proves that no later
+/// event can enter this page. Otherwise search the entire corpus in the
+/// same SQLite snapshot. The gate goes before the virtual table so that a
+/// dense hit never starts the expensive scan. IN deduplicates revisions.
+fn short_page(
+    q: &Query,
+    cursor: Option<&Cursor>,
+    args: &mut Vec<Sql>,
+    limit: usize,
+    compare: &str,
+    order: &str,
+) -> Option<String> {
+    if q.q.len() > 512
+        || q.topic.len() > 128
+        || !q.source.is_empty()
+        || !q.product.is_empty()
+        || q.after.is_some()
+        || q.before.is_some()
+    {
+        return None;
+    }
+    let text = match (q.q.trim(), q.topic.trim()) {
+        (text, "") | ("", text) if (1..=2).contains(&text.chars().count()) => text,
+        _ => return None,
+    };
+    args.push(Sql::Text(text.to_string()));
+    let start = if let Some(c) = cursor {
+        args.extend([Sql::Integer(c.last), Sql::Text(c.id.clone())]);
+        format!("WHERE latest {compare} ?2 OR (latest=?2 AND id>?3)")
+    } else {
+        String::new()
+    };
+    let window = 4 * limit;
+    Some(format!(
+        "id IN (
+            WITH candidates AS MATERIALIZED (
+                SELECT id FROM event_view {start} ORDER BY latest {order},id LIMIT {window}
+            ), hits AS MATERIALIZED (
+                SELECT c.id FROM candidates c WHERE EXISTS (
+                    SELECT 1 FROM event_ref f JOIN revision r ON r.id=f.ref
+                    JOIN search s ON s.rowid=r.seq
+                    WHERE f.event_id=c.id AND instr(lower(s.content),lower(?1))>0
+                )
+            )
+            SELECT id FROM hits
+            UNION ALL
+            SELECT f.event_id FROM (SELECT 1 WHERE (SELECT count(*) FROM hits)<={limit} LIMIT 1)
+            CROSS JOIN search s JOIN event_ref f ON f.ref=s.ref
+            WHERE instr(lower(s.content),lower(?1))>0
+        )"
+    ))
+}
+
 fn search_condition(q: &Query, args: &mut Vec<Sql>) -> Result<String> {
     if q.q.len() > 512 || q.product.len() > 512 || q.topic.len() > 128 || q.source.len() > 256 {
         return Err(err("invalid_query"));
@@ -130,6 +185,11 @@ impl Store {
             return Err(err("future_view"));
         }
         let mut args = Vec::new();
+        let (compare, order) = if q.oldest {
+            (">", "ASC")
+        } else {
+            ("<", "DESC")
+        };
         let mut terms = Vec::new();
         let mut sql = if q.as_of.is_some() {
             args.extend([
@@ -145,17 +205,17 @@ impl Store {
             format!("SELECT id,latest,NULL FROM (
                 SELECT coalesce((SELECT target FROM event_link WHERE ref=r.id AND at<=? ORDER BY at DESC,seq DESC LIMIT 1),r.event_id) AS id,max(r.observed) latest
                 FROM revision r WHERE r.observed<=? {filters} GROUP BY 1)")
+        } else if let Some(predicate) =
+            short_page(q, cursor.as_ref(), &mut args, limit, compare, order)
+        {
+            terms.push(predicate);
+            "SELECT id,latest,body FROM event_view".into()
         } else {
             let inner = search_condition(q, &mut args)?;
             if !inner.is_empty() {
                 terms.push(format!("id IN (SELECT f.event_id FROM revision r JOIN event_ref f ON f.ref=r.id WHERE {inner})"));
             }
             "SELECT id,latest,body FROM event_view".into()
-        };
-        let (compare, order) = if q.oldest {
-            (">", "ASC")
-        } else {
-            ("<", "DESC")
         };
         if let Some(c) = cursor {
             terms.push(format!("(latest {compare} ? OR (latest=? AND id>?))"));
