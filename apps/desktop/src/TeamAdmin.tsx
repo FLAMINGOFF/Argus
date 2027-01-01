@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   UserRoundCog,
 } from "lucide-react";
-import { Modal, useData } from "./ui";
+import { Modal, useData, errorLabel } from "./ui";
 import type { Source } from "./api";
 import {
   Busy,
@@ -382,7 +382,7 @@ export function TeamSources() {
                 </small>
                 <small>
                   {t("上次成功", "Last success")} · {format(h?.last_success)}{" "}
-                  {h?.error}
+                  {h?.error && errorLabel(t, { code: h.error }, true)}
                 </small>
               </div>
               {space.admin ? (
@@ -434,7 +434,9 @@ export function TeamSources() {
                   <small>
                     {j.job_id} · {j.attempt} / 4
                   </small>
-                  {j.error && <small>{j.error}</small>}
+                  {j.error && (
+                    <small>{errorLabel(t, { code: j.error }, true)}</small>
+                  )}
                   {j.status === "retry" && <small>{format(j.next_run)}</small>}
                   {j.result && (
                     <small>

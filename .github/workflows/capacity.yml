@@ -9,6 +9,7 @@ on:
       - 'crates/application/src/query.rs'
       - 'crates/application/src/ipc.rs'
       - 'crates/application/src/sessions.rs'
+      - 'crates/application/src/models.rs'
       - 'crates/application/src/store.rs'
       - 'apps/desktop/src/Feed.tsx'
       - 'apps/desktop/src/main.tsx'

@@ -212,8 +212,12 @@ impl Transport for Https {
             content_type: h(header::CONTENT_TYPE).unwrap_or_default(),
             etag: h(header::ETAG),
             next,
-            retry_after: h(header::RETRY_AFTER)
-                .and_then(|s| retry_delay(&s, chrono::Utc::now().fixed_offset())),
+            retry_after: response_delay(
+                host,
+                status,
+                response.headers(),
+                chrono::Utc::now().fixed_offset(),
+            ),
         };
         if status == 200 {
             response
@@ -225,6 +229,28 @@ impl Transport for Https {
         }
         Ok(download)
     }
+}
+// GitHub can signal a quota limit with 403. A reset timestamp alone also
+// appears on successful requests, so require an exhausted quota first.
+fn response_delay(host: &str, status: u16, headers: &header::HeaderMap, now: Time) -> Option<u64> {
+    let get = |name: &str| headers.get(name)?.to_str().ok().map(str::trim);
+    if host != "api.github.com" || !matches!(status, 403 | 429) {
+        return get("retry-after").and_then(|s| retry_delay(s, now));
+    }
+    // Use the server's clock for the relative wait if available. Never let
+    // a shorter reset time undercut an explicit Retry-After.
+    let reference = get("date")
+        .and_then(|s| Time::parse_from_rfc2822(s).ok())
+        .unwrap_or(now);
+    let declared = get("retry-after").and_then(|s| retry_delay(s, reference));
+    if get("x-ratelimit-remaining") != Some("0") {
+        return declared;
+    }
+    let reset = get("x-ratelimit-reset")
+        .and_then(|s| s.parse::<i64>().ok())
+        .map(|t| t.saturating_sub(reference.timestamp()).max(0) as u64)
+        .unwrap_or_default();
+    Some(reset.max(declared.unwrap_or_default()))
 }
 fn retry_delay(value: &str, now: Time) -> Option<u64> {
     let value = value.trim();
@@ -354,6 +380,7 @@ pub fn collect_page(
     transport: &impl Transport,
     retry_after: &mut u64,
 ) -> Result<SourcePage> {
+    *retry_after = 0;
     validate_source(cfg)?;
     if !cfg.enabled || !cfg.save {
         return Err(err("source_disabled"));
@@ -361,16 +388,19 @@ pub fn collect_page(
     let source = cfg.id.as_str();
     let url = url_for(cfg, cursor)?;
     let res = transport.fetch(&url, if cursor.is_none() { tag } else { None })?;
-    *retry_after = res.retry_after.unwrap_or_default();
-    if *retry_after > u32::MAX as u64 {
-        return Err(err("invalid_retry_after"));
-    }
+    // Both schedulers consume this out parameter even on failure.
+    let wait = u32::try_from(res.retry_after.unwrap_or_default())
+        .map_err(|_| err("invalid_retry_after"))?;
+    *retry_after = u64::from(wait);
     if res.status == 304 && (tag.is_none_or(str::is_empty) || cursor.is_some()) {
         return Err(err("bad_response"));
     }
     match res.status {
         200 | 304 => {}
         429 => return Err(err("rate_limited")),
+        403 if url.host_str() == Some("api.github.com") && res.retry_after.is_some() => {
+            return Err(err("rate_limited"));
+        }
         500..=599 => return Err(err("unavailable")),
         300..=399 => return Err(err("redirect_rejected")),
         401 | 403 => return Err(err("access_denied")),
@@ -507,6 +537,36 @@ impl Store {
 #[cfg(test)]
 mod deadline_tests {
     use super::*;
+    #[test]
+    fn github_wait_uses_evidence_and_honors_the_longer_deadline() {
+        let now: Time = "2027-01-01T01:00:00Z".parse().unwrap();
+        let mut h = header::HeaderMap::new();
+        h.insert("x-ratelimit-reset", "1798763400".parse().unwrap());
+        h.insert("date", "Fri, 01 Jan 2027 00:00:00 GMT".parse().unwrap());
+        let github = "api.github.com";
+        assert_eq!(response_delay(github, 403, &h, now), None);
+        h.insert("x-ratelimit-remaining", "0".parse().unwrap());
+        assert_eq!(response_delay("other.invalid", 403, &h, now), None);
+        assert_eq!(response_delay(github, 401, &h, now), None);
+        assert_eq!(response_delay(github, 200, &h, now), None);
+        assert_eq!(response_delay(github, 403, &h, now), Some(1800));
+        h.insert("retry-after", "22".parse().unwrap());
+        assert_eq!(response_delay(github, 429, &h, now), Some(1800));
+        h.insert("retry-after", "1900".parse().unwrap());
+        assert_eq!(response_delay(github, 403, &h, now), Some(1900));
+        h.insert(
+            "retry-after",
+            "Fri, 01 Jan 2027 00:45:00 GMT".parse().unwrap(),
+        );
+        assert_eq!(response_delay(github, 403, &h, now), Some(2700));
+        h.remove("retry-after");
+        h.remove("date");
+        assert_eq!(response_delay(github, 403, &h, now), Some(0));
+        h.insert("x-ratelimit-reset", "invalid".parse().unwrap());
+        assert_eq!(response_delay(github, 403, &h, now), Some(0));
+        h.insert("x-ratelimit-remaining", "1".parse().unwrap());
+        assert_eq!(response_delay(github, 403, &h, now), None);
+    }
     #[test]
     fn http_retry_after_seconds_date_and_invalid() {
         let now: Time = "2027-01-01T00:00:00.500Z".parse().unwrap();

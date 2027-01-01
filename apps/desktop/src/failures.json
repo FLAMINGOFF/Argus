@@ -1,0 +1,751 @@
+{
+  "access_denied": ["权限不足。", "Access denied."],
+  "access_revoked": [
+    "使用权限已变更，本次结果已丢弃。",
+    "Permissions changed. This result was discarded."
+  ],
+  "already_settled": [
+    "该笔费用已结算，请刷新账本。",
+    "This charge has already been settled. Refresh the ledger."
+  ],
+  "ambiguous_component": [
+    "匹配到多个组件，请核对包名和安装位置。",
+    "More than one component matches. Check the package and installation path."
+  ],
+  "archive_crc": [
+    "压缩包校验失败，请重新获取原件。",
+    "The archive failed its integrity check. Obtain a fresh copy."
+  ],
+  "archive_limit": [
+    "压缩包内容超出解压限制，请分批导入。",
+    "The archive exceeds the extraction limit. Split it into smaller files."
+  ],
+  "archive_restricted": [
+    "该版本受限或已撤回，无法归档。",
+    "Restricted or withdrawn edition."
+  ],
+  "backup_failed": [
+    "备份未完成，请检查可用空间和目标目录权限。",
+    "Backup failed. Check disk space and access to the destination."
+  ],
+  "backup_size": [
+    "备份大小超出允许范围，请检查所选文件。",
+    "The backup size is outside the allowed range. Check the selected file."
+  ],
+  "backup_type": [
+    "请选择 Argus 支持的加密备份。",
+    "Choose a supported encrypted Argus backup."
+  ],
+  "backup_unlock": [
+    "无法解锁备份，请检查口令和文件。",
+    "Cannot unlock this backup. Check the passphrase and the file."
+  ],
+  "bad_response": [
+    "服务返回了无法识别的响应，请检查服务地址和版本。",
+    "The response was unexpected. Check the service address and version."
+  ],
+  "batch_size": [
+    "批次过大或为空，请分批选择。",
+    "Select a smaller non-empty batch."
+  ],
+  "broken_attachment": [
+    "原件丢失或校验失败，请从备份恢复。",
+    "Original missing or damaged. Restore a backup."
+  ],
+  "budget_exceeded": [
+    "已达到应用预算上限，未发出请求。",
+    "App budget reached. No request was sent."
+  ],
+  "busy": [
+    "已有操作进行中，请稍后重试。",
+    "Another operation is in progress. Try again shortly."
+  ],
+  "callback_unavailable": [
+    "无法接收登录回调，请检查本机权限。",
+    "Check permissions for the temporary local callback."
+  ],
+  "cancelled": ["已取消", "Cancelled"],
+  "change_requires_revisions": [
+    "变更记录需要新旧两版引文。",
+    "Changes require both earlier and later references."
+  ],
+  "confirmation_required": [
+    "请先核对预览并确认操作。",
+    "Review the preview and confirm the action."
+  ],
+  "conflicting_ecosystem": [
+    "包标识与生态不一致，请核对软件包类型。",
+    "The package identifier and ecosystem disagree. Check the package type."
+  ],
+  "conflicting_platform": [
+    "平台字段与其他组件信息不一致。",
+    "The platform conflicts with the component details."
+  ],
+  "conflicting_version": [
+    "版本字段与其他组件信息不一致，请核对清单。",
+    "The version conflicts with the component details. Check the inventory."
+  ],
+  "content_type": [
+    "响应类型与所选来源格式不符。",
+    "The response type does not match the selected source format."
+  ],
+  "context_limit": [
+    "材料超出当前上下文限制。",
+    "Evidence exceeds the configured context window."
+  ],
+  "corrupt_backup": [
+    "完整性校验失败，请选择完好的备份。",
+    "Integrity check failed. Select an intact copy."
+  ],
+  "credential_missing": [
+    "未找到此工作区的项目密钥。",
+    "No project key found for this workspace."
+  ],
+  "credential_unavailable": [
+    "无法访问系统凭据库，请检查授权。",
+    "Check access to the system credential store."
+  ],
+  "database_not_empty": [
+    "恢复目标已有数据，请选择空数据库。",
+    "The restore target contains data. Choose an empty database."
+  ],
+  "disk_full": [
+    "磁盘空间不足，请释放空间后重试。",
+    "Free disk space and retry."
+  ],
+  "document_xml": [
+    "文档内容无法写入 XML，请检查控制字符。",
+    "The document cannot be represented in XML. Check for control characters."
+  ],
+  "docx_failed": [
+    "未能生成 DOCX，请检查内容和导出位置。",
+    "DOCX generation failed. Check the content and destination."
+  ],
+  "duplicate_column": [
+    "列名重复，请保留唯一的表头。",
+    "Duplicate column name. Give each column a unique header."
+  ],
+  "duplicate_component": [
+    "同一批次中组件重复，请核对安装位置。",
+    "Duplicate component in this batch. Check the installation path."
+  ],
+  "empty_preview": [
+    "预览中没有可提交的内容，请检查选择和授权。",
+    "Nothing in the preview can be submitted. Check the selection and permissions."
+  ],
+  "encrypted_pdf": [
+    "PDF 已加密。请选择获准使用的未加密原件。",
+    "This PDF is encrypted. Choose an authorized unencrypted copy."
+  ],
+  "expired_preview": [
+    "预览已过期，请重新预览。",
+    "The preview has expired. Generate a new one."
+  ],
+  "export_size": [
+    "导出内容过大，请缩小范围或分批导出。",
+    "The export is too large. Reduce the scope or export in batches."
+  ],
+  "extension_mismatch": [
+    "请使用所选格式的扩展名。",
+    "Use the selected file extension."
+  ],
+  "file_changed": [
+    "文件在预览后发生变化，请重新选择。",
+    "The file changed. Select it again."
+  ],
+  "file_exists": [
+    "该文件已存在，请另选名称。",
+    "File exists. Choose a different name."
+  ],
+  "file_required": ["请先选择文件。", "Choose a file first."],
+  "file_too_large": [
+    "文件超出大小限制，请拆分后再导入。",
+    "The file exceeds the size limit. Split it before importing."
+  ],
+  "folder_changed": [
+    "目录发生变化，请重新选择。",
+    "Folder identity changed. Select it again."
+  ],
+  "folder_required": [
+    "请先授权一个现有的归档目录。",
+    "Authorize a folder first."
+  ],
+  "font_failed": [
+    "无法使用报告字体，请检查安装包资源。",
+    "The report font is unavailable. Check the installed resources."
+  ],
+  "font_limit": [
+    "报告用字超出字体限制，请分批导出。",
+    "The report exceeds the font limit. Export it in smaller parts."
+  ],
+  "forbidden_address": [
+    "无法确认目标为允许访问的公网地址，已停止连接。",
+    "The destination could not be verified as a permitted public address. Connection stopped."
+  ],
+  "forbidden_url": [
+    "此地址不符合访问规则，请核对协议、域名和端口。",
+    "This URL is not allowed. Check the protocol, host and port."
+  ],
+  "future_evidence": [
+    "资料时间晚于当前时点，请检查日期、时区和系统时钟。",
+    "The evidence is dated in the future. Check the date, zone and system clock."
+  ],
+  "future_view": ["此时点晚于工作区时钟。", "This date is in the future."],
+  "hard_link_required": [
+    "本机工作区需要支持硬链接的文件系统才能可靠保存 PDF 原件。",
+    "The workspace volume needs hard link support to store PDF originals safely."
+  ],
+  "id_conflict": [
+    "同一编号已对应其他内容，请核对来源与编号。",
+    "This ID belongs to different content. Check the source and ID."
+  ],
+  "illegal_transition": [
+    "当前状态不允许此操作，请核对负责人与截止日。",
+    "Check the current state, owner and deadline."
+  ],
+  "immutable_audit": [
+    "审计记录只允许追加，不能修改或删除。",
+    "Audit entries are append-only and cannot be changed or deleted."
+  ],
+  "incompatible_schema": [
+    "数据库结构与应用版本不兼容，请核对迁移记录。",
+    "The database schema is incompatible. Check the migration history."
+  ],
+  "interrupted": [
+    "操作中断，请核对最新状态后重试。",
+    "Interrupted. Check the last saved state and retry."
+  ],
+  "invalid_archive": [
+    "无法读取压缩包，请核对格式和文件完整性。",
+    "Cannot read the archive. Check its format and integrity."
+  ],
+  "invalid_article": [
+    "公告信息不完整或格式有误，请核对原始记录。",
+    "The advisory is incomplete or malformed. Check the original record."
+  ],
+  "invalid_arxiv": [
+    "请核对 arXiv 编号和版本后缀。",
+    "Check the arXiv ID and version suffix."
+  ],
+  "invalid_batch": [
+    "批次内容不符合要求，请核对原始资料。",
+    "The batch is invalid. Review the original input."
+  ],
+  "invalid_bibliography": [
+    "无法读取书目，请核对 BibTeX 字段与括号。",
+    "Check BibTeX fields and delimiters."
+  ],
+  "invalid_collection_time": [
+    "采集时间无效，请核对先后顺序和时区。",
+    "Invalid collection time. Check the order of observations and the time zone."
+  ],
+  "invalid_component": [
+    "组件信息无效，请核对产品、设备和安装位置。",
+    "Invalid component. Check the product, device and installation path."
+  ],
+  "invalid_correction": [
+    "更正内容无效，请核对目标事件和原始引用。",
+    "Invalid correction. Check the target event and original references."
+  ],
+  "invalid_credential": ["密钥文件格式无效。", "Invalid credential file."],
+  "invalid_csv": [
+    "无法解析 CSV，请核对表头、分隔符和引号。",
+    "Cannot parse the CSV. Check the headers, delimiters and quotes."
+  ],
+  "invalid_cursor": [
+    "来源返回的分页位置异常，已保留上次进度。",
+    "Unexpected page position. The saved position was preserved."
+  ],
+  "invalid_cve": [
+    "请核对 CVE 编号中的年份和序号。",
+    "Check the year and sequence in the CVE ID."
+  ],
+  "invalid_deadline": [
+    "请输入晚于当前时刻的有效日期和时区。",
+    "Enter a future date with offset."
+  ],
+  "invalid_demo": [
+    "无法读取演示资料，请检查应用资源。",
+    "Cannot load the demo. Check the application resources."
+  ],
+  "invalid_doi": [
+    "请核对 DOI 的前缀和后缀。",
+    "Check the DOI prefix and suffix."
+  ],
+  "invalid_encoding": [
+    "无法读取文本编码，请将文件另存为 UTF-8。",
+    "The text encoding is invalid. Save the file as UTF-8."
+  ],
+  "invalid_endpoint": [
+    "请输入本机 HTTP 回环地址和 1024 以上的端口。",
+    "Use an HTTP loopback address with a port of at least 1024."
+  ],
+  "invalid_evidence": [
+    "请核对关联证据与处置理由。",
+    "Check references and decision reason."
+  ],
+  "invalid_id": [
+    "编号无效，请检查长度和特殊字符。",
+    "Invalid ID. Check its length and special characters."
+  ],
+  "invalid_identifier": [
+    "标识符格式有误，请核对原始值。",
+    "The identifier is invalid. Check the original value."
+  ],
+  "invalid_inventory": [
+    "无法识别清单，请核对所选格式和组件字段。",
+    "Cannot read the inventory. Check the format and component fields."
+  ],
+  "invalid_json": [
+    "无法读取 JSON，请检查格式和必填字段。",
+    "Check JSON structure and required fields."
+  ],
+  "invalid_lock": [
+    "无法读取依赖锁文件，请检查包条目及依赖关系。",
+    "Cannot read the lockfile. Check its packages and dependencies."
+  ],
+  "invalid_mapping": ["请检查清单字段映射。", "Check inventory field mapping."],
+  "invalid_member": [
+    "请核对主体标识、角色和授权组合。",
+    "Check subject, role and permissions."
+  ],
+  "invalid_metadata": [
+    "书目信息有误，请核对标题、作者和编号。",
+    "Check the title, authors and identifiers in the metadata."
+  ],
+  "invalid_model": [
+    "请核对模型名称、独立复核模型和预算。",
+    "Check model names, the independent reviewer and budget."
+  ],
+  "invalid_name": ["请输入有效名称。", "Enter a valid name."],
+  "invalid_note": [
+    "请检查笔记内容、长度和所引用的资料。",
+    "Check the note, its length and its references."
+  ],
+  "invalid_pdf": [
+    "请检查 PDF 是否完整，并选择未加密的原件。",
+    "Choose an intact, unencrypted PDF."
+  ],
+  "invalid_policy": [
+    "请核对规则版本和策略参数。",
+    "Check the rule version and policy settings."
+  ],
+  "invalid_preferences": [
+    "请检查时区和设置。",
+    "Check your timezone and preferences."
+  ],
+  "invalid_publisher": [
+    "发布方信息无效，请核对来源名称。",
+    "The publisher is invalid. Check the source name."
+  ],
+  "invalid_purl": [
+    "软件包地址无效，请核对 PURL 类型、名称和版本。",
+    "Invalid package URL. Check the PURL type, name and version."
+  ],
+  "invalid_query": [
+    "请检查检索条件、排序和分页位置。",
+    "Check the search filters, order and page position."
+  ],
+  "invalid_question": [
+    "请检查问题长度并移除个人资料。",
+    "Check question length and remove personal details."
+  ],
+  "invalid_reference": [
+    "引文缺失、重复或不在授权范围内。",
+    "A reference is missing, repeated or outside the allowed evidence."
+  ],
+  "invalid_relation": [
+    "关系类型无效，请重新选择。",
+    "Choose a valid relationship type."
+  ],
+  "invalid_request": [
+    "请求参数有误，请核对输入后重试。",
+    "Invalid request. Check the input and retry."
+  ],
+  "invalid_retry_after": [
+    "来源返回的等待时间无效，已暂停。",
+    "Paused after an invalid retry interval."
+  ],
+  "invalid_row": [
+    "此行无法解析，请核对列数和引号。",
+    "Cannot parse this row. Check the column count and quotes."
+  ],
+  "invalid_score": [
+    "评分无效，请核对取值范围和原始来源。",
+    "Invalid score. Check the permitted range and original source."
+  ],
+  "invalid_server": [
+    "请填写团队 HTTPS 根地址。隔离测试限本机回环地址。",
+    "Enter the HTTPS server root. Local testing is limited to loopback."
+  ],
+  "invalid_source": [
+    "来源设置无效，请核对地址、格式和同步间隔。",
+    "Check the source URL, format and sync interval."
+  ],
+  "invalid_stream": [
+    "请输入包含产品、公告编号和事件的 JSON 数据。",
+    "Include product, advisory ID and events."
+  ],
+  "invalid_structure": [
+    "模型结果格式不符合要求。",
+    "Unexpected response structure."
+  ],
+  "invalid_text": [
+    "文本为空、过长或含无效字符，请核对原文。",
+    "The text is empty, too long or contains invalid characters."
+  ],
+  "invalid_time": [
+    "请选择有效时点，写明时区并核对先后顺序。",
+    "Choose valid, ordered timestamps including their UTC offsets."
+  ],
+  "invalid_toml": [
+    "无法解析 TOML，请核对锁文件语法。",
+    "Cannot parse TOML. Check the lockfile syntax."
+  ],
+  "invalid_url": [
+    "地址格式有误，请核对完整网址。",
+    "Invalid URL. Check the full address."
+  ],
+  "invalid_usage": [
+    "用量记录无效，请核对计费回执。",
+    "Invalid usage data. Check the billing receipt."
+  ],
+  "invalid_version": [
+    "版本格式无法识别，请核对版本号和软件生态。",
+    "Cannot interpret the version. Check the version and package ecosystem."
+  ],
+  "invalid_workspace": [
+    "请核对工作区名称和标识。",
+    "Check the workspace name and ID."
+  ],
+  "invalid_xml": [
+    "无法解析 XML，请核对标签和文本编码。",
+    "Cannot parse the XML. Check the tags and text encoding."
+  ],
+  "io": [
+    "文件读写失败，请检查路径、权限和磁盘空间。",
+    "File access failed. Check the path, permissions and free space."
+  ],
+  "issuer_change": [
+    "身份签发方已变化，请联系团队管理员核对配置。",
+    "The identity issuer changed. Ask the team administrator to verify the configuration."
+  ],
+  "json_required": ["此操作需要 JSON 数据。", "This operation requires JSON."],
+  "last_admin": [
+    "请至少保留一名活跃管理员。",
+    "Keep at least one active administrator."
+  ],
+  "lease_expired": [
+    "本次任务已过期，请查看最新状态。",
+    "This attempt expired. Check the latest job status."
+  ],
+  "license_required": [
+    "导入原件需保留正文的授权。",
+    "Confirm local retention rights to import the original."
+  ],
+  "login_expired": [
+    "本次登录已过期，请重新检查服务器。",
+    "Sign-in expired. Check the server again."
+  ],
+  "login_required": [
+    "会话已失效，请退出后重新登录。",
+    "Your session ended. Sign out and log in again."
+  ],
+  "missing_admin": [
+    "缺少管理员身份，请检查团队初始化设置。",
+    "No administrator identity is configured. Check team setup."
+  ],
+  "missing_date": [
+    "缺少日期，请补充时间和时区。",
+    "A date is missing. Include the time and UTC offset."
+  ],
+  "missing_fix": [
+    "缺少来源确认的修复版本。",
+    "A source-confirmed fix is missing."
+  ],
+  "missing_glyph": [
+    "字体不支持部分字符，请核对报告内容。",
+    "The font lacks some characters. Review the report text."
+  ],
+  "missing_identity": [
+    "缺少组件标识，请补充名称或软件包地址。",
+    "Missing component identity. Supply a name or package URL."
+  ],
+  "missing_input": [
+    "请选择文件或粘贴内容。",
+    "Choose a file or paste its contents."
+  ],
+  "missing_model": [
+    "请先指定该模型的名称。",
+    "Configure a name for this model first."
+  ],
+  "missing_packages": [
+    "未找到软件包列表，请检查清单或锁文件。",
+    "No package list was found. Check the inventory or lockfile."
+  ],
+  "missing_product": [
+    "缺少产品名称，请补全公告或清单。",
+    "The product name is missing. Check the advisory or inventory."
+  ],
+  "missing_project": ["需要项目代号。", "Provide a project ID."],
+  "missing_request_id": [
+    "缺少操作编号，请重新发起操作。",
+    "The request ID is missing. Start the action again."
+  ],
+  "missing_scope": [
+    "缺少项目或设备范围，请补充标识。",
+    "Specify the project or device scope."
+  ],
+  "missing_title": ["请填写论文原题。", "Enter the original paper title."],
+  "missing_workspace": ["请先选择工作区。", "Select a workspace first."],
+  "model_disabled": ["模型处理已关闭。", "Model analysis is disabled."],
+  "model_unavailable": [
+    "模型暂不可用，请检查已保存的地址和服务。",
+    "Model unavailable. Check the saved endpoint and service."
+  ],
+  "native_required": [
+    "此操作需要使用已安装的桌面应用。",
+    "This operation requires the installed desktop app."
+  ],
+  "network": [
+    "无法连接。保留上次成功的数据。",
+    "Connection failed. The last good copy is retained."
+  ],
+  "newer_schema": [
+    "数据版本较新，请使用兼容版本的 Argus。",
+    "Use a compatible newer version of Argus."
+  ],
+  "no_authorized_evidence": [
+    "没有获准分析的证据，请先查看来源授权。",
+    "No evidence is eligible for analysis. Check source permissions."
+  ],
+  "not_found": [
+    "找不到指定记录，请刷新列表。",
+    "Record unavailable. Refresh the list."
+  ],
+  "not_pending": [
+    "此记录已不在待处理状态，请刷新列表。",
+    "This entry is no longer pending. Refresh the list."
+  ],
+  "nothing_allowed": [
+    "没有获准导出的内容。",
+    "No content is eligible for export."
+  ],
+  "offline": [
+    "当前为离线模式，请先在设置中允许联网。",
+    "Enable networking in Settings first."
+  ],
+  "open_failed": [
+    "无法打开目标，请核对地址或系统默认应用。",
+    "Cannot open the destination. Check the address or default application."
+  ],
+  "outcome_unknown": [
+    "结果未知，已保留费用预留。请先对账。",
+    "The outcome is unknown. Reconcile the pending hold before retrying."
+  ],
+  "oversize_item": [
+    "单条资料超出大小限制，已隔离。",
+    "This item exceeds the size limit and has been quarantined."
+  ],
+  "pdf_encoding": [
+    "无法读取 PDF 文本编码，请检查原件。",
+    "Cannot read the PDF text encoding. Check the original."
+  ],
+  "pdf_failed": [
+    "PDF 生成失败，请检查内容和导出位置。",
+    "PDF generation failed. Check the content and destination."
+  ],
+  "pdf_structure": [
+    "PDF 结构无效或过于复杂，请检查原件。",
+    "The PDF structure is invalid or too complex. Check the original."
+  ],
+  "pdf_too_large": [
+    "PDF 超出处理限制，请减少页数或文件大小。",
+    "The PDF exceeds processing limits. Reduce its size or page count."
+  ],
+  "pending_reconciliation": [
+    "请先到设置页核对上次请求的费用。",
+    "Reconcile the previous request in Settings first."
+  ],
+  "preview_changed": [
+    "授权或内容已变化，请重新核对预览。",
+    "Content or permissions changed. Review the preview again."
+  ],
+  "preview_expired": [
+    "团队预览已过期，请重新核对待上传内容。",
+    "The team preview has expired. Review the proposed upload again."
+  ],
+  "price_review": [
+    "支出超过预估，请核对实际价格。",
+    "Actual cost exceeded the estimate. Review prices."
+  ],
+  "price_unknown": [
+    "请核对价格、计费档和生效日期。",
+    "Check pricing, tier and effective date."
+  ],
+  "private_evidence": [
+    "检测到可能的凭据、个人标识或内部路径，请脱敏后重试。",
+    "Remove credentials, personal identifiers or private paths and retry."
+  ],
+  "private_question": [
+    "工作区问答仅限本机模型。",
+    "Workspace questions can only be sent to a local model."
+  ],
+  "quota_exhausted": [
+    "服务额度不足。请核对账户或使用本机模型。",
+    "Provider quota exhausted. Check your account or use a local model."
+  ],
+  "rate_limited": [
+    "来源限制请求频率，请按来源要求等待。",
+    "Rate limited. Wait for the source's retry interval."
+  ],
+  "read_only": [
+    "回放只读，请先返回最新时点。",
+    "Return to the latest view to edit."
+  ],
+  "redirect_rejected": [
+    "来源返回了不允许的跳转，请核对原始地址。",
+    "The source returned a blocked redirect. Check the original address."
+  ],
+  "refused": ["模型拒绝了本次请求。", "The model declined the request."],
+  "request_conflict": [
+    "操作编号已用于其他请求，请刷新后重新操作。",
+    "The request ID is already in use. Refresh and try again."
+  ],
+  "request_mismatch": [
+    "返回内容与当前请求不匹配。",
+    "Response did not match the request."
+  ],
+  "response_too_large": [
+    "服务响应超出大小限制，请缩小范围。",
+    "The service response is too large. Narrow the request."
+  ],
+  "review_required": [
+    "此操作需要复核，请检查待审记录。",
+    "Review is required. Check the pending reviews."
+  ],
+  "snapshot_conflict": [
+    "同一快照已有不同内容，请核对采集批次。",
+    "This snapshot already contains different data. Check the collection batch."
+  ],
+  "source_disabled": ["来源未启用。", "This source is disabled."],
+  "stale_cursor": [
+    "数据已变动，请刷新列表。",
+    "Data changed. Refresh this list."
+  ],
+  "stale_preview": [
+    "预览已过期，请重新检查范围。",
+    "Preview expired. Review the scope again."
+  ],
+  "stale_snapshot": [
+    "数据已变动，请刷新并重新生成报告。",
+    "Evidence changed. Refresh and generate a new report."
+  ],
+  "storage": ["无法访问本地数据库。", "Unable to access local storage."],
+  "too_many_dependencies": [
+    "依赖数量超出限制，请按项目拆分清单。",
+    "There are too many dependencies. Split the inventory by project."
+  ],
+  "too_many_items": [
+    "条目过多，请缩小范围或分批处理。",
+    "Too many entries. Reduce the scope or work in smaller batches."
+  ],
+  "truncated": ["模型未返回完整结果。", "Incomplete model response."],
+  "unavailable": [
+    "来源暂时不可用，已保留最后成功的数据。",
+    "Source temporarily unavailable. The last successful copy is preserved."
+  ],
+  "unconfirmed_product": [
+    "引文无法确认该产品或适用范围，请核对原文。",
+    "The references do not confirm the product or scope. Check the original."
+  ],
+  "unexpected_file": [
+    "工作区包含其他文件，已停止删除。",
+    "Unrecognized files found. Deletion stopped."
+  ],
+  "unexpected_schema": [
+    "备份结构不符合当前版本要求。",
+    "The backup does not match a supported schema."
+  ],
+  "unsafe_archive": [
+    "压缩包包含不安全的路径或条目，已停止读取。",
+    "Unsafe paths or entries were found. Archive processing stopped."
+  ],
+  "unsafe_claim": [
+    "已隔离包含不安全内容的回答。",
+    "Unsafe output has been quarantined."
+  ],
+  "unsafe_path": [
+    "请选择不含符号链接的安全路径。",
+    "Choose a safe path without symbolic links."
+  ],
+  "unsafe_xml": [
+    "XML 含不允许的声明或外部引用，已停止读取。",
+    "The XML contains a blocked declaration or external reference. Processing stopped."
+  ],
+  "unsupported_archive_item": [
+    "压缩包内此条目格式不受支持。",
+    "This archive entry has an unsupported format."
+  ],
+  "unsupported_bibtex_macro": [
+    "暂不支持此 BibTeX 宏，请改用展开后的文本。",
+    "This BibTeX macro is unsupported. Use the expanded text."
+  ],
+  "unsupported_bom": [
+    "暂不支持此 SBOM 格式或版本，请核对导出设置。",
+    "Unsupported SBOM format or version. Check the export settings."
+  ],
+  "unsupported_claim": [
+    "证据不足，请核对原文。",
+    "Insufficient evidence. Check the original."
+  ],
+  "unsupported_format": ["暂不支持此格式。", "Unsupported format."],
+  "unsupported_incident": [
+    "资料不能证明设备已受侵害，请核对原始证据。",
+    "The evidence does not establish a device compromise. Check the original sources."
+  ],
+  "unsupported_lock": [
+    "暂不支持此锁文件版本或格式。",
+    "This lockfile format or version is unsupported."
+  ],
+  "unsupported_number": [
+    "引文无法佐证这个数字。",
+    "This number is not backed by a citation."
+  ],
+  "unsupported_operation": [
+    "当前版本不支持此操作，请核对客户端和服务版本。",
+    "This operation is unsupported. Check the app and server versions."
+  ],
+  "unsupported_platform": [
+    "平台与引用不符。",
+    "Platform not supported by the citation."
+  ],
+  "unsupported_version": [
+    "引用未支持这个版本判断。",
+    "The cited evidence does not support this version claim."
+  ],
+  "verification_evidence_required": [
+    "请先导入满足修复条件的新清单。",
+    "Import a new inventory that meets the fix requirements first."
+  ],
+  "version_conflict": [
+    "已有更新，请检查最新版本后重新提交。",
+    "A newer decision exists. Refresh before submitting."
+  ],
+  "weak_passphrase": [
+    "请输入至少 12 个字符的口令。",
+    "Enter at least 12 characters."
+  ],
+  "worker_failed": [
+    "后台处理失败，请检查诊断后重试。",
+    "Background processing failed. Review diagnostics before retrying."
+  ],
+  "workspace_mismatch": [
+    "资料与当前工作区不匹配，请核对选择。",
+    "This data belongs to a different workspace. Check your selection."
+  ],
+  "write_failed": [
+    "无法保存，请检查目标目录权限和可用空间。",
+    "Cannot save. Check destination permissions and free space."
+  ]
+}

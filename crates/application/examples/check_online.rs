@@ -70,7 +70,8 @@ impl Transport for Observe {
             "status":response.status,
             "bytes":response.bytes.len(),
             "sha256":argus_domain::hash(&response.bytes),
-            "etag_present":response.etag.is_some()
+            "etag_present":response.etag.is_some(),
+            "retry_after_seconds":response.retry_after
         }));
         Ok(response)
     }

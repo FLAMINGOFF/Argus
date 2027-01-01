@@ -7,7 +7,7 @@ import {
   FileText,
   FolderOpen,
 } from "lucide-react";
-import { Modal } from "./ui";
+import { Modal, errorLabel } from "./ui";
 import { ErrorText, transport, useTeam } from "./teamApi";
 import type { Issue, Preview, Stats } from "./api";
 
@@ -232,7 +232,7 @@ export function TeamImport({ close }: { close: () => void }) {
             </label>
             {p!.issues.slice(0, 20).map((issue, i) => (
               <small key={i} className="danger">
-                #{issue.row} · {issue.code}
+                #{issue.row} · {errorLabel(t, issue, true)}
               </small>
             ))}
             {!server && (

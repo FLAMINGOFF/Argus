@@ -53,10 +53,43 @@ try {
   await click("Switch workspace");
   await click(/Local lab/);
   await see("Start with your first advisory");
+  async function checkImportIssue(english) {
+    await page
+      .locator("aside")
+      .getByRole("button", { name: english ? "Import data" : "导入资料" })
+      .click();
+    await page
+      .getByLabel(english ? /^Format/ : /^资料格式/)
+      .selectOption("device_csv");
+    await click(english ? "Paste text" : "粘贴文本");
+    await page
+      .locator("dialog textarea")
+      .fill(
+        "asset,product,platform,version,collected_at,coverage,scope,critical\n" +
+          "lab-red,Lumen Memo,linux,1.2.10,2025-09-02T07:00:00Z,complete,deployed,true\n" +
+          "wrong,column,count\n",
+      );
+    await click(english ? "Preview import" : "预览导入");
+    const row = page
+      .locator("dialog .notice p")
+      .filter({ hasText: "invalid_row" });
+    const text = await row.innerText();
+    assert.match(text, /#3 .*invalid_row/);
+    assert(text.includes(english ? "Check the column count" : "核对列数"));
+    await shot(english ? "quarantine-en" : "quarantine-zh");
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+  }
+  await checkImportIssue(true);
+  await page.locator("nav").getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("Language").selectOption("zh-CN");
+  await click("Save preferences");
+  await see("保存偏好");
+  await checkImportIssue(false);
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
-    "PASS launcher English and Chinese demo replay, verified fix, unknown zone UTC fallback, isolated workspace language preserved on reopen.",
+    "PASS launcher English and Chinese demo replay, verified fix, unknown zone UTC fallback, isolated workspace language preserved on reopen, localized import advice with row and code.",
   );
 } catch (e) {
   console.error((await page.locator("body").innerText()).slice(0, 450));

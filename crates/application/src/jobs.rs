@@ -249,16 +249,16 @@ impl Store {
                 lease_until=?1,heartbeat=?2,lease_owner=?3 WHERE id=?4",params![now+LEASE_US,now,worker.id,id])?;
         } else {
             if tx
-                .prepare("SELECT 1 FROM job WHERE subject=? AND status IN ('running','retry')")?
-                .exists([source])?
-            {
-                return Err(err("busy"));
-            }
-            if tx
                 .prepare("SELECT 1 FROM source WHERE id=? AND error='rate_limited' AND next_due>?")?
                 .exists(params![source, now])?
             {
                 return Err(err("rate_limited"));
+            }
+            if tx
+                .prepare("SELECT 1 FROM job WHERE subject=? AND status IN ('running','retry')")?
+                .exists([source])?
+            {
+                return Err(err("busy"));
             }
             tx.execute("INSERT INTO job(id,kind,subject,status,at,attempt,lease_until,heartbeat,lease_owner,progress)
                 VALUES(?1,'sync',?2,'running',?3,1,?4,?3,?5,1)",params![id,source,now,now+LEASE_US,worker.id])?;

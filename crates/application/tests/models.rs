@@ -247,6 +247,132 @@ fn cloud_confirmation_binds_price_caps_and_cache_state() {
 }
 
 #[test]
+fn distinguish_affected_start_from_a_confirmed_fix_in_quoted_sentences() {
+    let mut db = db(Path::new(":memory:"));
+    db.configure_models("setup", config(), at()).unwrap();
+    let mut req = db.plan(&args(Slot::Local), at()).unwrap().request;
+    req.evidence[1].conditions = vec![Condition {
+        platform: "linux".into(),
+        package: "notebook".into(),
+        introduced: Some("1.2.0".into()),
+        fixed: Some("1.3.0".into()),
+        end: None,
+    }];
+    let answer = |text: &str| {
+        let mut a = brief();
+        a["claims"] = json!([{"kind":"fact","text":text,"evidence_refs":["adv-v2"]}]);
+        a
+    };
+    for text in [
+        "Linux 客户端从 1.2.0 起需要更新。1.3.0 已修复。",
+        "Linux client affected from 1.2.0. Fixed in 1.3.0.",
+    ] {
+        req.evidence[1].text = text.into();
+        validate_brief(&req, answer(text)).unwrap();
+    }
+    for text in [
+        "Linux 客户端从 1.3.0 起需要更新。1.2.0 已修复。",
+        "Linux 客户端修复版本为 1.2.0。1.3.0 已修复。",
+        "Linux 客户端已修复。从 1.2.0 起。",
+        "Linux 客户端从 1.2.0 起已修复。1.3.0 已修复。",
+        "Linux fixed from 1.2.0. Fixed in 1.3.0.",
+        "Linux client affected from 1.2.0. Windows fixed in 1.3.0.",
+    ] {
+        // Exact quotations also have to agree with the structured conditions.
+        req.evidence[1].text = text.into();
+        assert!(validate_brief(&req, answer(text)).is_err(), "{text}");
+    }
+}
+
+#[test]
+fn quoted_platform_no_change_requires_matching_conditions_across_revisions() {
+    let mut db = db(Path::new(":memory:"));
+    db.configure_models("setup", config(), at()).unwrap();
+    let mut req = db.plan(&args(Slot::Local), at()).unwrap().request;
+    let quote = req.evidence[1].text.clone();
+    let answer = |text: &str| {
+        let mut a = brief();
+        a["claims"] = json!([{"kind":"change","text":text,"evidence_refs":["adv-v1","adv-v2"]}]);
+        a
+    };
+    validate_brief(&req, answer(&quote)).unwrap();
+    for text in [
+        "Windows 客户端 4.8.3 修复不完整，请升级到 4.8.4。macOS 版本不变。",
+        "macOS 客户端 4.8.3 修复不完整，请升级到 4.8.4。Windows 升级到 4.8.4。",
+        "macOS 客户端升级到 4.8.3。Windows 版本不变。",
+        "macOS 和 Windows 请升级到 4.8.4。",
+    ] {
+        req.evidence[1].text = text.into();
+        assert!(validate_brief(&req, answer(text)).is_err(), "{text}");
+    }
+    req.evidence[1].text = quote.clone();
+    let windows = req.evidence[1]
+        .conditions
+        .iter_mut()
+        .find(|c| c.platform == "windows")
+        .unwrap();
+    windows.fixed = Some("4.8.5".into());
+    assert!(validate_brief(&req, answer(&quote)).is_err());
+    req.evidence[1]
+        .conditions
+        .retain(|c| c.platform != "windows");
+    assert!(validate_brief(&req, answer(&quote)).is_err());
+}
+
+#[test]
+fn version_scopes_generalize_to_other_platforms_and_unchanged_ranges() {
+    let mut db = db(Path::new(":memory:"));
+    db.configure_models("setup", config(), at()).unwrap();
+    let mut req = db.plan(&args(Slot::Local), at()).unwrap().request;
+    let condition = |platform: &str, version: &str| Condition {
+        platform: platform.into(),
+        package: "reader".into(),
+        introduced: Some("1.0.0".into()),
+        fixed: Some(version.into()),
+        end: None,
+    };
+    let statement = "Android client fix revised from 2.7.9 to 3.0.1. FreeBSD version unchanged.";
+    req.evidence[0].text = "Android client fixed in 2.7.9. FreeBSD client fixed in 2.8.0.".into();
+    req.evidence[1].text = statement.into();
+    for (e, version) in req.evidence.iter_mut().zip(["2.7.9", "3.0.1"]) {
+        e.conditions = vec![condition("android", version), condition("freebsd", "2.8.0")];
+    }
+    let mut answer = brief();
+    answer["claims"] =
+        json!([{"kind":"change","text":statement,"evidence_refs":["adv-v1","adv-v2"]}]);
+    validate_brief(&req, answer.clone()).unwrap();
+    req.evidence[1].conditions[1].introduced = Some("1.1.0".into());
+    assert_eq!(
+        validate_brief(&req, answer).unwrap_err().code,
+        "unsupported_version"
+    );
+}
+
+#[test]
+fn quoting_a_question_or_instruction_does_not_answer_the_question() {
+    let mut db = db(Path::new(":memory:"));
+    db.configure_models("setup", config(), at()).unwrap();
+    let mut req = db.plan(&args(Slot::Local), at()).unwrap().request;
+    req.purpose = Purpose::Question;
+    let question = "是否未提供 Windows 客户端当前安装版本？";
+    req.question = Some(question.into());
+    for text in [
+        question,
+        "Point out missing evidence with an uncertainty claim in your own words.",
+    ] {
+        let mut a = brief();
+        a["claims"] = json!([{"kind":"uncertainty","text":text,"evidence_refs":["adv-v2"]}]);
+        assert_eq!(
+            validate_brief(&req, a).unwrap_err().code,
+            "unsupported_claim"
+        );
+    }
+    let mut a = brief();
+    a["claims"] = json!([{"kind":"uncertainty","text":"公告未提供设备清单，无法确认本机实际版本。","evidence_refs":["adv-v2"]}]);
+    validate_brief(&req, a).unwrap();
+}
+
+#[test]
 fn invalid_claims_are_not_evidence() {
     let mut db = db(Path::new(":memory:"));
     db.configure_models("1", config(), at()).unwrap();

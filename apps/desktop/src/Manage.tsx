@@ -267,7 +267,7 @@ export function ImportBox({
                 </b>
                 {preview.issues.slice(0, 5).map((i) => (
                   <p key={i.row}>
-                    #{i.row} · {i.code}
+                    #{i.row} · {errorLabel(t, i, true)}
                   </p>
                 ))}
                 <button
@@ -1088,7 +1088,7 @@ export function Settings() {
                   )}
                   {j.error && (
                     <small className={j.status === "failed" ? "danger" : ""}>
-                      {errorLabel(t, { code: j.error })} · {j.error}
+                      {errorLabel(t, { code: j.error }, true)}
                     </small>
                   )}
                 </div>
@@ -1119,7 +1119,7 @@ export function Settings() {
             <h3>{t("隔离记录", "Quarantined rows")}</h3>
             {jobs.data.issues.map((r, i) => (
               <small key={i}>
-                #{r.row} · {r.code}
+                #{r.row} · {errorLabel(t, r, true)}
               </small>
             ))}
             {!jobs.data.issues.length && (

@@ -512,3 +512,52 @@ fn source_picker_uses_observed_publishers_instead_of_directory_entries() {
     assert_eq!(filtered.items.len(), 1);
     assert_eq!(filtered.items[0].id, "Green/LAB-17");
 }
+
+#[test]
+fn github_403_requires_an_explicit_delay_to_block_a_manual_retry() {
+    let mut db = online(std::path::Path::new(":memory:"));
+    let mut source = catalog().into_iter().find(|s| s.id == "ghsa").unwrap();
+    source.enabled = true;
+    db.configure_source("github", source, now()).unwrap();
+    let mut denied = response(403, vec![]);
+    denied.retry_after = None;
+    let http = TestHttp(RefCell::new(vec![
+        response(403, vec![]),
+        denied,
+        response(403, vec![]),
+    ]));
+    let first = db.sync("first", "ghsa", now(), &http).unwrap();
+    assert_eq!(first.error.as_deref(), Some("rate_limited"));
+    let next = first.next.unwrap();
+    assert!(next >= now() + chrono::Duration::seconds(120));
+    assert_eq!(
+        db.sync("blocked", "ghsa", now(), &http).unwrap_err().code,
+        "rate_limited"
+    );
+    assert_eq!(http.0.borrow().len(), 2);
+    // Once due, only the original queued job may claim this retry.
+    assert_eq!(
+        db.sync("extra", "ghsa", next, &http).unwrap_err().code,
+        "busy"
+    );
+    let later = db.sync("first", "ghsa", next, &http).unwrap();
+    assert_eq!(later.error.as_deref(), Some("access_denied"));
+    let other = db.sync("other", "kev", now(), &http).unwrap();
+    assert_eq!(other.error.as_deref(), Some("access_denied"));
+    assert!(http.0.borrow().is_empty());
+}
+
+#[test]
+fn invalid_retry_delay_does_not_escape_to_the_persistent_scheduler() {
+    let mut cfg = catalog().into_iter().find(|s| s.id == "ghsa").unwrap();
+    cfg.enabled = true;
+    let mut invalid = response(403, vec![]);
+    invalid.retry_after = Some(u64::MAX);
+    let http = TestHttp(RefCell::new(vec![invalid]));
+    let mut delay = 120;
+    let error = collect_page(&cfg, None, None, now(), &http, &mut delay)
+        .err()
+        .unwrap();
+    assert_eq!(error.code, "invalid_retry_after");
+    assert_eq!(delay, 0);
+}
