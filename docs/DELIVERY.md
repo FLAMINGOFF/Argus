@@ -30,8 +30,10 @@
 - [性能](performance.md)四轮各 380 项计时。候选在受控 Linux 上达到全部五个阈值。冷启动、检索、详情、图谱 P95 依次为 918.478、211.010、100.675、242.534 毫秒。20 批万行导入最慢 11259.394 毫秒。
 - [来源验证](source-checks.md)区分内置直连、出口代理和离线样本。模型测试采用受控回环 HTTP 与模拟计费，未调用真实收费服务。团队端提供授权预览和预算配置，不执行云端推理。
 
-## 交付状态
+## 首批远端交付与核验
 
-仓库为 [FLAMINGOFF/Argus](https://github.com/FLAMINGOFF/Argus)，默认分支 main。[起始审计](evidence/baseline.txt)和[交付前复查](evidence/identity.txt)确认原始签名提交 6ef5a51d06ed08e4bfa38311a9e04b62e3adc8c1、登录账户、分支规则、本地原始身份和全页贡献者。GitHub 网页的 web-flow 提交者仅见于该原始签名记录。全部新增提交只允许 FLAMINGOFF 作为作者与提交者。
+[FLAMINGOFF/Argus](https://github.com/FLAMINGOFF/Argus) 的默认分支为 main。[首次推送](https://github.com/FLAMINGOFF/Argus/commit/ee66bfe5306770d03e17162479c256dec2e840e3)从 6ef5a51d06ed08e4bfa38311a9e04b62e3adc8c1 快进至 ee66bfe5306770d03e17162479c256dec2e840e3。[起始审计](evidence/baseline.txt)、[交付前复查](evidence/identity.txt)和[GitHub 逐提交记录](evidence/github.txt)包含登录账户、分支规则、接收时间、提交映射与贡献者快照。30 个新增提交的 author.login 和 committer.login 均为 FLAMINGOFF。web-flow 仅为原始签名网页上传的提交者。
 
-本次快照用于第一次验收交付。远端新增提交的映射、收件 SHA 和贡献统计待推送后复查。Windows 交叉包未在 Windows 上试装。Linux 环境无法生成 Apple Silicon DMG，也无法完成 macOS 原生安装与公证检查。两个平台均提供原生构建与检查脚本，实际情况以同批次交付报告和安装记录为准。
+09:04 UTC，包含匿名项的贡献者分页仅有 User FLAMINGOFF，贡献计数仍为初始的 1，分支已含 31 个提交。统计更新前将 V0-09 按待核验记录。在完整检出中运行 git fetch origin main 和 python3 scripts/identity.py --delivered 可对当前 HEAD 复查。该命令要求 HEAD 与远端 main 相同。
+
+[首批归档检查](evidence/archive.txt)覆盖源码 ZIP、基线补丁与完整历史包，后续文档和流程提交会改变源码归档，使用交付文件旁的新清单复查。[CI 静态检查](evidence/ci-config.txt)核对只读权限、固定依赖及语法。该项不能证明远端运行成功。当前 Linux 主机未在 Windows 上安装 GNU 包，无法制作 Apple Silicon DMG。两个平台均提供[原生构建及验证步骤](build.md)。实际状态以与目标提交匹配的原生记录为准。

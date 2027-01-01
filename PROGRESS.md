@@ -170,3 +170,8 @@
 - V1 至 V6、V7-01 至 05、08。2027-01-01 08:58 至 09:01 UTC 执行 docs/testing.md 全量回归。84 项 Rust 测试、11 项 Python 单元、6 组桌面测试、独立回放、PDF 子进程、真实服务 34 项 API 操作及 PostgreSQL 恢复通过。产物与观察值见 docs/evidence/regression.txt。检查期无已跟踪输入变化。
 - 交叉构建 Windows x64 GNU NSIS 并解包校验，未签名。Debian 原生 Tauri WebView 断网两次启动和持久化自检通过。团队镜像使用只读容器和测试证书复核，归档解压后核对 81 个条目及启用 TLS 的配置。第四轮性能 380 项计时通过五个门槛。来源复测直连 0/9，出口 3/9，详见 docs/source-checks.md。无付费调用。
 - 新增手册、部署与验收工具、实际截图和运行记录。V0-08、09 和 V7-09 留待远端交付及归档后据实更新。V7-06、07 原生试装单独验证。下一步按 AGENTS.md 再核实 origin、权限、姓名映射和贡献者，将受独立权限约束的只读 CI 与源码交付分开核验。
+
+### 默认分支首次收件
+
+- V0-08 通过。2027-01-01 09:02 UTC 首次 main 快进至 ee66bfe。跟踪分支、GitHub 分支与 ls-remote 一致。30 条新增记录的双重登录名、ID 与邮箱已逐条核对。V0-09 暂为 BLOCKED。含匿名项仅返回一名 FLAMINGOFF，贡献数仅 1，低于已实收的 31 条。原始核验输出见 docs/evidence/github.txt。
+- V7-09 的清单与归档核对通过。305 项源码对照 ZIP，二进制补丁重新应用到交接基线后文件树相同。完整 Git 包离线克隆及 fsck 通过。证据见 docs/evidence/archive.txt。Windows/macOS 原生结果和统计缓存仍单列。下一步独立交付只读 CI 配置，并按主机实际运行情况更新终验。
