@@ -10,6 +10,7 @@ FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /usr/local/bin/argus-server /usr/local/bin/argus-server
 COPY licenses/ /usr/share/doc/argus/licenses/
+COPY THIRD_PARTY.md /usr/share/doc/argus/
 USER 10001:10001
 EXPOSE 8042
 HEALTHCHECK --interval=15s --timeout=5s --retries=4 CMD ["argus-server","healthcheck"]

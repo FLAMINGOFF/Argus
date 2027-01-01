@@ -137,6 +137,18 @@ def exercise(exe, report):
     return db
 
 
+def verify_notices(directory, report, flat=False):
+    notices = {}
+    for src, dest in CONF["bundle"]["resources"].items():
+        original = ROOT / "apps/desktop/src-tauri" / src
+        copy = directory / (Path(dest).name if flat else dest)
+        assert original.is_file() and copy.is_file(), dest
+        assert sha(original) == sha(copy), dest
+        notices[dest] = sha(copy)
+    assert len(notices) >= 4
+    report["bundled_notices"] = notices
+
+
 def inspect_windows(package, target, tmp, report, install):
     seven = os.environ.get("SEVENZIP") or shutil.which("7z") or shutil.which("7zz")
     if not seven:
@@ -152,6 +164,17 @@ def inspect_windows(package, target, tmp, report, install):
         "argus-desktop.exe",
         "WebView2Loader.dll",
     )
+    notices = tmp / "notices"
+    run(
+        seven,
+        "e",
+        "-y",
+        "-r",
+        "-o" + str(notices),
+        package,
+        *(Path(path).name for path in CONF["bundle"]["resources"].values()),
+    )
+    verify_notices(notices, report, flat=True)
     app = tmp / "argus-desktop.exe"
     report["stub"] = pe(package)
     report["payload"] = pe(app)
@@ -207,6 +230,7 @@ def inspect_windows(package, target, tmp, report, install):
     )
     installed = folder / app.name
     assert sha(installed) == sha(app)
+    verify_notices(folder, report)
     uninstaller = folder / "uninstall.exe"
     assert uninstaller.is_file()
     canary = folder / "用户文件.txt"
@@ -245,6 +269,7 @@ def inspect_mac(package, tmp, report, install):
     exe = contents / "MacOS" / info["CFBundleExecutable"]
     arch = text("lipo", "-archs", exe)
     assert arch == "arm64" and list((contents / "Resources").glob("*.icns"))
+    verify_notices(contents / "Resources", report)
     report["payload"] = dict(
         arch=arch,
         sha256=sha(exe),

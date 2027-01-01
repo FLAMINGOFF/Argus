@@ -131,3 +131,8 @@
 - V2-01 至 07、09，V5-04 至 06。模型设置保存后显示旧数据和第二模型重试回到主模型均已复现并修正。引文按钮按运行记录定位原始片段，保留当前选择且切换历史帧时不显示旧帧。受控 HTTP 测试覆盖 Ollama、MLX Server 和 oMLX 的请求结构、回环连接和引用核验。
 - 修复本机响应中断错误进入对账、授权撤销再恢复时回写旧回答、跨月未结预留不再显示。保留账本，撤权后删除引用该版本的分析结果。按月预算 20 美元测试 300 次模拟用量，前 227 项累计 19.976 美元，之后全部阻断。说明见 docs/decisions/003-models.md。
 - cargo test --locked -p argus-application --lib --test models --test publication --test feeds 通过 32 项。Clippy、npm run build、npm run test:models 与 npm run test:e2e 通过。模型 HTTP 仅是测试替身，未发生费用。见 artifacts/ui/model-citation.png、model-review.png、model-disputed.png。下一步整理再分发许可、安装包和文档。
+
+### 第三方依赖与打包
+
+- 第 06、22、24 章。scripts/licenses.py 读取锁文件和原始声明，覆盖 637 个 Rust 包、138 个 npm 包，合并后 368 份声明文本。缺少随包许可文件的组件另存上游定版来源，见 THIRD_PARTY.md。未替仓库设定新许可。
+- python3 scripts/licenses.py --check 重新生成并逐字核对通过。已按安装的 CLI Schema 校验 tauri.conf.json，桌面与服务容器包含依赖清单、许可、字体声明和说明。scripts/verify_package.py 增加安装包内四个文件的摘要检查。下一步复测容量并构建目标。

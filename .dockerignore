@@ -15,3 +15,6 @@
 !contracts/ai-brief.schema.json
 !examples/offline.json
 !licenses/NotoSansSC-OFL.txt
+!licenses/dependencies.tsv
+!licenses/THIRD-PARTY-NOTICES.txt
+!THIRD_PARTY.md
