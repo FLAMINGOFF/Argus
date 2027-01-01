@@ -184,3 +184,8 @@
 
 - V2-04、06、07、09。核对 OpenAI 官方 SDK 指定版本，发现默认的 auto 可能采用项目附加计费档。用测试先复现三个失败，包括更新单价后旧预览仍能发送。现明确选择标准档，回执不明确或不匹配时保留预留。分开绑定缓存与发送确认，原本免费读取的预览不能转为新付费请求。未访问任何付费账户。
 - cargo test --locked -p argus-application --lib --test models 的 17 项单元、10 项集成测试、全工作区 clippy、npm run build 和 test:models 通过。已核对撤权再授权、重复点击以及缓存提示语。36a3162 的 GitHub Actions 已启动三个作业。后续以本次修复代码重复构建、完整回归和原生检查。
+
+### Apple Silicon 应用签名
+
+- 在 36a3162 的首轮 CI 中，macOS 15.8.3 arm64 能从 DMG 复制、完成首启和重开九步并移除临时副本，但 signature_integrity 为 false。原配置只有可执行文件的临时签名，未完整签入应用包资源。该版 DMG 不用于交付。
+- V7-06 使用 Tauri CLI 2.13.1 的 APPLE_SIGNING_IDENTITY=- 为整个测试包执行临时签名。在 scripts/verify_package.py 中加入严格校验失败即中止。actionlint、Python 编译、ruff 和 11 项单元通过。8c4bdcd 完成本机 GNU 交叉包、Linux 断网首启、团队 TLS 及独立部署归档校验。下一步运行更新后的原生 CI、第五轮性能与本地全量回归。

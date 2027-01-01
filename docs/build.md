@@ -73,11 +73,11 @@ python scripts/verify_package.py x86_64-pc-windows-msvc nsis
 
 ~~~sh
 rustup target add aarch64-apple-darwin
-(cd apps/desktop && npm run tauri -- build --target aarch64-apple-darwin --bundles dmg --ci)
+(cd apps/desktop && APPLE_SIGNING_IDENTITY=- npm run tauri -- build --target aarch64-apple-darwin --bundles dmg --ci)
 python3 scripts/verify_package.py aarch64-apple-darwin dmg
 ~~~
 
-镜像位于 target/aarch64-apple-darwin/release/bundle/dmg/。脚本验证镜像并只读挂载，把应用复制到临时目录，检查架构、应用标识、最低系统、资源、签名完整性和附带票据。没有附带公证票据不能单独判定在线公证状态。签名、公证和对外发布均需要另外的合规凭据与授权。
+示例通过 Tauri 为整个测试应用包加临时签名，要求不设置其他签名或公证凭据。检查器在运行程序前要求 codesign --verify --deep --strict 成功。镜像位于 target/aarch64-apple-darwin/release/bundle/dmg/。脚本验证镜像并只读挂载，把应用复制到临时目录，检查架构、应用标识、最低系统、资源、签名完整性和附带票据。没有附带公证票据不能单独判定在线公证状态。签名、公证和对外发布均需要另外的合规凭据与授权。
 
 ### Linux 交叉构建及断网自检
 

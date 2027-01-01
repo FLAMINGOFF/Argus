@@ -290,6 +290,10 @@ def inspect_mac(package, tmp, report, install):
         run("xcrun", "stapler", "validate", package, check=False).returncode == 0
     )
     report["notarization"] = "not independently verified"
+    # A linker-signed Mach-O alone is not a valid seal of the application
+    # bundle. Do not exercise or report a broken bundle as an installed app.
+    if not report["signature_integrity"]:
+        raise RuntimeError("macOS application failed strict codesign verification")
     if install:
         assert not data_folder().exists() and platform.machine() == "arm64"
         report["installation"] = (

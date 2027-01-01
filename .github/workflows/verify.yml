@@ -127,6 +127,9 @@ jobs:
       - run: rustup target add ${{ matrix.target }}
       - run: npm ci
         working-directory: apps/desktop
+      - name: Ad hoc signing for the macOS test application
+        if: runner.os == 'macOS'
+        run: echo 'APPLE_SIGNING_IDENTITY=-' >> "$GITHUB_ENV"
       - name: Build native test package
         run: npm run tauri -- build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} --ci
         working-directory: apps/desktop
