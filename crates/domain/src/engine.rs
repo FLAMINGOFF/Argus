@@ -256,6 +256,7 @@ pub fn summarize(docs: &[&Article]) -> Option<Event> {
             .count(),
         origins: active
             .iter()
+            .filter(|a| !a.withdrawn)
             .map(|d| &d.source)
             .collect::<HashSet<_>>()
             .len(),
@@ -319,6 +320,7 @@ fn assess<'a>(
     if let Some(preference) = &policy.preferred_source {
         choices.sort_by_key(|(a, _)| &a.source != preference);
     }
+    choices.sort_by_key(|(_, f)| f.outcome == Applicability::Unknown);
     let (primary, first) = choices.first()?;
     if choices.iter().skip(1).any(|(_, f)| {
         f.outcome != Applicability::Unknown
@@ -334,6 +336,27 @@ fn assess<'a>(
                 reason: "conflicting_sources",
             },
         ));
+    }
+    if choices.len() > 1 && first.outcome != Applicability::Unknown {
+        let participants = choices
+            .iter()
+            .filter(|(_, f)| f.outcome != Applicability::Unknown)
+            .map(|(a, _)| (*a).clone())
+            .collect::<Vec<_>>();
+        if disputes(&participants).iter().any(|d| {
+            d.variants
+                .iter()
+                .all(|rules| rules.iter().any(|r| r.evaluate(&d.product, c).is_some()))
+        }) {
+            return Some((
+                primary,
+                Finding {
+                    outcome: Applicability::Conflict,
+                    fixed: None,
+                    reason: "conflicting_sources",
+                },
+            ));
+        }
     }
     Some((*primary, first.clone()))
 }
@@ -730,5 +753,80 @@ pub fn replay(input: &Batch, decisions: &[Decision], policies: &[Policy], as_of:
     result
         .events
         .sort_by(|a, b| b.latest.cmp(&a.latest).then_with(|| a.id.cmp(&b.id)));
+    result
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Dispute {
+    pub product: String,
+    pub platform: String,
+    pub scope: String,
+    pub refs: Vec<String>,
+    pub variants: Vec<Vec<Rule>>,
+}
+/// Compare sets per source. Two disjoint maintenance branches are separate
+/// claims; neither a missing range nor an exact copy constitutes a dispute.
+pub fn disputes(articles: &[Article]) -> Vec<Dispute> {
+    let all = articles.iter().collect::<Vec<_>>();
+    type Group<'a> = BTreeMap<String, BTreeMap<&'a str, Vec<Rule>>>;
+    let mut groups: Group<'_> = BTreeMap::new();
+    for a in latest_docs(&all).into_iter().filter(|a| !a.withdrawn) {
+        for r in &a.rules {
+            if r.unsupported
+                || (r.introduced.is_none()
+                    && r.fixed.is_none()
+                    && r.end.is_none()
+                    && r.affected.is_empty())
+            {
+                continue;
+            }
+            let mut normalized = r.clone();
+            if normalized.package.is_empty() {
+                normalized.package = a.product.clone()
+            }
+            normalized.package = package_name(&r.ecosystem, &normalized.package);
+            normalized.platform = normalize(&r.platform);
+            normalized.requires.sort();
+            normalized.excluded.sort();
+            normalized.affected.sort();
+            let scope = stable(&[
+                &normalized.package,
+                &r.ecosystem,
+                &normalized.platform,
+                &r.branch,
+                &r.arch,
+                &r.distro,
+                &normalized.requires.join("|"),
+            ]);
+            groups
+                .entry(scope)
+                .or_default()
+                .entry(&a.evidence_id)
+                .or_default()
+                .push(normalized);
+        }
+    }
+    let mut result = vec![];
+    for (scope, mut map) in groups {
+        if map.len() < 2 {
+            continue;
+        }
+        for v in map.values_mut() {
+            v.sort_by_cached_key(|r| serde_json::to_string(r).unwrap_or_default());
+            v.dedup();
+        }
+        let variants = map.values().cloned().collect::<Vec<_>>();
+        if variants.windows(2).all(|v| v[0] == v[1]) {
+            continue;
+        }
+        let sample = &variants[0][0];
+        result.push(Dispute {
+            product: sample.package.clone(),
+            platform: sample.platform.clone(),
+            scope,
+            refs: map.keys().map(|s| s.to_string()).collect(),
+            variants,
+        });
+    }
     result
 }

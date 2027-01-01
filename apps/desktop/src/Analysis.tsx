@@ -64,6 +64,9 @@ type Plan = {
   cached: boolean;
 };
 type Analysis = {
+  pairing?: string;
+  purpose?: string;
+  disputed: { version: string; evidence_refs: string[] }[];
   id: string;
   status: string;
   at: string;
@@ -121,14 +124,30 @@ export function AnalysisPanel({
     recent &&
     accepted.find(
       (item) =>
-        item.model !== recent.model &&
+        !!recent.pairing &&
+        item.pairing === recent.pairing &&
+        item.model.toLowerCase() !== recent.model.toLowerCase() &&
         item.brief?.as_of === recent.brief?.as_of &&
         item.brief?.locale === recent.brief?.locale,
     );
+  function align(a: Analysis) {
+    return (a.brief?.claims ?? [])
+      .map((c) =>
+        JSON.stringify([
+          c.kind,
+          c.evidence_refs.slice().sort(),
+          c.text.trim().replace(/\s+/g, " "),
+        ]),
+      )
+      .sort();
+  }
   const different =
-    second &&
-    JSON.stringify(second.brief?.claims) !==
-      JSON.stringify(recent.brief?.claims);
+    second && JSON.stringify(align(second)) !== JSON.stringify(align(recent));
+  const unverified =
+    history.data?.filter(
+      (item) =>
+        item.disputed.length && (!recent || item.pairing === recent.pairing),
+    ) ?? [];
   function update(patch: Partial<Args>) {
     set({ ...args, ...patch });
     preview(undefined);
@@ -303,6 +322,43 @@ export function AnalysisPanel({
           {history.data[0].status}
         </div>
       )}
+      {!!unverified.length && (
+        <details open className="notice">
+          <summary>
+            {t("未通过核验的版本说法", "Unverified version claims")}
+          </summary>
+          <p>
+            {t(
+              "下列值缺少支持，已隔离。请检查版本条款。",
+              "These values lack support. Review the cited version rules.",
+            )}
+          </p>
+          {unverified.map((item) => (
+            <div key={item.id}>
+              <small>
+                {item.model} · {format(item.at)} · {item.status}
+              </small>
+              {item.disputed.map((v, i) => (
+                <div className="row wrap" key={i}>
+                  <code>{v.version}</code>
+                  {v.evidence_refs.map((id) => (
+                    <button
+                      className="link"
+                      key={id}
+                      onClick={() => {
+                        const a = articles.find((s) => s.evidence_id === id);
+                        if (a) open(a);
+                      }}
+                    >
+                      [{id}]
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ))}
+        </details>
+      )}
       {recent && (
         <>
           <small>
@@ -321,9 +377,20 @@ export function AnalysisPanel({
             .map((a) => (
               <div key={a!.id} className="analysis">
                 <strong>{a!.model}</strong>
-                <small>{format(a!.at)}</small>
+                <small>
+                  {format(a!.at)} · {a!.purpose}
+                </small>
                 {a!.brief?.claims.map((claim, i) => (
                   <div key={i}>
+                    {different &&
+                      second &&
+                      !(a === recent ? second : recent).brief?.claims.some(
+                        (c) => JSON.stringify(c) === JSON.stringify(claim),
+                      ) && (
+                        <small className="difference">
+                          {t("需逐条核对", "Check this difference")}
+                        </small>
+                      )}
                     <p>{claim.text}</p>
                     <div className="row wrap">
                       {claim.evidence_refs.map((ref) => {

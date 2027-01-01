@@ -1844,3 +1844,28 @@ dialog .tablewrap {
     min-width: 62px;
   }
 }
+
+.review-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  margin: 16px 0;
+}
+.review-grid > div {
+  background: var(--paper);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-width: 0;
+}
+.review-grid .original {
+  max-height: 210px;
+  overflow: auto;
+}
+.claim-digest {
+  margin-block: 8px;
+  font-size: 12px;
+}
+.difference {
+  color: var(--amber);
+}

@@ -173,6 +173,30 @@ fn backoff_cursors_job_recovery_and_offline() {
         1
     );
     assert!(http.0.borrow().is_empty());
+    let good = db
+        .sources()
+        .unwrap()
+        .into_iter()
+        .find(|s| s.config.id == "kev")
+        .unwrap()
+        .last_success
+        .unwrap();
+    let last = db.detail("CVE-2099-1111", good, false).unwrap();
+    http.0.borrow_mut().push(response(503, vec![]));
+    let later = good + chrono::Duration::hours(2);
+    let loss = db.sync("unavailable", "kev", later, &http).unwrap();
+    assert_eq!(loss.error.as_deref(), Some("unavailable"));
+    let health = db
+        .sources()
+        .unwrap()
+        .into_iter()
+        .find(|s| s.config.id == "kev")
+        .unwrap();
+    assert_eq!(health.last_success, Some(good));
+    assert_eq!(health.error.as_deref(), Some("unavailable"));
+    let retained = db.detail("CVE-2099-1111", later, false).unwrap();
+    assert_eq!(last.articles, retained.articles);
+    assert!(!retained.frame.events[0].withdrawn);
     assert!(db.sources().unwrap()[0].last_success.is_some());
     assert_eq!(db.job_log().unwrap()["issues"].as_array().unwrap().len(), 4);
     assert_eq!(

@@ -1,3 +1,4 @@
+import { PolicySettings } from "./Review";
 import { ModelSettings } from "./Analysis";
 import { useState } from "react";
 import {
@@ -834,6 +835,7 @@ export function Settings() {
           </button>
         </div>
       </form>
+      <PolicySettings />
       <ModelSettings />
       <section className="pane stack">
         <div className="row between wrap">

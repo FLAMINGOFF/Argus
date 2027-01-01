@@ -65,6 +65,19 @@ pub enum Command {
         state: String,
     },
     Coverage,
+    Crosscheck {
+        event_id: String,
+    },
+    ResolveEvent {
+        event_id: String,
+    },
+    Regroup {
+        change: Regroup,
+    },
+    Policies,
+    SetPolicy {
+        edit: PolicyEdit,
+    },
     Compare {
         span: Interval,
     },
@@ -169,6 +182,9 @@ impl Command {
                 | Self::Inventory { .. }
                 | Self::Snapshots { .. }
                 | Self::Coverage
+                | Self::Crosscheck { .. }
+                | Self::ResolveEvent { .. }
+                | Self::Policies
                 | Self::Compare { .. }
                 | Self::Graph { .. }
                 | Self::OpenSource { .. }
@@ -257,6 +273,13 @@ impl Desktop {
             Command::AddDifference { span, report_id } => {
                 json!(store.add_difference(rid, &report_id, &span, now)?)
             }
+            Command::Crosscheck { event_id } => {
+                json!(store.check_sources(&event_id, at, as_of.is_some())?)
+            }
+            Command::ResolveEvent { event_id } => json!(store.resolve_event(&event_id, at)?),
+            Command::Regroup { change } => json!(store.regroup(rid, change, now)?),
+            Command::Policies => json!(store.policies(at)?),
+            Command::SetPolicy { edit } => json!(store.set_policy(rid, edit, now)?),
             Command::Coverage => {
                 let status:Vec<Value>=rows(db,"WITH eco AS (
              SELECT DISTINCT r.id, r.observed, json_extract(rule.value,'$.ecosystem') name FROM revision r, json_each(r.body,'$.rules') rule WHERE r.source='osv' AND r.observed<=?1)

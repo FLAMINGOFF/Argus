@@ -10,11 +10,12 @@ use std::{
 pub struct Store {
     pub(crate) db: Connection,
 }
-pub const SCHEMA: i64 = 3;
+pub const SCHEMA: i64 = 4;
 const MIGRATIONS: &[&str] = &[
     include_str!("../../../migrations/sqlite/001.sql"),
     include_str!("../../../migrations/sqlite/002.sql"),
     include_str!("../../../migrations/sqlite/003.sql"),
+    include_str!("../../../migrations/sqlite/004.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -87,6 +88,9 @@ impl Store {
             if actual > 0 && actual < 3 {
                 migrate_graph(&tx)?
             }
+            if actual > 0 && actual < 4 {
+                migrate_claims(&tx)?
+            }
             integrity(&tx)?;
             tx.commit()?;
         }
@@ -149,7 +153,7 @@ impl Store {
     pub fn rebuild(&mut self, request: &str, now: Time) -> Result<usize> {
         once(&mut self.db, request, "rebuild", now, |tx| {
             tx.execute_batch(
-                "DELETE FROM search; DELETE FROM task; DELETE FROM assessment; DELETE FROM edge;
+                "DELETE FROM search; DELETE FROM evidence_claim; DELETE FROM task; DELETE FROM assessment; DELETE FROM edge;
                 DELETE FROM event_ref; DELETE FROM affected_product; DELETE FROM event_view;",
             )?;
             let mut ids = BTreeSet::new();
@@ -230,8 +234,9 @@ pub(crate) fn mapping(db: &Connection, id: &str, at: Time) -> Result<Option<Stri
         )
         .optional()?)
 }
-fn index_article(db: &Connection, a: &Article, seq: i64) -> Result<()> {
-    db.prepare_cached("INSERT INTO event_ref VALUES(?,?)")?
+pub(crate) fn index_article(db: &Connection, a: &Article, seq: i64) -> Result<()> {
+    index_claims(db, a)?;
+    db.prepare_cached("INSERT OR IGNORE INTO event_ref VALUES(?,?)")?
         .execute(params![a.evidence_id, a.event_id])?;
     let text = format!(
         "{} {} {} {} {} {} {}",
@@ -324,8 +329,19 @@ fn apply_batch(
                    .execute(params![a.evidence_id,a.event_id,key,a.source,a.external_id,a.observed_at.timestamp_micros(),
                          a.published_at.map(|t|t.timestamp_micros()),digest,raw_hash,raw])?;
                 let seq = tx.last_insert_rowid();
-                index_article(tx, a, seq)?;
-                affected.insert(a.event_id.clone());
+                let prior:Option<String>=tx.prepare_cached(
+                    "SELECT l.target FROM event_link l JOIN revision r ON r.id=l.ref WHERE r.document=?1 AND l.at<=?2 ORDER BY l.at DESC,l.seq DESC LIMIT 1"
+                )?.query_row(params![key,time],|r|r.get(0)).optional()?;
+                if let Some(target) = prior.filter(|v| v != &a.event_id) {
+                    tx.execute("INSERT INTO event_link(ref,original,target,at,reason,request) VALUES(?,?,?,?,?,?)",params![a.evidence_id,a.event_id,target,time,"follow_document",id])?;
+                    let mut mapped = a.clone();
+                    mapped.event_id = target;
+                    index_article(tx, &mapped, seq)?;
+                    affected.insert(mapped.event_id);
+                } else {
+                    index_article(tx, a, seq)?;
+                    affected.insert(a.event_id.clone());
+                }
                 stats.added += 1;
                 a.evidence_id.clone()
             }
@@ -498,7 +514,26 @@ pub(crate) fn detail_at(
         "SELECT json_object('id',id,'ref',ref,'text',text,'kind',kind,'at',at) FROM note WHERE event_id=? AND at<=? ORDER BY at DESC",
         params![id, at.timestamp_micros()],
     )?;
-    let frame = replay(&batch, &decisions, &policies, at);
+    let mut effective = None;
+    if db
+        .prepare_cached("SELECT 1 FROM event_link WHERE target=? AND at<=? LIMIT 1")?
+        .exists(params![id, at.timestamp_micros()])?
+    {
+        let mut linked = batch.clone();
+        for a in &mut linked.articles {
+            if let Some(t)=db.prepare_cached("SELECT at FROM event_link WHERE ref=? AND target=? AND at<=? ORDER BY seq DESC LIMIT 1")?
+                .query_row(params![a.evidence_id,id,at.timestamp_micros()],|r|r.get::<_,i64>(0)).optional()?{
+                a.observed_at=a.observed_at.max(from_micros(t)?);
+            }
+        }
+        effective = Some(linked);
+    }
+    let frame = replay(
+        effective.as_ref().unwrap_or(&batch),
+        &decisions,
+        &policies,
+        at,
+    );
     Ok(Detail {
         articles: batch.articles,
         components: batch.components,

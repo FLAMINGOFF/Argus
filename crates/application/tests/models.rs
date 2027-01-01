@@ -396,3 +396,69 @@ fn real_loopback_http_with_untrusted_input_no_tools_and_no_cloud() {
             .is_empty()
     );
 }
+
+#[test]
+fn same_inputs_only_and_unsupported_version_stays_outside_the_accepted_view() {
+    let mut db = db(Path::new(":memory:"));
+    db.configure_models("setup", config(), at()).unwrap();
+    let before = db.tasks(20).unwrap();
+    let mut mismatch = brief();
+    mismatch["claims"][1]["text"] = json!("Windows 客户端的修复版本为 4.8.4。");
+    let bad = Ok(ModelReply {
+        output: Some(mismatch),
+        usage: None,
+        error: None,
+    });
+    let m = Mock::new(vec![valid(), bad, valid(), valid()]);
+    let first = run(&mut db, &m, "a", Slot::Local).unwrap();
+    let rejected = run(&mut db, &m, "b", Slot::Review).unwrap();
+    assert_ne!(first.model, rejected.model);
+    assert_eq!(first.pairing, rejected.pairing);
+    assert_eq!(rejected.status, "unsupported_version");
+    assert!(rejected.brief.is_none());
+    assert_eq!(rejected.disputed[0].version, "4.8.4");
+    assert_eq!(rejected.disputed[0].evidence_refs, ["adv-v1", "adv-v2"]);
+    assert!(
+        db.analysis_history("SC-042", at())
+            .unwrap()
+            .contains(&rejected)
+    );
+    assert_eq!(db.tasks(20).unwrap(), before);
+    let rerun = run(&mut db, &m, "b2", Slot::Review).unwrap();
+    assert_eq!(rerun.status, "accepted");
+    assert_eq!(rerun.pairing, first.pairing);
+    let other = AnalysisArgs {
+        purpose: Purpose::Translate,
+        ..args(Slot::Review)
+    };
+    let plan = db.plan(&other, at()).unwrap();
+    let translation = db
+        .analyze("translate", &other, &plan.cache_key, at(), &m)
+        .unwrap();
+    assert_ne!(translation.pairing, first.pairing);
+    let seen = m.seen.lock().unwrap();
+    assert_eq!(seen[0], seen[1]);
+    assert_eq!(seen[1], seen[2]);
+    assert_ne!(seen[2], seen[3]);
+}
+#[test]
+fn missing_fix_and_scope_cannot_be_inferred_from_a_version_string() {
+    let mut db = db(Path::new(":memory:"));
+    db.configure_models("setup", config(), at()).unwrap();
+    let mut req = db.plan(&args(Slot::Local), at()).unwrap().request;
+    for a in &mut req.evidence {
+        a.conditions.clear();
+        a.text = "Windows 客户端测试了 4.8.3，修复版本未知。".into();
+    }
+    for text in [
+        "Windows 客户端的修复版本为 4.8.3。",
+        "The server was hacked",
+        "Windows MaplePro 4.8.3",
+        "本机已经失陷",
+        "这些系统都已修复",
+    ] {
+        let mut answer = brief();
+        answer["claims"] = json!([{"kind":"fact","text":text,"evidence_refs":["adv-v2"]}]);
+        assert!(validate_brief(&req, answer).is_err(), "{text}");
+    }
+}

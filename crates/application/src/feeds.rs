@@ -399,7 +399,29 @@ fn adapt(format: &str, v: &Value, at: Time) -> Result<Article> {
             a.url = v["url"].as_str().map(str::to_owned);
             a.published_at = time(get(v, "/published_at"));
             a.modified_at = time(get(v, "/modified_at"));
-            a.related = strings(&v["related"]);
+            if let Some(publisher) = v["publisher"].as_str() {
+                if !valid_id(publisher) || publisher.len() > 100 || publisher.contains('/') {
+                    return Err(err("invalid_publisher"));
+                }
+                a.source = format!("{format}/{publisher}");
+                a.event_id = format!("{publisher}/{}", a.external_id);
+            }
+            if format == "vendor" && v["independent"] == true {
+                a.kind = Kind::Independent
+            }
+            aliases(&mut a, strings(&v["aliases"]));
+            a.related.extend(strings(&v["related"]));
+            if let Some(parent) = v["cites"].as_str() {
+                if !valid_id(parent) {
+                    return Err(err("invalid_reference"));
+                }
+                a.cites = Some(parent.into());
+                a.kind = Kind::Reprint;
+            }
+            a.revision = v["revision"]
+                .as_u64()
+                .and_then(|n| n.try_into().ok())
+                .unwrap_or_default();
             if let Some(r) = v.get("rules") {
                 a.rules = serde_json::from_value(r.clone())?;
             }

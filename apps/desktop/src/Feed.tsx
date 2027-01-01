@@ -500,9 +500,25 @@ function Details({
   expand: (open: boolean) => void;
   back: () => void;
 }) {
-  const { call, t, cycle, asOf, setTime, format, home } = useUI();
+  const { call, t, cycle, asOf, setTime, format, home, go, notify } = useUI();
   const live = useData(() => call("detail", { id }), [cycle, id]);
   const view = useData(() => call("detail", { id }, asOf), [id, asOf, cycle]);
+  useEffect(() => {
+    let current = true;
+    if ((view.error as { code?: string } | undefined)?.code === "not_found") {
+      call("resolve_event", { event_id: id }, asOf)
+        .then((target) => {
+          if (current && target !== id) {
+            notify(t("已转到更正后的事件", "Opened corrected event"));
+            go("feed", target, asOf);
+          }
+        })
+        .catch(() => {});
+    }
+    return () => {
+      current = false;
+    };
+  }, [view.error, id, asOf]);
   const d = view.data;
   const times = new Map<
     number,
@@ -621,6 +637,7 @@ function Details({
     </>
   );
 }
+import { SourceReview } from "./Review";
 import { CompareFrames } from "./Graph";
 import { Network } from "lucide-react";
 function EventPanel({ d, id }: { d: Detail; id: string }) {
@@ -749,6 +766,7 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
         <button className="link" onClick={() => toggleDiff(true)}>
           {t("对比时点", "Compare frames")}
         </button>
+        <SourceReview detail={d} open={setOpen} />
         {diff && <CompareFrames detail={d} close={() => toggleDiff(false)} />}
         {!!tasks.length && (
           <button className="link" onClick={() => go("tasks", id, asOf)}>

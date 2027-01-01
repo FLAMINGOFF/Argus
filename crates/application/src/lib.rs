@@ -1,4 +1,6 @@
 //! Local application services. Every workspace owns an independent SQLite file.
+mod review;
+pub use review::*;
 mod differences;
 pub use differences::*;
 mod graph;

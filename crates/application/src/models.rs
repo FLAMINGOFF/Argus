@@ -90,6 +90,7 @@ pub struct AnalysisArgs {
 pub struct Excerpt {
     pub evidence_id: String,
     pub revision: u32,
+    pub document: String,
     pub locator: String,
     pub product: String,
     pub title: String,
@@ -118,6 +119,7 @@ impl From<&Rule> for Condition {
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EvidenceRequest {
+    pub policy_version: String,
     pub advisory_id: String,
     pub as_of: Time,
     pub locale: String,
@@ -201,6 +203,7 @@ fn excerpt(a: &Article) -> Excerpt {
     Excerpt {
         evidence_id: a.evidence_id.clone(),
         revision: a.revision,
+        document: a.document(),
         locator: format!("text:0..{}", text.chars().count()),
         product: a.product.clone(),
         title: a.title.clone(),
@@ -248,6 +251,7 @@ pub fn validate_brief(request: &EvidenceRequest, answer: Value) -> Result<Brief>
                 || sources.windows(2).any(|pair| {
                     pair[0].observed_at >= pair[1].observed_at
                         || pair[0].product != pair[1].product
+                        || pair[0].document != pair[1].document
                         || (pair[0].revision > 0 && pair[0].revision >= pair[1].revision)
                 }))
         {
@@ -268,6 +272,20 @@ pub fn validate_brief(request: &EvidenceRequest, answer: Value) -> Result<Brief>
             .join("\n");
         let known = normalize(&known);
         let content = normalize(text);
+        static INCIDENT: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r"(?i)(?:\b(?:infected|breached|compromised|intrusion|hacked|exfiltrated)\b|入侵|失陷|被攻破|中毒|遭攻击|数据泄露|已被利用|已受控|植入后门|设备受影响)").unwrap()
+        });
+        static UNCERTAIN: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r"(?i)(?:无证据|未(?:知|确认|提供|披露)|无法|不(?:清楚|确定|足|能)|尚无|缺少|不足以|lack|unknown|uncertain|not (?:known|confirmed|established|provided)|no evidence|cannot)").unwrap()
+        });
+        if INCIDENT.is_match(text)
+            && !(c.kind == ClaimKind::Uncertainty && UNCERTAIN.is_match(text))
+        {
+            return Err(err("unsupported_incident"));
+        }
+        if c.kind == ClaimKind::Uncertainty && !UNCERTAIN.is_match(text) {
+            return Err(err("unsupported_claim"));
+        }
         let mut platforms = vec![];
         for platform in [
             "macos", "windows", "linux", "android", "ios", "freebsd", "ubuntu", "debian",
@@ -277,6 +295,89 @@ pub fn validate_brief(request: &EvidenceRequest, answer: Value) -> Result<Brief>
                     return Err(err("unsupported_platform"));
                 }
                 platforms.push(platform);
+            }
+        }
+        if c.kind != ClaimKind::Uncertainty {
+            let anchored = sources.iter().any(|a| {
+                (!a.product.is_empty() && content.contains(&normalize(&a.product)))
+                    || normalize(&a.text).contains(&content)
+                    || normalize(&a.title).contains(&content)
+            });
+            let relevant = platforms.iter().any(|p| known.contains(p));
+            if !anchored && !relevant {
+                return Err(err("unconfirmed_product"));
+            }
+            static WORD: LazyLock<Regex> =
+                LazyLock::new(|| Regex::new(r"[a-z][a-z_-]{2,}").unwrap());
+            const COMMON: &[&str] = &[
+                "fixed",
+                "fix",
+                "affected",
+                "unaffected",
+                "update",
+                "upgraded",
+                "upgrade",
+                "available",
+                "version",
+                "versions",
+                "only",
+                "from",
+                "the",
+                "and",
+                "for",
+                "advisory",
+                "vendor",
+                "requires",
+                "releases",
+                "release",
+                "client",
+                "still",
+                "new",
+                "old",
+                "changed",
+                "patch",
+                "with",
+                "changed",
+                "has",
+                "was",
+                "applies",
+                "security",
+                "vulnerability",
+                "system",
+                "are",
+                "devices",
+                "earlier",
+                "later",
+                "than",
+                "included",
+                "excluding",
+                "including",
+                "before",
+                "after",
+                "between",
+                "users",
+                "remain",
+                "same",
+                "now",
+                "issue",
+                "changes",
+                "remains",
+                "risk",
+                "reported",
+                "corrected",
+                "revised",
+                "addresses",
+                "through",
+                "severity",
+                "server",
+                "packages",
+                "package",
+                "appears",
+            ];
+            for word in WORD.find_iter(&content) {
+                if !known.contains(word.as_str()) && !COMMON.contains(&word.as_str()) {
+                    return Err(err("unconfirmed_product"));
+                }
             }
         }
         let numbers = NUMBERS
@@ -308,6 +409,9 @@ pub fn validate_brief(request: &EvidenceRequest, answer: Value) -> Result<Brief>
                             r.platform.is_empty() || r.platform.eq_ignore_ascii_case(platform)
                         })
                         .collect::<Vec<_>>();
+                    if applicable.is_empty() && !item.conditions.is_empty() {
+                        return Err(err("unsupported_platform"));
+                    }
                     if !applicable.is_empty()
                         && !applicable.iter().any(|r| {
                             r.fixed.as_deref() == Some(*v)
@@ -317,6 +421,34 @@ pub fn validate_brief(request: &EvidenceRequest, answer: Value) -> Result<Brief>
                     {
                         return Err(err("unsupported_version"));
                     }
+                }
+            }
+        }
+        static FIXED: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r"(?i)(?:升级到|修复版|已修复|修订为|修复版本|fixed|fix version|upgrade to|patched in|corrected in)").unwrap()
+        });
+        if c.kind != ClaimKind::Uncertainty && FIXED.is_match(&content) {
+            let newest = sources.last().unwrap();
+            if newest.conditions.is_empty() && !normalize(&newest.text).contains(&content) {
+                return Err(err("missing_fix"));
+            }
+            for (i, version) in versions.iter().enumerate() {
+                let item = if c.kind == ClaimKind::Change && versions.len() > 1 && i == 0 {
+                    sources[0]
+                } else {
+                    *newest
+                };
+                if !item.conditions.is_empty()
+                    && !item.conditions.iter().any(|r| {
+                        r.fixed.as_deref() == Some(*version)
+                            && (platforms.is_empty()
+                                || r.platform.is_empty()
+                                || platforms
+                                    .iter()
+                                    .any(|p| p.eq_ignore_ascii_case(&r.platform)))
+                    })
+                {
+                    return Err(err("unsupported_version"));
                 }
             }
         }
@@ -523,7 +655,15 @@ impl ModelTransport for ModelHttp<'_> {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+pub struct DisputedVersion {
+    pub version: String,
+    pub evidence_refs: Vec<String>,
+}
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Analysis {
+    pub pairing: Option<String>,
+    pub purpose: Option<String>,
+    pub disputed: Vec<DisputedVersion>,
     pub id: String,
     pub model: String,
     pub status: String,
@@ -537,6 +677,13 @@ fn read_analysis(db: &Connection, sql: &str, args: impl rusqlite::Params) -> Res
     let mut result = vec![];
     while let Some(r) = rows.next()? {
         result.push(Analysis {
+            pairing: r.get(5)?,
+            purpose: r.get(6)?,
+            disputed: r
+                .get::<_, Option<String>>(7)?
+                .map(|s| decode(&s))
+                .transpose()?
+                .unwrap_or_default(),
             id: r.get(0)?,
             model: r.get(1)?,
             status: r.get(2)?,
@@ -588,7 +735,7 @@ impl Store {
     pub fn analysis_history(&self, event_id: &str, at: Time) -> Result<Vec<Analysis>> {
         read_analysis(
             &self.db,
-            "SELECT id,model,status,at,body FROM model_run WHERE event_id=? AND at<=? ORDER BY at DESC,rowid DESC LIMIT 100",
+            "SELECT id,model,status,at,body,pairing,purpose,disputed FROM model_run WHERE event_id=? AND at<=? ORDER BY at DESC,rowid DESC LIMIT 100",
             params![event_id, at.timestamp_micros()],
         )
     }
@@ -626,6 +773,16 @@ impl Store {
             return Err(err("future_view"));
         }
         let batch = event_batch(&self.db, &args.event_id, cutoff, true)?;
+        let withdrawn = argus_domain::summarize(&batch.articles.iter().collect::<Vec<_>>())
+            .map(|event| {
+                batch
+                    .articles
+                    .iter()
+                    .filter(|a| a.withdrawn && event.active_refs.contains(&a.evidence_id))
+                    .map(Article::document)
+                    .collect::<BTreeSet<_>>()
+            })
+            .unwrap_or_default();
         let mut evidence = vec![];
         for a in batch
             .articles
@@ -634,6 +791,7 @@ impl Store {
             .filter(|a| {
                 a.public
                     && !a.withdrawn
+                    && !withdrawn.contains(&a.document())
                     && matches!(a.kind, Kind::Advisory | Kind::Independent | Kind::Paper)
             })
             .take(8)
@@ -661,6 +819,7 @@ impl Store {
             .ok_or_else(|| err("no_authorized_evidence"))?
             .observed_at;
         let request = EvidenceRequest {
+            policy_version: self.policies(cutoff)?[0].version.clone(),
             advisory_id: args.event_id.clone(),
             as_of: args.cutoff.unwrap_or(at),
             locale: pref.locale,
@@ -743,7 +902,7 @@ impl Store {
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        if let Some(mut previous)=read_analysis(&tx,"SELECT id,model,status,at,body FROM model_run WHERE id=?1 OR (cache_key=?2 AND status='accepted') ORDER BY id=?1 DESC LIMIT 1",params![id,plan.cache_key])?.pop(){
+        if let Some(mut previous)=read_analysis(&tx,"SELECT id,model,status,at,body,pairing,purpose,disputed FROM model_run WHERE id=?1 OR (cache_key=?2 AND status='accepted') ORDER BY id=?1 DESC LIMIT 1",params![id,plan.cache_key])?.pop(){
             if previous.id==id && !tx.prepare("SELECT 1 FROM model_run WHERE id=? AND cache_key=?")?.exists(params![id,plan.cache_key])?{return Err(err("request_conflict"))}
             previous.cached=true;
             return Ok(previous)
@@ -772,8 +931,10 @@ impl Store {
                 now,
             )?;
         }
-        tx.execute("INSERT INTO model_run(id,event_id,cache_key,model,at,status,refs) VALUES(?,?,?,?,?,'running',?)",
-            params![id,args.event_id,plan.cache_key,plan.model,now.timestamp_micros(),encode(&refs)?])?;
+        let pairing = digest("input", &plan.request)?;
+        let purpose = format!("{:?}", args.purpose).to_lowercase();
+        tx.execute("INSERT INTO model_run(id,event_id,cache_key,model,at,status,refs,pairing,purpose) VALUES(?,?,?,?,?,'running',?,?,?)",
+            params![id,args.event_id,plan.cache_key,plan.model,now.timestamp_micros(),encode(&refs)?,pairing,purpose])?;
         tx.commit()?;
         let reply = service.generate(&plan, &cfg);
         let usage = reply.as_ref().ok().and_then(|r| r.usage);
@@ -784,14 +945,22 @@ impl Store {
             .and_then(|v| v["seconds"].as_i64())
             .unwrap_or(60)
             .clamp(5, 86400);
+        let mut disputed = Vec::new();
         let result = reply.and_then(|reply| {
             if let Some(code) = reply.error {
                 return Err(err(&code));
             }
-            validate_brief(
-                &plan.request,
-                reply.output.ok_or_else(|| err("invalid_structure"))?,
-            )
+            let value = reply.output.ok_or_else(|| err("invalid_structure"))?;
+            let validated = validate_brief(&plan.request, value.clone());
+            if let Err(e) = &validated
+                && matches!(
+                    e.code.as_str(),
+                    "unsupported_version" | "unsupported_number" | "missing_fix"
+                )
+            {
+                disputed = quarantine_versions(&plan.request, value);
+            }
+            validated
         });
         let mut status = result
             .as_ref()
@@ -837,16 +1006,25 @@ impl Store {
             }
         }
         if !still_authorized {
+            disputed.clear();
             status = "access_revoked".into();
             brief = None;
         }
         tx.execute(
-            "UPDATE model_run SET status=?,body=? WHERE id=?",
-            params![status, brief.as_ref().map(encode).transpose()?, id],
+            "UPDATE model_run SET status=?,body=?,disputed=? WHERE id=?",
+            params![
+                status,
+                brief.as_ref().map(encode).transpose()?,
+                encode(&disputed)?,
+                id
+            ],
         )?;
         audit(&tx, now, "analysis", id, &status)?;
         tx.commit()?;
         Ok(Analysis {
+            pairing: Some(pairing),
+            purpose: Some(purpose),
+            disputed,
             id: id.into(),
             model: plan.model,
             status,
@@ -866,6 +1044,44 @@ impl Store {
         tx.commit()?;
         Ok(n)
     }
+}
+
+/// Retain a narrowly typed comparison hint only. Rejected free text, invalid
+/// references, and unauthenticated transport errors never become history text.
+fn quarantine_versions(request: &EvidenceRequest, answer: Value) -> Vec<DisputedVersion> {
+    static VERSION: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\b[0-9]{1,5}\.[0-9]{1,5}(?:\.[0-9]{1,5})?\b").unwrap());
+    let Ok(brief) = serde_json::from_value::<Brief>(answer) else {
+        return vec![];
+    };
+    let mut out = vec![];
+    for claim in &brief.claims {
+        let mut one = brief.clone();
+        one.claims = vec![claim.clone()];
+        let Ok(value) = serde_json::to_value(one) else {
+            continue;
+        };
+        if validate_brief(request, value).is_err_and(|e| {
+            matches!(
+                e.code.as_str(),
+                "unsupported_version" | "unsupported_number" | "missing_fix"
+            )
+        }) {
+            for v in VERSION.find_iter(&claim.text) {
+                if out.len() >= 12 {
+                    return out;
+                }
+                let hint = DisputedVersion {
+                    version: v.as_str().into(),
+                    evidence_refs: claim.evidence_refs.clone(),
+                };
+                if !out.contains(&hint) {
+                    out.push(hint);
+                }
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]

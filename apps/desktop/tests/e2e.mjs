@@ -350,6 +350,70 @@ try {
   await step();
   await finish();
   await page.keyboard.press("Escape");
+  const shared = {
+    id: "ZX-72",
+    title: "Ink compatibility",
+    product: "Ink",
+    aliases: ["CVE-2099-7123"],
+    published_at: "2026-12-24T19:00:00Z",
+  };
+  await paste(
+    "vendor",
+    JSON.stringify([
+      {
+        ...shared,
+        publisher: "Alpha",
+        text: "Linux fix 1.4.0",
+        rules: [{ platform: "linux", fixed: "1.4.0" }],
+      },
+      {
+        ...shared,
+        publisher: "Beta",
+        author: "Beta lab",
+        independent: true,
+        text: "Linux fix 1.3.0",
+        rules: [{ platform: "linux", fixed: "1.3.0" }],
+      },
+    ]),
+  );
+  await page
+    .locator("nav")
+    .getByRole("button", { name: /Intelligence/ })
+    .click();
+  await page.locator(".event-row").filter({ hasText: "CVE-2099-7123" }).click();
+  await click("Cross-check sources");
+  await see("2 active independent sources");
+  assert.equal(await page.locator(".review-grid .original").count(), 2);
+  await shot("dispute");
+  await click("Review by asset");
+  await click("LIN-01");
+  await page
+    .locator("dialog")
+    .getByLabel(/^Action/)
+    .selectOption("review");
+  await page.getByLabel(/^Evidence to use/).selectOption({ index: 1 });
+  await page.getByLabel(/Deadline with offset/).fill("2099-12-30T03:00:00Z");
+  await page
+    .getByLabel("Reason and plan")
+    .fill("Checked the applicable Linux advisory");
+  await click("Save decision");
+  await page
+    .locator("dialog")
+    .getByText("Checked the applicable Linux advisory")
+    .waitFor();
+  await shot("manual");
+  await page.keyboard.press("Escape");
+  await page
+    .locator("nav")
+    .getByRole("button", { name: /Settings/ })
+    .click();
+  await page.getByLabel("CVSS for P1").fill("8.4");
+  await click("Save and recalculate");
+  await see("recalculated");
+  await shot("policy");
+  await click("Use defaults");
+  await click("Save and recalculate");
+  await see("argus-1-p2");
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
