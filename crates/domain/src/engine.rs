@@ -216,6 +216,7 @@ fn latest_docs<'a>(docs: &[&'a Article]) -> Vec<&'a Article> {
                 Kind::Signal => 3,
                 Kind::Reprint => 4,
             },
+            a.kind == Kind::Paper && a.meta["formal"] != true,
             std::cmp::Reverse(doc_rank(a)),
         )
     });

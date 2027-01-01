@@ -25,6 +25,7 @@ packageurl = "0.7.1"
 toml = "0.9"
 roxmltree = "0.21"
 zip = { version = "4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+flate2 = "1"
 lopdf = { version = "0.38", default-features = false }
 ttf-parser = "0.25"
 subsetter = "0.2"

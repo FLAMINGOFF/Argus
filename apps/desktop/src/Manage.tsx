@@ -1,3 +1,4 @@
+import { PaperFields, quality } from "./Research";
 import { PolicySettings } from "./Review";
 import { ModelSettings } from "./Analysis";
 import { useState } from "react";
@@ -51,7 +52,7 @@ export function ImportBox({
     allow_exchange: false,
   });
   const [preview, show] = useState<Preview>(),
-    [paste, toggle] = useState(false),
+    [paste, toggle] = useState(initial === "paper_id"),
     [error, fail] = useState<unknown>(),
     [busy, wait] = useState(false);
   const formats: Record<string, string> = {
@@ -75,7 +76,16 @@ export function ImportBox({
     rss: "RSS · XML",
     atom: "Atom · XML",
     arxiv: "arXiv · XML",
+    paper_id: t(
+      "论文 · DOI / arXiv 编号 / 网址",
+      "Paper · DOI / arXiv ID / URL",
+    ),
+    paper_pdf: t("授权论文 · PDF", "Licensed paper · PDF"),
+    bibliography: t("书目 · BibTeX", "Bibliography · BibTeX"),
+    paper_json: t("论文元数据 · JSON", "Paper metadata · JSON"),
   };
+  const paper =
+    opts.format.startsWith("paper_") || opts.format === "bibliography";
   const device = opts.format.startsWith("device_");
   const project = [
     "cyclonedx",
@@ -85,7 +95,11 @@ export function ImportBox({
     "uv_lock",
   ].includes(opts.format);
   const change = (patch: Partial<ImportOptions>) => {
-    if (patch.format === "osv_zip") toggle(false);
+    if (patch.format) {
+      toggle(patch.format === "paper_id");
+      patch.input = undefined;
+      patch.paper = undefined;
+    }
     set({ ...opts, ...patch });
     show(undefined);
     fail(null);
@@ -111,7 +125,7 @@ export function ImportBox({
         t(
           "已保存 " +
             stats.added +
-            " 份公告、" +
+            " 份资料、" +
             stats.components +
             " 个组件，跳过 " +
             stats.skipped +
@@ -151,7 +165,10 @@ export function ImportBox({
           <>
             <div className="counts">
               {[
-                [t("公告", "Articles"), preview.articles],
+                [
+                  paper ? t("论文", "Papers") : t("公告", "Articles"),
+                  preview.articles,
+                ],
                 [t("组件", "Components"), preview.components],
                 [t("重复", "Duplicates"), preview.duplicates],
                 [t("未知版本", "Unknown"), preview.unknown],
@@ -167,7 +184,13 @@ export function ImportBox({
                 <p key={i}>
                   {s.title}
                   <small>
-                    {s.id} · {s.product}
+                    {s.id} {s.product && " · " + s.product}
+                    {s.pages != null && " · " + s.pages + t(" 页", " pages")}
+                    {s.warnings?.map((w) => (
+                      <span className="warn-line" key={w}>
+                        {quality(t, w)}
+                      </span>
+                    ))}
                   </small>
                 </p>
               ))}
@@ -235,6 +258,19 @@ export function ImportBox({
                 ))}
               </select>
             </label>
+            {paper && (
+              <PaperFields
+                opts={opts}
+                update={(patch) =>
+                  change({
+                    paper: { ...opts.paper, ...patch },
+                    ...(patch?.retain_text === false
+                      ? { allow_analysis: false }
+                      : {}),
+                  })
+                }
+              />
+            )}
             {(device || project) && (
               <>
                 <div className="columns">
@@ -319,27 +355,32 @@ export function ImportBox({
               </>
             )}
             <div className="segmented">
-              {(opts.format === "osv_zip" ? [false] : [false, true]).map(
-                (v) => (
-                  <button
-                    type="button"
-                    key={String(v)}
-                    aria-pressed={v === paste}
-                    onClick={() => toggle(v)}
-                  >
-                    {v
-                      ? t("粘贴文本", "Paste text")
-                      : t("本地文件", "Local file")}
-                  </button>
-                ),
-              )}
+              {(["osv_zip", "paper_pdf"].includes(opts.format)
+                ? [false]
+                : [false, true]
+              ).map((v) => (
+                <button
+                  type="button"
+                  key={String(v)}
+                  aria-pressed={v === paste}
+                  onClick={() => toggle(v)}
+                >
+                  {v
+                    ? t("粘贴文本", "Paste text")
+                    : t("本地文件", "Local file")}
+                </button>
+              ))}
             </div>
             {paste ? (
               <textarea
                 className="editor"
                 required
-                rows={8}
-                placeholder={t("粘贴原始内容", "Paste source data")}
+                rows={opts.format === "paper_id" ? 2 : 8}
+                placeholder={
+                  opts.format === "paper_id"
+                    ? "DOI · arXiv ID · https://…"
+                    : t("粘贴原始内容", "Paste source data")
+                }
                 value={opts.input ?? ""}
                 onChange={(e) => change({ input: e.target.value })}
               />
@@ -355,11 +396,14 @@ export function ImportBox({
             {!device && !project && (
               <fieldset>
                 <legend>
-                  {t("公开公告授权", "Public advisory permissions")}
+                  {paper
+                    ? t("研究资料授权", "Research permissions")
+                    : t("公开公告授权", "Public advisory permissions")}
                 </legend>
                 <label className="check">
                   <input
                     type="checkbox"
+                    disabled={paper && !opts.paper?.retain_text}
                     checked={opts.allow_analysis}
                     onChange={(e) =>
                       change({ allow_analysis: e.target.checked })

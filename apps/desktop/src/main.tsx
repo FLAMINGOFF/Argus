@@ -2,7 +2,8 @@ import { Graph } from "./Graph";
 import { Network } from "lucide-react";
 import { Assets, Tasks } from "./Assets";
 import { Reports } from "./Reports";
-import { Newspaper } from "lucide-react";
+import { Research } from "./Research";
+import { Newspaper, Library } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -475,6 +476,7 @@ function Alerts({ close }: { close: () => void }) {
 }
 const icons = {
   reports: Newspaper,
+  research: Library,
   graph: Network,
   assets: HardDrive,
   tasks: ListChecks,
@@ -631,6 +633,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
     fail,
   };
   const nav = {
+    research: t("研究中心", "Research"),
     reports: t("安全简报", "Reports"),
     graph: t("证据图谱", "Evidence graph"),
     assets: t("资产清单", "Inventory"),
@@ -715,6 +718,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
             {link("assets")}
             {link("tasks")}
             {link("graph")}
+            {link("research")}
             {link("reports")}
             <p>{t("管理", "Manage")}</p>
             {link("sources")}
@@ -758,6 +762,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
           {page === "assets" && <Assets />}
           {page === "tasks" && <Tasks />}
           {page === "graph" && <Graph />}
+          {page === "research" && <Research />}
           {page === "reports" && <Reports />}
           {page === "sources" && <SourcePage />}
           {page === "settings" && <Settings />}

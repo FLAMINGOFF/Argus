@@ -5,8 +5,21 @@ use std::{
     sync::Arc,
 };
 struct Headless;
-impl Host for Headless {}
+impl Host for Headless {
+    fn choose_file(&self, format: &str) -> Result<std::path::PathBuf> {
+        if format != "paper_pdf" {
+            return Err(err("native_required"));
+        }
+        Ok(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/two-column.pdf")
+            .canonicalize()?)
+    }
+}
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--argus-pdf")) {
+        pdf_worker();
+        return;
+    }
     let dir = tempfile::tempdir().unwrap();
     let app = Desktop::new(WorkspaceRoot::new(dir.path()).unwrap(), Arc::new(Headless));
     let input = io::stdin();

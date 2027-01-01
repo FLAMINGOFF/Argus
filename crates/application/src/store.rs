@@ -10,12 +10,13 @@ use std::{
 pub struct Store {
     pub(crate) db: Connection,
 }
-pub const SCHEMA: i64 = 4;
+pub const SCHEMA: i64 = 5;
 const MIGRATIONS: &[&str] = &[
     include_str!("../../../migrations/sqlite/001.sql"),
     include_str!("../../../migrations/sqlite/002.sql"),
     include_str!("../../../migrations/sqlite/003.sql"),
     include_str!("../../../migrations/sqlite/004.sql"),
+    include_str!("../../../migrations/sqlite/005.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -91,6 +92,9 @@ impl Store {
             if actual > 0 && actual < 4 {
                 migrate_claims(&tx)?
             }
+            if actual > 0 && actual < 5 {
+                migrate_papers(&tx)?
+            }
             integrity(&tx)?;
             tx.commit()?;
         }
@@ -153,7 +157,7 @@ impl Store {
     pub fn rebuild(&mut self, request: &str, now: Time) -> Result<usize> {
         once(&mut self.db, request, "rebuild", now, |tx| {
             tx.execute_batch(
-                "DELETE FROM search; DELETE FROM evidence_claim; DELETE FROM task; DELETE FROM assessment; DELETE FROM edge;
+                "DELETE FROM study_identifier; DELETE FROM search; DELETE FROM evidence_claim; DELETE FROM task; DELETE FROM assessment; DELETE FROM edge;
                 DELETE FROM event_ref; DELETE FROM affected_product; DELETE FROM event_view;",
             )?;
             let mut ids = BTreeSet::new();
@@ -235,6 +239,7 @@ pub(crate) fn mapping(db: &Connection, id: &str, at: Time) -> Result<Option<Stri
         .optional()?)
 }
 pub(crate) fn index_article(db: &Connection, a: &Article, seq: i64) -> Result<()> {
+    index_paper(db, a)?;
     index_claims(db, a)?;
     db.prepare_cached("INSERT OR IGNORE INTO event_ref VALUES(?,?)")?
         .execute(params![a.evidence_id, a.event_id])?;
@@ -332,6 +337,16 @@ fn apply_batch(
                 let prior:Option<String>=tx.prepare_cached(
                     "SELECT l.target FROM event_link l JOIN revision r ON r.id=l.ref WHERE r.document=?1 AND l.at<=?2 ORDER BY l.at DESC,l.seq DESC LIMIT 1"
                 )?.query_row(params![key,time],|r|r.get(0)).optional()?;
+                if a.kind == Kind::Paper
+                    && let Some(digest) = a.meta["pdf"].as_str()
+                {
+                    let data = load_pdf(tx, digest)?;
+                    tx.execute(
+                        "INSERT OR IGNORE INTO attachment VALUES(?,?,?,'application/pdf')",
+                        params![a.evidence_id, digest, data.len()],
+                    )?;
+                }
+                let prior = prior.or(paper_target(tx, a)?);
                 if let Some(target) = prior.filter(|v| v != &a.event_id) {
                     tx.execute("INSERT INTO event_link(ref,original,target,at,reason,request) VALUES(?,?,?,?,?,?)",params![a.evidence_id,a.event_id,target,time,"follow_document",id])?;
                     let mut mapped = a.clone();
@@ -511,7 +526,7 @@ pub(crate) fn detail_at(
     }
     let notes = rows(
         db,
-        "SELECT json_object('id',id,'ref',ref,'text',text,'kind',kind,'at',at) FROM note WHERE event_id=? AND at<=? ORDER BY at DESC",
+        "SELECT json_object('id',id,'ref',ref,'text',text,'kind',kind,'at',at) FROM note WHERE event_id=? AND at<=? ORDER BY at DESC,rowid DESC",
         params![id, at.timestamp_micros()],
     )?;
     let mut effective = None;

@@ -240,40 +240,30 @@ fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<Report
     let mut ranked = vec![];
     for (id, list) in &grouped {
         let existing=db.prepare_cached("SELECT 1 FROM revision WHERE event_id=? AND observed<? AND json_extract(body,'$.kind')!='reprint' LIMIT 1")?.exists(params![id,start])?;
+        let a = if is_week {
+            // Explicit journal links identify editions. Prefer the formal version.
+            let a = argus_domain::summarize(&list.iter().collect::<Vec<_>>())
+                .and_then(|event| list.iter().find(|a| a.evidence_id == event.current))
+                .ok_or_else(|| err("invalid_article"))?;
+            let changed = a.modified_at.or(a.published_at);
+            if changed.is_some_and(|t| t >= period.cutoff || (t < period.start && !existing)) {
+                continue;
+            }
+            a
+        } else {
+            list.last().unwrap()
+        };
+        let choice = recommend(a, pref);
+        if is_week && choice.score == 0 {
+            continue;
+        }
         if !existing {
             new_events += 1
         }
         if existing || list.len() > 1 {
             changed += 1
         }
-        let a = list.last().unwrap();
-        let text = format!("{} {} {}", a.product, a.title, a.text).to_lowercase();
-        let matched = pref
-            .topics
-            .iter()
-            .filter(|s| text.contains(&s.to_lowercase()))
-            .cloned()
-            .collect::<Vec<_>>();
-        let score = matched.len() * 4
-            + [
-                "security",
-                "network",
-                "systems",
-                "cloud",
-                "identity",
-                "incident",
-                "detection",
-                "安全",
-                "云",
-                "检测",
-            ]
-            .iter()
-            .filter(|s| text.contains(**s))
-            .count();
-        if is_week && (a.withdrawn || score == 0 || text.contains("sponsored content")) {
-            continue;
-        }
-        ranked.push((score, matched, a, existing, list.len()));
+        ranked.push((choice.score, choice, a, existing, list.len()));
     }
     ranked.sort_by(|a, b| {
         b.0.cmp(&a.0)
@@ -281,7 +271,7 @@ fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<Report
             .then(a.2.event_id.cmp(&b.2.event_id))
     });
     let total = ranked.len();
-    for (score, matched, a, existing, versions) in
+    for (score, choice, a, existing, versions) in
         ranked.into_iter().take(if is_week { 12 } else { 200 })
     {
         let allowed = public_copy(a, db)?;
@@ -299,12 +289,22 @@ fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<Report
             l("条来源记录", "source records")
         )];
         if is_week {
-            let why = if matched.is_empty() {
+            let why = if choice.reasons.is_empty() {
                 l("与安全研究相关", "Security research")
             } else {
-                matched.join(", ")
+                choice.reasons.join(", ")
             };
             lines.push(format!("{} · {} ({score})", l("优先理由", "Priority"), why));
+            lines.push(format!(
+                "{} · {}",
+                l("阅读提示", "Reading guide"),
+                choice.interpretation
+            ));
+            lines.push(format!(
+                "{} · {}",
+                l("工程核对", "Practical check"),
+                choice.practice
+            ));
             for (key, name) in [
                 ("conclusion", l("主要结论", "Conclusion")),
                 ("practice", l("工程用途", "Practical value")),
@@ -377,7 +377,7 @@ fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<Report
             )
         ),
     ];
-    if grouped.is_empty() {
+    if total == 0 {
         summary.push(l(
             "本期没有符合条件的数据，不代表没有风险。",
             "No matching data for the period. This does not establish safety.",

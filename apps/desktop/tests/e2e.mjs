@@ -29,7 +29,7 @@ const ipc = (input) =>
 const browser = await chromium.launch({
   executablePath:
     process.env.CHROME_BIN ??
-    (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
+    ["/usr/bin/chromium", "/usr/bin/google-chrome"].find((p) => existsSync(p)),
   headless: true,
 });
 const page = await browser.newPage({
@@ -414,10 +414,71 @@ try {
   await click("Use defaults");
   await click("Save and recalculate");
   await see("argus-1-p2");
+  await page.locator("nav").getByRole("button", { name: "Research" }).click();
+  await click("Import PDF");
+  await page
+    .getByLabel("Original title")
+    .fill("Time Windows for Cloud Change Reviews");
+  await page.getByRole("textbox", { name: "arXiv ID" }).fill("2612.99999v2");
+  await page.getByLabel("I may retain").check();
+  await page.getByLabel("Allow redistribution").check();
+  await click("Preview import");
+  await see("Two columns");
+  await shot("paper-preview");
+  await click("Save import");
+  await page.locator(".library .list-row").first().click();
+  await see("Can a fixed review window");
+  await shot("paper");
+  for (const [field, printed, text] of [
+    ["question", 101, "fixed review window"],
+    ["dataset", 101, "Cedar Ledger"],
+    ["conclusion", 102, "duplicate notices"],
+    ["limitations", 102, "simulated projects"],
+  ]) {
+    await page.locator('[data-cite="' + field + '"]').click();
+    await page
+      .getByRole("dialog", { name: new RegExp("Printed page " + printed) })
+      .waitFor();
+    assert((await page.locator("dialog mark").innerText()).includes(text));
+    if (field === "dataset") await shot("paper-citation");
+    await page.keyboard.press("Escape");
+  }
+  await page.locator(".research-paper button[aria-pressed]").click();
+  await see("Unsave");
+  await page
+    .getByPlaceholder("Saved locally and linked")
+    .fill("Keep this in the private notebook.");
+  await click("Add note");
+  await page
+    .locator(".analysis")
+    .getByText("Keep this in the private notebook.")
+    .waitFor();
+  await page.setViewportSize({ width: 390, height: 834 });
+  await page.locator(".research-paper h1").scrollIntoViewIfNeeded();
+  assert(
+    await page
+      .locator(".research-paper")
+      .evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+  );
+  assert(
+    await page
+      .locator(".study-title")
+      .evaluate(
+        (node) =>
+          node.querySelector("h1").clientWidth >= node.clientWidth - 2 &&
+          node.querySelector("p").getBoundingClientRect().top >=
+            node.querySelector("h1").getBoundingClientRect().bottom,
+      ),
+  );
+  await shot("paper-mobile");
+  await page.setViewportSize({ width: 1440, height: 920 });
+  await click("Library");
+  await click(/^Saved$/);
+  await see("Time Windows for Cloud");
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
-    "PASS offline UI / timeline / import / notes / locale / mobile / verification / graph / pagination / appendix. Unrequested network calls: 0",
+    "PASS offline UI / timeline / import / notes / locale / mobile / verification / graph / pagination / appendix / review / research. Unrequested network calls: 0",
   );
 } catch (error) {
   console.error(errors, external);

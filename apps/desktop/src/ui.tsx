@@ -59,6 +59,23 @@ export function errorLabel(t: T, error: unknown) {
       "请选择有效时点，写明时区并核对先后顺序。",
       "Choose valid, ordered timestamps including their UTC offsets.",
     ),
+    invalid_pdf: t(
+      "请检查 PDF 是否完整，并选择未加密的原件。",
+      "Choose an intact, unencrypted PDF.",
+    ),
+    invalid_bibliography: t(
+      "无法读取书目，请核对 BibTeX 字段与括号。",
+      "Check BibTeX fields and delimiters.",
+    ),
+    license_required: t(
+      "导入原件需保留正文的授权。",
+      "Confirm local retention rights to import the original.",
+    ),
+    missing_title: t("请填写论文原题。", "Enter the original paper title."),
+    broken_attachment: t(
+      "原件丢失或校验失败，请从备份恢复。",
+      "Original missing or damaged. Restore a backup.",
+    ),
     invalid_json: t(
       "无法读取 JSON，请检查格式和必填字段。",
       "Check JSON structure and required fields.",

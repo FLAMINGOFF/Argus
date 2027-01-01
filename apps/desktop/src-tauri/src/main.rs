@@ -74,6 +74,10 @@ async fn request(
         .map_err(|_| err("interrupted"))?
 }
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--argus-pdf")) {
+        pdf_worker();
+        return;
+    }
     tauri::Builder::default()
         .setup(|app| {
             let root = WorkspaceRoot::new(&app.path().app_data_dir()?)?;

@@ -18,6 +18,7 @@ pub struct ImportOptions {
     pub allow_analysis: bool,
     pub allow_exchange: bool,
     pub input: Option<String>,
+    pub paper: PaperMeta,
 }
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Preview {
@@ -65,6 +66,14 @@ pub fn read_selected(path: &Path, limit: usize) -> Result<Vec<u8>> {
     Ok(data)
 }
 pub fn decode_import(opts: &ImportOptions, bytes: &[u8], at: Time) -> Result<Parsed> {
+    decode_with(opts, bytes, at, extract_pdf)
+}
+fn decode_with(
+    opts: &ImportOptions,
+    bytes: &[u8],
+    at: Time,
+    pdf: fn(&[u8]) -> Result<Extracted>,
+) -> Result<Parsed> {
     if bytes.len() > MAX_DOWNLOAD {
         return Err(err("file_too_large"));
     }
@@ -83,12 +92,18 @@ pub fn decode_import(opts: &ImportOptions, bytes: &[u8], at: Time) -> Result<Par
                 issues: vec![],
             }
         }
+        "paper_pdf" | "paper_id" | "bibliography" | "paper_json" => {
+            parse_papers(opts, bytes, at, pdf)?
+        }
         "osv_zip" => osv_archive(bytes, at)?,
         format if inventory_format(format) => parse_inventory(opts, bytes, at)?,
         other => parse_feed(other, bytes, at)?,
     };
     for a in &mut parsed.batch.articles {
-        a.public = opts.allow_analysis;
+        a.public = opts.allow_analysis
+            && (a.kind != argus_domain::Kind::Paper
+                || opts.format == "arxiv"
+                || opts.paper.retain_text);
         a.redistributable = opts.allow_exchange;
         if a.observed_at > at {
             return Err(err("future_evidence"));
@@ -104,6 +119,19 @@ impl Previews {
         path: Option<PathBuf>,
         at: Time,
     ) -> Result<Preview> {
+        self.preview_with(store, opts, path, at, isolated_pdf)
+    }
+    pub fn preview_with(
+        &self,
+        store: &Store,
+        opts: &ImportOptions,
+        path: Option<PathBuf>,
+        at: Time,
+        pdf: fn(&[u8]) -> Result<Extracted>,
+    ) -> Result<Preview> {
+        if opts.format == "paper_pdf" && path.is_none() {
+            return Err(err("file_required"));
+        }
         let bytes = if let Some(path) = &path {
             let suffix = path
                 .extension()
@@ -112,6 +140,9 @@ impl Previews {
                 .to_ascii_lowercase();
             let valid = match opts.format.as_str() {
                 "rss" | "atom" | "arxiv" => matches!(suffix.as_str(), "rss" | "atom" | "xml"),
+                "bibliography" => suffix == "bib",
+                "paper_pdf" => suffix == "pdf",
+                "paper_id" => suffix == "txt",
                 "device_csv" => suffix == "csv",
                 "osv_zip" => suffix == "zip",
                 "cargo_lock" | "uv_lock" => suffix == "lock",
@@ -129,7 +160,7 @@ impl Previews {
                 .as_bytes()
                 .to_vec()
         };
-        let parsed = decode_import(opts, &bytes, at)?;
+        let parsed = decode_with(opts, &bytes, at, pdf)?;
         let Batch {
             articles,
             components,
@@ -175,7 +206,7 @@ impl Previews {
                 .collect::<std::collections::BTreeSet<_>>()
                 .into_iter()
                 .collect(),
-            sample: json!({"articles":articles.iter().take(3).map(|a|json!({"id":a.external_id,"title":a.title,"product":a.product})).collect::<Vec<_>>(),
+            sample: json!({"articles":articles.iter().take(3).map(|a|json!({"id":a.external_id,"title":a.title,"product":a.product,"warnings":a.meta["warnings"],"pages":a.meta["pages"].as_array().map(Vec::len),"allowed":a.public,"share":a.redistributable})).collect::<Vec<_>>(),
                           "components":components.iter().take(5).collect::<Vec<_>>()}),
         };
         let mut cache = self.0.lock().map_err(|_| err("busy"))?;
@@ -217,10 +248,14 @@ impl Previews {
         {
             return Err(err("expired_preview"));
         }
-        if let Some(path) = &p.path
-            && hash(read_selected(path, MAX_DOWNLOAD)?) != fingerprint
-        {
-            return Err(err("file_changed"));
+        if let Some(path) = &p.path {
+            let bytes = read_selected(path, MAX_DOWNLOAD)?;
+            if hash(&bytes) != fingerprint {
+                return Err(err("file_changed"));
+            }
+            if p.source == "paper_pdf" {
+                store_pdf(&store.db, fingerprint, &bytes)?
+            }
         }
         if p.parsed.batch.articles.is_empty() && p.parsed.batch.components.is_empty() {
             return Err(err("empty_preview"));

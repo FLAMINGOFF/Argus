@@ -137,6 +137,17 @@ pub enum Command {
     Cancel {
         job: String,
     },
+    Study {
+        id: String,
+    },
+    Studies {
+        #[serde(default)]
+        q: String,
+        #[serde(default)]
+        favorites: bool,
+        #[serde(default)]
+        offset: usize,
+    },
     Reports,
     Generate {
         kind: ReportKind,
@@ -332,6 +343,12 @@ impl Desktop {
             Command::Sync { source } => json!(store.sync(rid, &source, now, &Https)?),
             Command::Cancel { job } => store.cancel(rid, &job, now)?,
             Command::Rebuild => json!({"events":store.rebuild(rid,now)?}),
+            Command::Study { id } => store.study(&id, at)?,
+            Command::Studies {
+                q,
+                favorites,
+                offset,
+            } => json!(store.studies(&q, favorites, offset)?),
             Command::Reports => json!(store.reports()?),
             Command::Generate { kind, at } => {
                 json!(store.generate(rid, kind, at.unwrap_or(now), now)?)

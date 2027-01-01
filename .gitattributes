@@ -1,5 +1,9 @@
-acceptance/results.csv text eol=lf
+*.pdf binary
+*.ttf binary
+*.docx binary
+*.ico binary
+*.icns binary
+*.png binary
 *.sh text eol=lf
-*.rs text eol=lf
-*.tsx text eol=lf
-*.ts text eol=lf
+*.py text eol=lf
+*.sql text eol=lf

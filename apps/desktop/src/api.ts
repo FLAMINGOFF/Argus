@@ -234,7 +234,15 @@ export type Preview = {
   issues: Issue[];
   coverage: string[];
   sample: {
-    articles: { title: string; id: string; product: string }[];
+    articles: {
+      title: string;
+      id: string;
+      product: string;
+      warnings?: string[];
+      pages?: number;
+      allowed: boolean;
+      share: boolean;
+    }[];
     components: ComponentRow[];
   };
 };
@@ -270,6 +278,19 @@ export type ImportOptions = {
   allow_analysis: boolean;
   allow_exchange: boolean;
   input?: string;
+  paper?: {
+    title?: string;
+    doi?: string;
+    arxiv?: string;
+    url?: string;
+    authors?: string[];
+    venue?: string;
+    version?: string;
+    license?: string;
+    retain_text?: boolean;
+    interpretation?: string;
+    formal?: boolean;
+  };
 };
 type Empty = Record<never, never>;
 export interface Commands {
