@@ -62,7 +62,7 @@ type Plan = {
   };
   model: string;
   maximum: number;
-  cache_key: string;
+  preview_key: string;
   cached: boolean;
 };
 export type CitedExcerpt = {
@@ -95,7 +95,7 @@ declare module "./api" {
     analyses: [{ event_id: string; selected?: string }, Analysis[]];
     cited_excerpt: [{ run: string; reference: string }, CitedExcerpt];
     analysis_preview: [{ args: Args }, Plan];
-    analyze: [{ args: Args; cache_key: string }, Analysis];
+    analyze: [{ args: Args; preview_key: string }, Analysis];
     reconcile: [{ id: string; amount: number }, { id: string; amount: number }];
   }
 }
@@ -196,7 +196,10 @@ export function AnalysisPanel({
     wait(true);
     setError(null);
     try {
-      const result = await call("analyze", { args, cache_key: plan.cache_key });
+      const result = await call("analyze", {
+        args,
+        preview_key: plan.preview_key,
+      });
       preview(undefined);
       refresh();
       if (result.status === "accepted") {
@@ -331,15 +334,20 @@ export function AnalysisPanel({
             </span>
             <pre>{JSON.stringify(plan.request, null, 2)}</pre>
             <small>
-              {args.slot === "cloud"
+              {plan.cached
                 ? t(
-                    "仅发送上述资料及输出结构。使用项目密钥，可能产生实际费用。",
-                    "Only these excerpts, task instructions and schema are sent. API charges may apply.",
+                    "读取已确认的缓存，不发送请求。",
+                    "Use the verified cache without sending a request.",
                   )
-                : t(
-                    "仅发送到已配置的本机服务。",
-                    "Only the configured local endpoint will receive this request.",
-                  )}
+                : args.slot === "cloud"
+                  ? t(
+                      "仅发送上述资料、任务指令及输出结构。请求标准计费档，使用项目密钥，可能产生实际费用。",
+                      "Only these excerpts, task instructions and schema are sent. Standard service tier requested. API charges may apply.",
+                    )
+                  : t(
+                      "仅发送到已配置的本机服务。",
+                      "Only the configured local endpoint will receive this request.",
+                    )}
             </small>
             <button disabled={busy} className="primary" onClick={analyze}>
               {busy ? "…" : t("确认分析", "Confirm analysis")}

@@ -25,7 +25,7 @@
 |入库|import_preview、import_commit、import_status、cancel_import|预览返回 id、hash、计数、样本和问题行。提交传 preview_id 与原 hash，重新核对文件字节。取消还需匹配当前 attempt。|
 |资产与处置|inventory、snapshots、tasks、decide、note、regroup、set_policy|决策校验任务 ID、expected_version、理由及证据。重算派生项不替换历史原文。|
 |采集|sources、configure_source、sync、diagnostics、cancel|按来源 ID 调度。游标在数据库中维护。失败与重试关联 job_id。|
-|分析|model_config、model_probe、analysis_preview、analyze、analyses、cited_excerpt、reconcile|先核对授权及输入，再提交相同参数和 cache_key。analyses 按 event_id 列出最近 100 次结果，selected 可指定更早的已通过缓存记录。|
+|分析|model_config、model_probe、analysis_preview、analyze、analyses、cited_excerpt、reconcile|先核对授权及输入，再提交相同参数和 preview_key。analyses 按 event_id 列出最近 100 次结果，selected 可指定更早的已通过缓存记录。|
 |报告与交换|generate、report_index、report、publication、export_report、trace_preview、trace_export、archive_preview、archive|导出或归档必须绑定刚核对过的 fingerprint。在落盘前复查当前权限，禁止覆盖陌生文件。|
 |诊断|diagnostic_counts、export_diagnostics、rebuild|导出汇总与详细作业诊断分开。重建不会重新下载来源。|
 |团队|team|操作通过单独的 TeamClient 发送，外层不得携带个人工作区。|

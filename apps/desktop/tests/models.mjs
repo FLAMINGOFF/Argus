@@ -127,6 +127,11 @@ async function send(cached = false) {
   const dialog = page.locator("dialog");
   const view = JSON.parse(await dialog.locator("pre").innerText());
   assert.equal((await dialog.innerText()).includes("已有缓存"), cached);
+  assert.equal((await dialog.innerText()).includes("不发送请求"), cached);
+  assert.equal(
+    (await dialog.innerText()).includes("仅发送到已配置的本机服务"),
+    !cached,
+  );
   const count = payloads.length;
   await click("确认分析");
   await dialog.waitFor({ state: "hidden" });

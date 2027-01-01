@@ -248,7 +248,7 @@ pub enum Command {
     },
     Analyze {
         args: AnalysisArgs,
-        cache_key: String,
+        preview_key: String,
     },
     Analyses {
         event_id: String,
@@ -588,10 +588,10 @@ impl Desktop {
             }
             Command::ModelProbe => json!(probe_local(&store.model_config()?)?),
             Command::AnalysisPreview { args } => json!(store.plan(&args, now)?),
-            Command::Analyze { args, cache_key } => json!(store.analyze(
+            Command::Analyze { args, preview_key } => json!(store.analyze(
                 rid,
                 &args,
-                &cache_key,
+                &preview_key,
                 now,
                 &ModelHttp {
                     host: self.host.as_ref(),

@@ -158,9 +158,25 @@ pub struct Plan {
     pub model: String,
     pub slot: Slot,
     pub maximum: u64,
-    pub cache_key: String,
+    #[serde(skip)]
+    cache_key: String,
+    pub preview_key: String,
     pub cached: bool,
 }
+// Repricing must not cause an extra paid request. Cached-only approvals
+// cannot authorize a send if the cached result stops being available.
+fn preview_key(
+    cache_key: &str,
+    slot: Slot,
+    cached: bool,
+    maximum: u64,
+    cfg: &ModelConfig,
+) -> Result<String> {
+    let billing =
+        (slot == Slot::Cloud && !cached).then_some((&cfg.price, cfg.caps, maximum, "default"));
+    digest("model-preview-v1", &(cache_key, slot, cached, billing))
+}
+
 #[derive(Debug, Clone)]
 pub struct ModelReply {
     pub output: Option<Value>,
@@ -506,7 +522,7 @@ fn make_payload(
     if cloud {
         return Ok(
             json!({"model":model,"input":input,"instructions":instructions,"max_output_tokens":MAX_OUTPUT,
-            "store":false,"tools":[],"text":{"format":{"type":"json_schema","name":"argus_brief","strict":true,"schema":schema}}}),
+            "service_tier":"default","store":false,"tools":[],"text":{"format":{"type":"json_schema","name":"argus_brief","strict":true,"schema":schema}}}),
         );
     }
     let messages =
@@ -573,6 +589,15 @@ fn decode_reply(body: &Value, cloud: bool, provider: Provider) -> ModelReply {
     let mut usage = None;
     let content = if cloud {
         let u = &body["usage"];
+        // Project settings may specify other prices. Even after requesting
+        // standard, only settle with a confirmed standard billing tier.
+        if !u.is_null() && body["service_tier"] != "default" {
+            return ModelReply {
+                output: None,
+                usage: None,
+                error: Some("outcome_unknown".into()),
+            };
+        }
         if let (Some(input), Some(output)) =
             (u["input_tokens"].as_u64(), u["output_tokens"].as_u64())
         {
@@ -969,6 +994,7 @@ impl Store {
             request,
             model: model.clone(),
             slot: args.slot,
+            preview_key: preview_key(&cache_key, args.slot, cached, maximum, &cfg)?,
             cache_key,
             cached,
             maximum,
@@ -992,10 +1018,16 @@ impl Store {
         // a single snapshot. No database lock spans the provider call.
         let tx = Transaction::new_unchecked(&self.db, TransactionBehavior::Immediate)?;
         let plan = self.plan(args, now)?;
-        if plan.cache_key != authorized_key {
+        let cfg = self.model_config()?;
+        // Replaying an approved send may now hit the cache. The reverse
+        // transition must require another preview and user confirmation.
+        if plan.preview_key != authorized_key
+            && !(plan.cached
+                && authorized_key
+                    == preview_key(&plan.cache_key, plan.slot, false, plan.maximum, &cfg)?)
+        {
             return Err(err("stale_preview"));
         }
-        let cfg = self.model_config()?;
         let cloud = plan.slot == Slot::Cloud;
         let refs: Vec<_> = plan
             .request
@@ -1106,6 +1138,7 @@ impl Store {
                         settle(&tx, id, None, "reconcile", None)?;
                         status = "outcome_unknown".into();
                         brief = None;
+                        disputed.clear();
                     }
                 }
             }
@@ -1250,6 +1283,7 @@ mod tests {
             assert_eq!(body["input"], encode(&request).unwrap());
             assert_eq!(body["tools"], json!([]));
             assert_eq!(body["store"], false);
+            assert_eq!(body["service_tier"], "default");
             assert_eq!(body["text"]["format"]["strict"], true);
             assert_eq!(body["text"]["format"]["schema"], schema().unwrap());
             assert_eq!(body["max_output_tokens"], MAX_OUTPUT);
@@ -1308,8 +1342,22 @@ mod tests {
     }
 
     #[test]
+    fn unexpected_or_missing_billing_tier_cannot_settle_standard_prices() {
+        let mut b = json!({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"{}"}]}],"usage":{"input_tokens":9,"input_tokens_details":{"cached_tokens":3},"output_tokens":7}});
+        for tier in [Value::Null, json!("priority"), json!("flex"), json!("auto")] {
+            b["service_tier"] = tier;
+            let r = decode_reply(&b, true, Provider::Ollama);
+            assert!(r.usage.is_none());
+            assert!(r.output.is_none());
+            assert_eq!(r.error.as_deref(), Some("outcome_unknown"));
+        }
+        b.as_object_mut().unwrap().remove("service_tier");
+        assert!(decode_reply(&b, true, Provider::Ollama).usage.is_none());
+    }
+
+    #[test]
     fn responses_finish_and_privacy() {
-        let b = json!({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"{}"}]}],"usage":{"input_tokens":9,"input_tokens_details":{"cached_tokens":3},"output_tokens":7,"output_tokens_details":{"reasoning_tokens":6}}});
+        let b = json!({"service_tier":"default","status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"{}"}]}],"usage":{"input_tokens":9,"input_tokens_details":{"cached_tokens":3},"output_tokens":7,"output_tokens_details":{"reasoning_tokens":6}}});
         let r = decode_reply(&b, true, Provider::Ollama);
         assert_eq!(r.usage.unwrap().output, 7);
         assert_eq!(r.output.unwrap(), json!({}));

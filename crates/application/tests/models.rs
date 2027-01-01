@@ -97,7 +97,7 @@ fn valid() -> Result<ModelReply> {
 }
 fn run(db: &mut Store, m: &Mock, id: &str, slot: Slot) -> Result<Analysis> {
     let args = args(slot);
-    let key = db.plan(&args, at())?.cache_key;
+    let key = db.plan(&args, at())?.preview_key;
     db.analyze(id, &args, &key, at(), m)
 }
 #[test]
@@ -152,7 +152,7 @@ fn allowed_fields_cache_and_independent_review() {
     )
     .unwrap();
     assert_eq!(
-        db.analyze("same", &args(Slot::Cloud), &old_plan.cache_key, at(), &m)
+        db.analyze("same", &args(Slot::Cloud), &old_plan.preview_key, at(), &m)
             .unwrap_err()
             .code,
         "stale_preview"
@@ -181,6 +181,71 @@ fn allowed_fields_cache_and_independent_review() {
         "invalid_model"
     );
 }
+#[test]
+fn cloud_confirmation_binds_price_caps_and_cache_state() {
+    let mut db = db(Path::new(":memory:"));
+    let mut c = config();
+    db.configure_models("initial", c.clone(), at()).unwrap();
+    let a = args(Slot::Cloud);
+    let initial = db.plan(&a, at()).unwrap();
+    let m = Mock::new(vec![valid()]);
+    c.price.as_mut().unwrap().input += 1_000_000;
+    db.configure_models("reprice", c.clone(), at()).unwrap();
+    let updated = db.plan(&a, at()).unwrap();
+    assert!(updated.maximum > initial.maximum);
+    assert_eq!(
+        db.analyze("stale-price", &a, &initial.preview_key, at(), &m)
+            .unwrap_err()
+            .code,
+        "stale_preview"
+    );
+    c.caps.day += 1;
+    db.configure_models("update-caps", c.clone(), at()).unwrap();
+    assert_eq!(
+        db.analyze("stale-caps", &a, &updated.preview_key, at(), &m)
+            .unwrap_err()
+            .code,
+        "stale_preview"
+    );
+    assert!(m.seen.lock().unwrap().is_empty());
+    assert_eq!(db.budget(at()).unwrap()["day"], 0);
+    let confirmed = db.plan(&a, at()).unwrap();
+    let result = db
+        .analyze("allowed", &a, &confirmed.preview_key, at(), &m)
+        .unwrap();
+    assert!(!result.cached);
+    assert!(
+        db.analyze("allowed", &a, &confirmed.preview_key, at(), &m)
+            .unwrap()
+            .cached
+    );
+    let cached = db.plan(&a, at()).unwrap();
+    assert!(cached.cached);
+    // A pricing change alone must not cause another paid request.
+    c.price.as_mut().unwrap().input += 1_000_000;
+    db.configure_models("reprice-later", c, at()).unwrap();
+    assert!(
+        run(&mut db, &m, "still-cached", Slot::Cloud)
+            .unwrap()
+            .cached
+    );
+    let free = db.plan(&a, at()).unwrap();
+    let paid = db.budget(at()).unwrap();
+    db.restrict("revoke-once", "adv-v1", true, false, at())
+        .unwrap();
+    db.restrict("restore-grant", "adv-v1", false, false, at())
+        .unwrap();
+    assert!(!db.plan(&a, at()).unwrap().cached);
+    assert_eq!(
+        db.analyze("cached-only", &a, &free.preview_key, at(), &m)
+            .unwrap_err()
+            .code,
+        "stale_preview"
+    );
+    assert_eq!(db.budget(at()).unwrap(), paid);
+    assert_eq!(m.seen.lock().unwrap().len(), 1);
+}
+
 #[test]
 fn invalid_claims_are_not_evidence() {
     let mut db = db(Path::new(":memory:"));
@@ -375,7 +440,13 @@ fn real_loopback_http_with_untrusted_input_no_tools_and_no_cloud() {
         };
         let plan = db.plan(&a, at()).unwrap();
         let reply = db
-            .analyze(&format!("{purpose:?}"), &a, &plan.cache_key, at(), &service)
+            .analyze(
+                &format!("{purpose:?}"),
+                &a,
+                &plan.preview_key,
+                at(),
+                &service,
+            )
             .unwrap();
         assert_eq!(
             reply.status,
@@ -433,7 +504,7 @@ fn same_inputs_only_and_unsupported_version_stays_outside_the_accepted_view() {
     };
     let plan = db.plan(&other, at()).unwrap();
     let translation = db
-        .analyze("translate", &other, &plan.cache_key, at(), &m)
+        .analyze("translate", &other, &plan.preview_key, at(), &m)
         .unwrap();
     assert_ne!(translation.pairing, first.pairing);
     let seen = m.seen.lock().unwrap();
@@ -529,7 +600,7 @@ fn revocation_discards_old_and_in_flight_answers_but_keeps_the_ledger() {
     let a = args(Slot::Cloud);
     let preview = s.plan(&a, at()).unwrap();
     let reply = s
-        .analyze("cloud", &a, &preview.cache_key, at(), &Revoke(path))
+        .analyze("cloud", &a, &preview.preview_key, at(), &Revoke(path))
         .unwrap();
     assert_eq!(reply.status, "access_revoked");
     assert!(reply.brief.is_none());

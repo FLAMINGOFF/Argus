@@ -18,6 +18,12 @@
 
 在 SQLite 立即事务中检查预览授权、请求缓存和三层预算，然后释放数据库锁再调用服务。响应到达后用另一个写事务核对引用和在途授权。期间撤销再恢复也不会接受旧回答。计费记录独立保留。收到明确拒绝可释放预留。发出后结果未知则需要人工对账，旧预留跨日、跨月仍占用容量。最终费用属于请求发生的本地日和月。限流按等待时间阻止重试。额度耗尽与权限失效会暂停云端，需要主动核实并重新保存配置。本机请求不进入计费账本。
 
+## 标准档与发送确认
+
+2027-01-01 UTC 复核 OpenAI 官方 SDK 的[请求字段](https://github.com/openai/openai-python/blob/0804861b046b819b56c0ad619a0db4ca06c7a235/src/openai/types/responses/response_create_params.py)、[结构化输出](https://github.com/openai/openai-python/blob/0804861b046b819b56c0ad619a0db4ca06c7a235/src/openai/types/responses/response_format_text_json_schema_config_param.py)和[用量结构](https://github.com/openai/openai-python/blob/0804861b046b819b56c0ad619a0db4ca06c7a235/src/openai/types/responses/response_usage.py)。省略 service_tier 时服务可选择项目配置的档位。Argus 只为标准档提供本地价格表，因此发送 service_tier=default，并检查响应中的实际档位。不符或缺失时不套用标准价格，不采用结果，保留预留并要求人工对账。服务端实际计价及组织额度未通过实付请求验证。
+
+缓存只反映内容、模型和来源等分析条件。另用 preview_key 绑定本次预览、操作、是否命中缓存，以及拟付费请求的价格表、预算上限和最高预留。更新单价不会丢弃合规缓存。预览后改价或改上限需重新确认。预览为命中缓存时，即使随后撤回权限再恢复，旧确认也不能触发新的收费调用。
+
 ## 验证与恢复
 
 - 在仓库根目录运行 cargo test --locked -p argus-application --lib --test models，验证复核、并发、一致性与边界。价格算例仅用于测试。
