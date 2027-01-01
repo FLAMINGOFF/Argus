@@ -1,0 +1,16 @@
+# Argus 实施记录
+
+## 基线与约束
+
+- 2027-01-01 UTC。起点为本地 work 与 origin/main，均为 6ef5a51d06ed08e4bfa38311a9e04b62e3adc8c1。完整历史只有上传交接包的一次提交，无已有应用或未提交修改。
+- 已阅读 25 章、两幅图、契约与 72 个用例。原件保留。运行 python3 verify_handoff.py 通过 13 个摘要、72 个编号、2 份 Schema 和 5 个样例时点。此命令不验证产品。
+- GitHub 连接与 CLI 登录均为 FLAMINGOFF，ID 117170753。公开仓库 FLAMINGOFF/Argus，main 未设保护，生效规则为空。仅有基线作者映射该账号，提交者为历史 GitHub 网页签名 web-flow，签名验证通过。贡献者全页含匿名查询返回唯一 User FLAMINGOFF。使用基线映射的实际隐私邮箱，仅设本仓库，两种 git var 均已复核。Actions 设置接口拒绝读取，运行结果另验。
+- 环境为 Debian 13 x64，4 CPU 配额、16 GiB 内存。系统未预装 Rust，使用用户目录工具链。无 Apple、Windows 签名材料。未授权付费请求，默认离线，联调与样例分开记载。
+
+## 实施日志
+
+先执行 scripts/identity.py 检查交付身份。逐项状态见 acceptance/results.csv，章节对应 docs/requirements.md。恢复时先查 git status、基线和末尾记录，再对尚未解决项继续。
+
+### V0
+
+通过 python3 -m unittest discover -s tests -v 的 5 组模拟检查。python3 scripts/identity.py --remote 核实签名、登录、完整基线、分页和 Git 实际身份，见 docs/evidence/baseline.txt。构建工作流只读，先保留至产品就绪时一同验证。V0-08、09 最后重验。下一步为 V1 纯规则、SQLite、来源和界面。

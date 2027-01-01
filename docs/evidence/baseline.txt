@@ -1,0 +1,5 @@
+history, identities and full messages checked 1 HEAD 6ef5a51d06ed08e4bfa38311a9e04b62e3adc8c1
+checked staged paths 0
+account FLAMINGOFF 117170753 repository FLAMINGOFF/Argus main 6ef5a51d06ed08e4bfa38311a9e04b62e3adc8c1 unprotected
+mapped 6ef5a51d06ed08e4bfa38311a9e04b62e3adc8c1 FLAMINGOFF web-flow
+2027-01-01T04:34:48.971413+00:00 all contributors, anon=1 [('User', 'FLAMINGOFF', 1)]
