@@ -108,3 +108,46 @@ fn exercise(reader: bool) {
         requests.len()
     );
 }
+
+#[test]
+fn leaving_and_deleting_release_the_last_connection() {
+    struct Vault;
+    impl Host for Vault {
+        fn clear_key(&self, _: &str) -> Result<()> {
+            Ok(())
+        }
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let root = WorkspaceRoot::new(temp.path()).unwrap();
+    let when = demo_clock().unwrap();
+    let personal = root.create("test", "工作 目录", false, when).unwrap();
+    let other = root.create("other", "Other", false, when).unwrap();
+    let app = Desktop::new(root, Arc::new(Vault));
+    let run = |input| app.execute(serde_json::from_value(input).unwrap());
+    let home = |id: &str| run(json!({"op":"home","workspace":id})).unwrap();
+    let base = temp.path().join("workspaces");
+    let wal = |id: &str| base.join(id).join("workspace.sqlite-wal").is_file();
+
+    // On this bundled SQLite build, a clean last close removes the WAL.
+    home(&personal.id);
+    assert!(wal(&personal.id));
+    home(&other.id);
+    assert!(!wal(&personal.id));
+    assert!(wal(&other.id));
+    run(json!({"op":"list"})).unwrap();
+    assert!(!wal(&other.id));
+
+    home(&personal.id);
+    run(json!({
+        "op":"delete_workspace","workspace":personal.id,
+        "request_id":"confirmed","confirmation":personal.name
+    }))
+    .unwrap();
+    assert!(!base.join(&personal.id).exists());
+    assert_eq!(app.root.list().unwrap().len(), 1);
+    home(&other.id);
+    assert!(wal(&other.id));
+    app.shutdown().unwrap();
+    assert!(!wal(&other.id));
+    assert_eq!(app.root.open(&other.id).unwrap().id().unwrap(), other.id);
+}

@@ -4,7 +4,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
-from math import ceil
+from math import ceil, isfinite
 import os
 from pathlib import Path
 import platform
@@ -13,8 +13,6 @@ from statistics import median
 import subprocess
 import tempfile
 from threading import Event, Thread
-
-import psutil
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +40,8 @@ def command(*args):
 
 
 def environment():
+    import psutil
+
     cpu = platform.processor()
     if platform.system() == "Darwin":
         cpu = command("sysctl", "-n", "machdep.cpu.brand_string")
@@ -91,6 +91,8 @@ def environment():
 
 
 def measure(cmd, output, cwd=ROOT):
+    import psutil
+
     # RSS includes the Node test controller and child processes. Sums shared
     # pages for each process and is therefore conservative for Chromium.
     current = {"peak": 0}
@@ -171,6 +173,66 @@ def summary(records):
     return result
 
 
+def verify(path):
+    """Recompute the recorded statistics from the complete offline sample set."""
+    if path.is_dir():
+        summary_path, raw_path = path / "summary.json", path / "raw.jsonl"
+    else:
+        summary_path, raw_path = path, path.with_suffix(".jsonl")
+    meta = json.loads(summary_path.read_text(encoding="utf-8"))
+    rows = [
+        json.loads(line) for line in raw_path.read_text(encoding="utf-8").splitlines()
+    ]
+    check_samples(meta, rows)
+    print(f"{meta['commit']} | {meta['platform']} | {len(rows)} samples verified.")
+    failed = [k for k, r in meta["results"].items() if r["passed"] is False]
+    if failed:
+        raise SystemExit("Over target: " + ", ".join(failed))
+
+
+def check_samples(meta, rows):
+    fixture = meta["fixture"]
+    assert fixture["seed"] == 764203 and fixture["online"] is False
+    assert fixture["counts"] == dict(
+        component=20000,
+        edge=300000,
+        event_view=20000,
+        revision=100000,
+        search=100000,
+        task=3000,
+    )
+    assert fixture["graph"] == [120, 240]
+    assert meta["tracked_changes"] is False
+    assert len(rows) == sum(SAMPLES.values())
+    assert all(
+        isfinite(r["elapsed_ms"])
+        and r["elapsed_ms"] > 0
+        and r["peak_tree_rss_bytes"] > 0
+        for r in rows
+    )
+    samples = {k: [r for r in rows if r["scenario"] == k] for k in SAMPLES}
+    assert all(r["rows"] for r in samples["cold"])
+    assert all(r["rows"] == 240 for r in samples["graph"])
+    assert (
+        len({r["input"] for r in samples["detail"] if r["rows"] == 1})
+        == SAMPLES["detail"]
+    )
+    for group, prefix in enumerate(("维护", "通告组", "Release notes ", "LAB-")):
+        assert all(
+            row["input"].startswith(prefix) and row["rows"] == (1 if group == 3 else 50)
+            for row in samples["search"][group::4]
+        )
+    if "chromium_version" in meta:
+        assert {r["browser"] for r in samples["cold"]} == {meta["chromium_version"]}
+    assert all(
+        0 < r["preview_ms"] <= r["excluding_projection_ms"] < r["elapsed_ms"]
+        and abs(r["projection_ms"] + r["excluding_projection_ms"] - r["elapsed_ms"])
+        < 1e-6
+        for r in samples["bulk"]
+    )
+    assert summary(rows) == meta["results"], "statistics differ from raw data"
+
+
 def run(fixture, out):
     meta = environment()
     if not fixture.exists():
@@ -203,13 +265,21 @@ if __name__ == "__main__":
         raise SystemExit("Run without -O")
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("output", type=Path)
-    cli.add_argument(
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--verify",
+        action="store_true",
+        help="verify an existing run directory or archived JSON and adjacent JSONL, with no builds or network",
+    )
+    mode.add_argument(
         "--fixture",
         type=Path,
         help="generate once and reuse this synthetic test directory",
     )
     opts = cli.parse_args()
-    if opts.fixture:
+    if opts.verify:
+        verify(opts.output.resolve())
+    elif opts.fixture:
         run(opts.fixture.resolve(), opts.output.resolve())
     else:
         with tempfile.TemporaryDirectory() as temp:

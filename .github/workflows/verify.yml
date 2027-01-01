@@ -144,7 +144,12 @@ jobs:
         run: python scripts/verify_package.py ${{ matrix.target }} ${{ matrix.bundle }} --install
       - name: Exercise overlapping archive, preview and report requests
         if: always() && runner.os == 'Windows'
-        run: cargo test --locked --release --target ${{ matrix.target }} -p argus-application --test parallel_views -- --nocapture
+        shell: pwsh
+        run: |
+          for ($round = 1; $round -le 3; $round++) {
+            cargo test --locked --release --target ${{ matrix.target }} -p argus-application --test parallel_views -- --nocapture
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Check tracked files
         run: git diff --exit-code HEAD
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

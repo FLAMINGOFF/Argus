@@ -299,6 +299,7 @@ pub struct Desktop {
     pub archives: ArchiveFolders,
     team: TeamClient,
     worker: jobs::Worker,
+    sessions: sessions::Sessions,
     lifecycle: std::sync::RwLock<()>,
 }
 impl Transport for Desktop {
@@ -315,6 +316,7 @@ impl Desktop {
             archives: ArchiveFolders::default(),
             team: TeamClient::default(),
             worker: jobs::Worker::default(),
+            sessions: sessions::Sessions::default(),
             lifecycle: std::sync::RwLock::new(()),
         }
     }
@@ -341,6 +343,7 @@ impl Desktop {
             if !valid_id(rid) {
                 return Err(err("missing_request_id"));
             }
+            self.sessions.leave(Some(&workspace))?;
             self.root
                 .remove_personal(&workspace, &confirmation, self.host.as_ref())?;
             self.previews.clear(&workspace);
@@ -369,13 +372,17 @@ impl Desktop {
                     json!({"cancelled":self.previews.cancel(&workspace,&preview_id,&attempt)?}),
                 );
             }
-            Command::List => return Ok(json!(self.root.list()?)),
+            Command::List => {
+                self.sessions.leave(None)?;
+                return Ok(json!(self.root.list()?));
+            }
             Command::Create { name, demo } => {
                 return Ok(json!(self.root.create(rid, &name, demo, now)?));
             }
             _ => {}
         }
-        let mut store = self.root.open(&workspace)?;
+        let mut session = self.sessions.open(&self.root, &workspace, true)?;
+        let store = &mut session.store;
         let demo = store.is_demo()?;
         let now = if demo { demo_clock()? } else { now };
         let at = as_of.unwrap_or(now);
@@ -470,14 +477,11 @@ impl Desktop {
                 } else {
                     None
                 };
-                json!(self.previews.preview(&store, &options, path, now)?)
+                json!(self.previews.preview(store, &options, path, now)?)
             }
 
             Command::ImportCommit { preview_id, hash } => {
-                json!(
-                    self.previews
-                        .commit(&mut store, rid, &preview_id, &hash, now)?
-                )
+                json!(self.previews.commit(store, rid, &preview_id, &hash, now)?)
             }
             Command::ExportIssues { issues } => {
                 let file = self.host.save_as("Argus-issues.csv")?;
@@ -667,13 +671,14 @@ impl Desktop {
             let _guard = self.lifecycle.read().map_err(|_| err("busy"))?;
             for w in self.root.list()?.into_iter().filter(|w| !w.demo) {
                 let now = self.host.now();
-                let mut store = match self.root.open(&w.id) {
-                    Ok(store) => store,
+                let mut session = match self.sessions.open(&self.root, &w.id, false) {
+                    Ok(session) => session,
                     Err(e) => {
                         first_error.get_or_insert(e);
                         continue;
                     }
                 };
+                let store = &mut session.store;
                 for result in [
                     store.recover_models(now).map(|_| ()),
                     store.catch_up(now).map(|_| ()),
@@ -701,9 +706,16 @@ impl Desktop {
                 for (workspace, id, source) in group {
                     workers.spawn(move || {
                         if let Ok(_guard) = self.lifecycle.read()
-                            && let Ok(mut store) = self.root.open(workspace)
+                            && let Ok(mut session) =
+                                self.sessions.open(&self.root, workspace, false)
                         {
-                            let _ = store.sync_for(id, source, self.host.now(), self, &self.worker);
+                            let _ = session.store.sync_for(
+                                id,
+                                source,
+                                self.host.now(),
+                                self,
+                                &self.worker,
+                            );
                         }
                     });
                 }
@@ -717,13 +729,14 @@ impl Desktop {
     pub fn shutdown(&self) -> Result<usize> {
         self.worker.stop();
         let _guard = self.lifecycle.read().map_err(|_| err("busy"))?;
+        self.sessions.leave(None)?;
         let mut count = 0;
         let mut first_error = None;
         for w in self.root.list()?.into_iter().filter(|w| !w.demo) {
             match self
-                .root
-                .open(&w.id)
-                .and_then(|s| s.release(&self.worker, self.host.now()))
+                .sessions
+                .open(&self.root, &w.id, false)
+                .and_then(|s| s.store.release(&self.worker, self.host.now()))
             {
                 Ok(n) => count += n,
                 Err(e) => {

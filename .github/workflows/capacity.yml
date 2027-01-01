@@ -8,6 +8,8 @@ on:
       - 'crates/application/examples/benchmark.rs'
       - 'crates/application/src/query.rs'
       - 'crates/application/src/ipc.rs'
+      - 'crates/application/src/sessions.rs'
+      - 'crates/application/src/store.rs'
       - 'apps/desktop/src/Feed.tsx'
       - 'scripts/performance.py'
       - 'apps/desktop/tests/performance.mjs'
@@ -55,6 +57,8 @@ jobs:
         run: cargo build --locked --release -p argus-application --example benchmark
       - name: Run all scenarios and enforce the documented thresholds
         run: python scripts/performance.py artifacts/capacity
+      - name: Recompute the sample mix and results from disk
+        run: python -S scripts/performance.py artifacts/capacity --verify
       - name: Check tracked files
         if: always()
         run: git diff --exit-code HEAD
