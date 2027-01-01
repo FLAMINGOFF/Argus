@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -138,9 +139,11 @@ export function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // Closing before the element leaves the page hands focus back to its opener.
+  useLayoutEffect(() => {
     const d = ref.current!;
     d.showModal();
+    d.querySelector<HTMLElement>("[data-focus]")?.focus();
     return () => d.close();
   }, []);
   return (

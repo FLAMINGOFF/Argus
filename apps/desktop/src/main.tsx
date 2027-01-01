@@ -332,7 +332,7 @@ function SearchBox({ close }: { close: () => void }) {
         }}
       >
         <input
-          autoFocus
+          data-focus
           placeholder={t(
             "输入公告编号、产品或关键词",
             "Advisory, product or keyword",

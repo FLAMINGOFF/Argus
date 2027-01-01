@@ -77,13 +77,19 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 920 });
   await page.keyboard.press("Control+k");
-  await page.getByRole("dialog").locator("input").fill("星橙");
+  const search = page.getByRole("dialog").locator("input");
+  await search.waitFor();
+  await page.keyboard.insertText("星橙");
+  assert.equal(await search.inputValue(), "星橙");
   await page
     .getByRole("dialog")
     .getByText(/星橙云盘/)
     .first()
     .waitFor();
   await page.keyboard.press("Escape");
+  await page.locator(".global-search").click();
+  await page.keyboard.press("Escape");
+  await page.locator(".global-search:focus").waitFor();
   await click(/安全简报/);
   const checkDay = async (day) => {
     const date = "2026-12-" + String(day).padStart(2, "0");
