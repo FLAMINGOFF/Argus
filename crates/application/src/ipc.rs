@@ -252,6 +252,7 @@ pub enum Command {
     },
     Analyses {
         event_id: String,
+        selected: Option<String>,
     },
     CitedExcerpt {
         run: String,
@@ -600,7 +601,9 @@ impl Desktop {
             Command::CitedExcerpt { run, reference } => {
                 json!(store.cited_excerpt(&run, &reference, at)?)
             }
-            Command::Analyses { event_id } => json!(store.analysis_history(&event_id, at)?),
+            Command::Analyses { event_id, selected } => {
+                json!(store.history_with_selected(&event_id, at, selected.as_deref())?)
+            }
             Command::Reconcile { id, amount } => store.reconcile(rid, &id, amount, now)?,
             Command::Backup { passphrase } => {
                 let path = self

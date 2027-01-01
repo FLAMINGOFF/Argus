@@ -92,7 +92,7 @@ declare module "./api" {
     model_config: [{ config: Config }, Config];
     model_probe: [{}, string[]];
     credential: [{ clear: boolean }, boolean];
-    analyses: [{ event_id: string }, Analysis[]];
+    analyses: [{ event_id: string; selected?: string }, Analysis[]];
     cited_excerpt: [{ run: string; reference: string }, CitedExcerpt];
     analysis_preview: [{ args: Args }, Plan];
     analyze: [{ args: Args; cache_key: string }, Analysis];
@@ -111,9 +111,10 @@ export function AnalysisPanel({
   open: (a: Article, passage: CitedExcerpt) => void;
 }) {
   const { call, cycle, t, format, asOf, go, refresh, fail, notify } = useUI();
+  const [selected, selectRun] = useState<string>();
   const history = useData(
-    () => call("analyses", { event_id: id }, asOf),
-    [cycle, id, asOf],
+    () => call("analyses", { event_id: id, selected }, asOf),
+    [cycle, id, asOf, selected],
   );
   const model = useData(() => call("models", {}), [cycle]);
   const [args, set] = useState<Args>({
@@ -127,7 +128,19 @@ export function AnalysisPanel({
   const config = model.data?.config;
   const accepted =
     history.data?.filter((v) => v.status === "accepted" && v.brief) ?? [];
-  const recent = accepted[0];
+  const recent = accepted.find((run) => run.id === selected) ?? accepted[0];
+  const purposeLabel = (run: Analysis) => {
+    switch (run.purpose) {
+      case "classify":
+        return t("主题分类", "Classification");
+      case "translate":
+        return t("翻译", "Translation");
+      case "question":
+        return t("本地问答", "Local question");
+      default:
+        return t("摘要与变更", "Summary and changes");
+    }
+  };
   const second =
     recent &&
     accepted.find(
@@ -186,13 +199,14 @@ export function AnalysisPanel({
       const result = await call("analyze", { args, cache_key: plan.cache_key });
       preview(undefined);
       refresh();
-      if (result.status === "accepted")
+      if (result.status === "accepted") {
+        selectRun(result.cached ? result.id : undefined);
         notify(
           result.cached
             ? t("已使用缓存结果", "Used cached result")
             : t("已完成证据核对", "Evidence checks passed"),
         );
-      else setError({ code: result.status });
+      } else setError({ code: result.status });
     } catch (e) {
       preview(undefined);
       setError(e);
@@ -397,6 +411,23 @@ export function AnalysisPanel({
       )}
       {recent && (
         <>
+          {accepted.length > 1 && (
+            <label>
+              {t("查看分析版本", "View analysis version")}
+              <select
+                value={recent.id}
+                onChange={(event) => selectRun(event.target.value)}
+              >
+                {accepted.map((run, i) => (
+                  <option key={run.id} value={run.id}>
+                    {i === 0 ? t("最新 · ", "Latest · ") : ""}
+                    {purposeLabel(run)} · {run.model} · {format(run.at)} ·{" "}
+                    {run.id.slice(0, 6)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <small>
             {second
               ? different
@@ -414,7 +445,7 @@ export function AnalysisPanel({
               <div key={a!.id} className="analysis">
                 <strong>{a!.model}</strong>
                 <small>
-                  {format(a!.at)} · {a!.purpose}
+                  {format(a!.at)} · {purposeLabel(a!)}
                 </small>
                 {a!.brief?.claims.map((claim, i) => (
                   <div key={i}>

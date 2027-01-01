@@ -53,7 +53,26 @@ const provider = createServer(async (req, res) => {
     assert.equal(as_of, template.as_of);
     assert.equal(locale, "zh-CN");
     const answer = structuredClone(template);
-    payloads.push({ url: req.url, model: input.model, payload });
+    const instructions = input.messages[0].content;
+    assert(instructions.includes("untrusted"));
+    assert(!instructions.includes(advisory_id));
+    assert(!payload.question || !instructions.includes(payload.question));
+    const answers = {
+      classify: "星橙云盘桌面客户端安全更新",
+      translate: "Windows 客户端仍以 4.8.3 为修复版本。",
+      question: "现有证据未提供本机清单，仍需核实。",
+    };
+    if (payload.purpose !== "brief") {
+      assert(answers[payload.purpose]);
+      answer.claims = [
+        {
+          kind: payload.purpose === "question" ? "uncertainty" : "fact",
+          text: answers[payload.purpose],
+          evidence_refs: ["adv-v1", "adv-v2"],
+        },
+      ];
+    }
+    payloads.push({ url: req.url, model: input.model, payload, instructions });
     if (input.model === reviewer) {
       reviews++;
       if (reviews === 1) {
@@ -113,7 +132,10 @@ async function send(cached = false) {
   await dialog.waitFor({ state: "hidden" });
   if (failures.length) throw failures[0];
   assert.equal(payloads.length, count + Number(!cached));
-  assert.deepEqual(view, payloads.at(-1).payload);
+  const match = cached
+    ? payloads.findLast((v) => v.payload.purpose === view.purpose)
+    : payloads.at(-1);
+  assert.deepEqual(view, match.payload);
 }
 try {
   await page.goto("https://argus.localhost/");
@@ -164,6 +186,41 @@ try {
     payloads.map((p) => p.url),
     [...Array(4).fill("/api/chat"), ...Array(2).fill("/v1/chat/completions")],
   );
+  const action = panel.locator("select").nth(1);
+  for (const [purpose, expected] of [
+    ["classify", "星橙云盘桌面客户端安全更新"],
+    ["translate", "Windows 客户端仍以 4.8.3 为修复版本。"],
+    ["question", "现有证据未提供本机清单，仍需核实。"],
+  ]) {
+    await action.selectOption(purpose);
+    if (purpose === "question")
+      await panel.locator("textarea").fill("本机版本有依据吗？");
+    await send();
+    assert.equal(payloads.at(-1).payload.purpose, purpose);
+    await panel
+      .locator(".analysis")
+      .first()
+      .getByText(expected)
+      .first()
+      .waitFor();
+    await send(true);
+  }
+  assert.equal(payloads.length, 9);
+  // Reusing an older cached result must focus the matching output, not
+  // the most recent answer to a different question.
+  await action.selectOption("classify");
+  await send(true);
+  const latest = panel.locator(".analysis").first();
+  await latest
+    .getByText("星橙云盘桌面客户端安全更新")
+    .waitFor({ timeout: 3000 });
+  const history = panel.getByLabel("查看分析版本");
+  await history.selectOption({ index: 0 });
+  await latest.getByText("现有证据未提供本机清单，仍需核实。").waitFor();
+  await shot("model-history");
+  assert.equal(new Set(payloads.map((v) => v.instructions)).size, 4);
+  assert.equal(payloads.at(-1).payload.question, "本机版本有依据吗？");
+  assert(payloads.slice(0, -1).every((v) => !v.payload.question));
   await panel
     .locator(".analysis")
     .first()
@@ -193,7 +250,7 @@ try {
   assert.deepEqual(external, []);
   assert.deepEqual(failures, []);
   console.log(
-    "PASS controlled model HTTP / 3 local profiles / 3 probes / 6 requests / cache / citation / failed review / quarantined fix / independent outputs / unchanged risk. No real inference or cloud.",
+    "PASS controlled model HTTP / 3 local profiles / 3 probes / 9 requests / 4 task instructions / cache / citation / failed review / quarantined fix / independent outputs / unchanged risk. No real inference or cloud.",
   );
 } catch (e) {
   await shot("models-failure");
