@@ -359,7 +359,14 @@ pub fn isolated_pdf(data: &[u8]) -> Result<Extracted> {
     if data.len() > MAX_DOWNLOAD {
         return Err(err("file_too_large"));
     }
-    let mut child = Command::new(std::env::current_exe()?)
+    // Keep using the verified running image if a concurrent Linux build or
+    // package update replaces its directory entry. current_exe() can point at
+    // a deleted (or different) file while this process is still serving IPC.
+    #[cfg(target_os = "linux")]
+    let executable = "/proc/self/exe";
+    #[cfg(not(target_os = "linux"))]
+    let executable = std::env::current_exe()?;
+    let mut child = Command::new(executable)
         .arg("--argus-pdf")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

@@ -116,3 +116,7 @@
 
 - V1-07、V1-09、V5-07 与第 20、21 章。复现了过期的失败覆盖后续成功、撤权中断错报为失败、相同请求号冲突后仍下载和长 Retry-After 被缩短四个问题。SQLite 第 8 版区分租约持有实例及尝试号，退出时只释放本实例作业。各工作区独立处理，订阅最多四路并发，前台按变更刷新。
 - cargo fmt --all -- --check、cargo clippy --workspace --all-targets --locked -- -D warnings、cargo test --workspace --locked 共 70 项通过。npm run build 与 npm run test:sources 使用模拟下载验证离线、取消、入库、限流和保留旧副本，见 artifacts/ui/source-jobs.png。全界面测试与 Rust 编译同时进行时 PDF 子进程曾报 io，串行 npm run test:e2e 通过，下一步隔离重现。
+
+### 并行构建中的解析进程
+
+- V6-03 的 Linux 回归测试 tests/pdf_worker.py 在独立目录替换运行中程序的目录项，原路径必现 errors.io。Linux 改为通过 /proc/self/exe 执行正在运行的镜像，其他平台继续使用本机可执行文件。重新构建 ipc 后模拟替换通过，两页双栏提示可见，完整浏览器回归通过且额外网络请求为零。下一步复查多分支版本与许可归档。
