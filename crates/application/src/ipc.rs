@@ -1,0 +1,275 @@
+//! Restricted desktop command surface shared by Tauri and the test driver.
+use crate::*;
+use argus_domain::Decision;
+use chrono::Utc;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+pub trait Host: Send + Sync {
+    fn choose_file(&self, _format: &str) -> Result<PathBuf> {
+        Err(err("native_required"))
+    }
+    fn choose_folder(&self) -> Result<PathBuf> {
+        Err(err("native_required"))
+    }
+    fn save_as(&self, _suggested: &str) -> Result<PathBuf> {
+        Err(err("native_required"))
+    }
+    fn open_link(&self, _url: &str) -> Result<()> {
+        Err(err("native_required"))
+    }
+}
+#[derive(Deserialize)]
+pub struct Request {
+    #[serde(default)]
+    pub workspace: String,
+    #[serde(default)]
+    pub request_id: String,
+    #[serde(default)]
+    pub as_of: Option<Time>,
+    #[serde(flatten)]
+    pub command: Command,
+}
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Command {
+    List,
+    Create {
+        name: String,
+        demo: bool,
+    },
+    Home,
+    Events {
+        query: Query,
+    },
+    Detail {
+        id: String,
+        #[serde(default)]
+        current_rules: bool,
+    },
+    Tasks,
+    Inventory {
+        #[serde(default)]
+        filter: String,
+        #[serde(default)]
+        offset: usize,
+    },
+    ImportPreview {
+        options: ImportOptions,
+    },
+    ImportCommit {
+        preview_id: String,
+        hash: String,
+    },
+    ExportIssues {
+        issues: Vec<Issue>,
+    },
+    SavePreferences {
+        preferences: Preferences,
+    },
+    SaveView {
+        name: String,
+        query: Option<Query>,
+    },
+    Note {
+        event_id: String,
+        reference: String,
+        text: String,
+        kind: String,
+    },
+    Decide {
+        decision: Decision,
+    },
+    ConfigureSource {
+        config: Source,
+    },
+    Sources,
+    Sync {
+        source: String,
+    },
+    Rebuild,
+    Cancel {
+        job: String,
+    },
+    Diagnostics,
+    Notifications,
+    OpenSource {
+        reference: String,
+    },
+    OpenDirectoryLink {
+        source: String,
+    },
+}
+impl Command {
+    fn historical(&self) -> bool {
+        matches!(
+            self,
+            Self::Events { .. }
+                | Self::Detail { .. }
+                | Self::Inventory { .. }
+                | Self::OpenSource { .. }
+        )
+    }
+}
+pub struct Desktop {
+    pub root: WorkspaceRoot,
+    pub host: Arc<dyn Host>,
+    pub previews: Previews,
+}
+impl Desktop {
+    pub fn new(root: WorkspaceRoot, host: Arc<dyn Host>) -> Self {
+        Self {
+            root,
+            host,
+            previews: Previews::default(),
+        }
+    }
+    pub fn execute(&self, request: Request) -> Result<Value> {
+        let now = Utc::now().fixed_offset();
+        let Request {
+            workspace,
+            request_id,
+            as_of,
+            command,
+        } = request;
+        let rid = request_id.as_str();
+        if as_of.is_some() && !command.historical() {
+            return Err(err("read_only"));
+        }
+        match command {
+            Command::List => return Ok(json!(self.root.list()?)),
+            Command::Create { name, demo } => {
+                return Ok(json!(self.root.create(rid, &name, demo, now)?));
+            }
+            _ => {}
+        }
+        let mut store = self.root.open(&workspace)?;
+        let demo = store.is_demo()?;
+        let now = if demo { demo_clock()? } else { now };
+        let at = as_of.unwrap_or(now);
+        if at > now {
+            return Err(err("future_view"));
+        }
+        let db = &store.db;
+        Ok(match command {
+            Command::Home => {
+                let count =
+                    |sql: &str| -> Result<usize> { Ok(db.query_row(sql, [], |r| r.get(0))?) };
+                let tasks = store.tasks(200)?;
+                let recent: Vec<Value> = rows(
+                    db,
+                    "SELECT json_object('at',at,'task',json(body)) FROM assessment ORDER BY at DESC,task_id LIMIT 25",
+                    [],
+                )?;
+                let source_health = store.sources()?;
+                let last_success = source_health.iter().filter_map(|s| s.last_success).max();
+                let notifications = store.notifications()?;
+                json!({"workspace":workspace,"now":now,"demo":demo,"preferences":store.preferences()?,
+                    "events":count("SELECT count(*) FROM event_view")?,
+                    "components":count("SELECT count(DISTINCT component_key) FROM component")?,
+                    "snapshots":count("SELECT count(*) FROM snapshot")?,
+                    "open":count("SELECT count(*) FROM task WHERE json_extract(body,'$.outstanding')")?,
+                    "review":count("SELECT count(*) FROM task WHERE json_extract(body,'$.state')='needs_review'")?,
+                    "verified":count("SELECT count(*) FROM task WHERE json_extract(body,'$.state')='verified'")?,
+                    "reopened":count("SELECT count(*) FROM task WHERE json_extract(body,'$.state')='reopened'")?,
+                    "tasks":tasks,"changes":recent,"notifications":notifications.len(),"last_success":last_success,
+                    "views":store.views()?,"failed_sources":source_health.iter().filter(|s|s.error.is_some()).count(),
+                    "since":setting::<Option<Time>>(db,"created_at")?})
+            }
+            Command::Events { mut query } => {
+                if as_of.is_some() {
+                    query.as_of = as_of;
+                }
+                json!(store.events(&query, now)?)
+            }
+            Command::Tasks => json!(store.tasks(1000)?),
+            Command::Detail { id, current_rules } => json!(store.detail(&id, at, current_rules)?),
+            Command::Inventory { filter, offset } => json!(store.inventory(at, &filter, offset)?),
+            Command::ImportPreview { options } => {
+                let path = if options.input.is_none() {
+                    Some(self.host.choose_file(&options.format)?)
+                } else {
+                    None
+                };
+                json!(self.previews.preview(&store, &options, path, now)?)
+            }
+            Command::ImportCommit { preview_id, hash } => {
+                json!(
+                    self.previews
+                        .commit(&mut store, rid, &preview_id, &hash, now)?
+                )
+            }
+            Command::ExportIssues { issues } => {
+                let file = self.host.save_as("Argus-issues.csv")?;
+                atomic_new(&file, &issues_csv(&issues)?)?;
+                json!({"saved":true})
+            }
+            Command::SavePreferences { preferences } => {
+                json!(store.save_preferences(rid, preferences, now)?)
+            }
+            Command::SaveView { name, query } => store.save_view(rid, &name, query, now)?,
+            Command::Decide { mut decision } => {
+                decision.request_id = rid.to_owned();
+                json!(store.decide(decision, now)?)
+            }
+            Command::Note {
+                event_id,
+                reference,
+                text,
+                kind,
+            } => store.note(rid, &event_id, &reference, &text, &kind, now)?,
+            Command::Sources => json!(store.sources()?),
+            Command::ConfigureSource { config } => json!(store.configure_source(rid, config, now)?),
+            Command::Sync { source } => json!(store.sync(rid, &source, now, &Https)?),
+            Command::Cancel { job } => store.cancel(rid, &job, now)?,
+            Command::Rebuild => json!({"events":store.rebuild(rid,now)?}),
+            Command::Diagnostics => store.job_log()?,
+            Command::Notifications => json!(store.notifications()?),
+            Command::OpenSource { reference } => {
+                if !store.preferences()?.online || demo {
+                    return Err(err("offline"));
+                }
+                let url=db.query_row("SELECT json_extract(body,'$.url') FROM revision WHERE id=? AND observed<=?",
+                    params![reference,at.timestamp_micros()],|r|r.get::<_,Option<String>>(0)).optional()?.flatten().ok_or_else(||err("not_found"))?;
+                self.host.open_link(source_url(&url)?.as_str())?;
+                json!(true)
+            }
+            Command::OpenDirectoryLink { source } => {
+                if !store.preferences()?.online || demo {
+                    return Err(err("offline"));
+                }
+                let config = store
+                    .sources()?
+                    .into_iter()
+                    .find(|s| s.config.id == source)
+                    .ok_or_else(|| err("invalid_source"))?
+                    .config;
+                self.host.open_link(source_url(&config.url)?.as_str())?;
+                json!(true)
+            }
+            Command::List | Command::Create { .. } => unreachable!(),
+        })
+    }
+    pub fn tick(&self) -> Result<()> {
+        for w in self.root.list()?.into_iter().filter(|w| !w.demo) {
+            let now = Utc::now().fixed_offset();
+            let mut store = self.root.open(&w.id)?;
+            let expired: Vec<String> = rows(
+                &store.db,
+                "SELECT DISTINCT json_quote(event_id) FROM task WHERE json_extract(body,'$.state')='deferred' AND unixepoch(json_extract(body,'$.until'))<=?",
+                [now.timestamp()],
+            )?;
+            if !expired.is_empty() {
+                let tx = store.db.transaction()?;
+                for id in expired {
+                    project(&tx, &id, now, true)?;
+                }
+                tx.commit()?;
+            }
+            for (id, source) in store.due_syncs(now)? {
+                let _ = store.sync(&id, &source, now, &Https);
+            }
+        }
+        Ok(())
+    }
+}

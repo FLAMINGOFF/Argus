@@ -1,0 +1,230 @@
+use argus_application::*;
+use argus_domain::*;
+use serde_json::json;
+
+fn now() -> Time {
+    "2026-11-28T13:00:00+11:00".parse().unwrap()
+}
+fn kev() -> Vec<u8> {
+    serde_json::to_vec(&json!({"catalogVersion":"2026.11","vulnerabilities":[
+        {"cveID":"CVE-2099-1111","vendorProject":"Example","product":"Ink","vulnerabilityName":"Ink issue","dateAdded":"2026-11-01","shortDescription":"<script>ignored()</script>","requiredAction":"see bulletin"},
+        {"dateAdded":true},
+        {"cveID":"CVE-2099-1112","product":"Paper","dateAdded":"2026-11-02","vulnerabilityName":"x".repeat(10000)}
+    ]})).unwrap()
+}
+#[test]
+fn adapters_evidence_and_isolation() {
+    let parsed = parse_feed("kev", &kev(), now()).unwrap();
+    assert_eq!(parsed.issues.len(), 2);
+    let item = &parsed.batch.articles[0];
+    assert_eq!(item.event_id, "CVE-2099-1111");
+    assert_eq!(item.signals.kev, Some(true));
+    assert_eq!(item.observed_at, now());
+    assert_eq!(
+        item.published_at.unwrap().date_naive().to_string(),
+        "2026-11-01"
+    );
+    assert!(item.text.contains("<script>"));
+    let epss=parse_feed("epss",br#"{"data":[{"cve":"CVE-2099-1111","epss":"0.001","percentile":"0.945","date":"2026-11-24"}]}"#,now()).unwrap();
+    let signal = &epss.batch.articles[0].signals;
+    assert_eq!(signal.percentile, Some(0.945));
+    assert_eq!(signal.epss, Some(0.001));
+    assert_eq!(signal.score_date.as_deref(), Some("2026-11-24"));
+    let advisory=parse_feed("ghsa",br#"[{"ghsa_id":"GHSA-aa11-bb22-cc33","cve_id":"CVE-2099-1111","summary":"Ink issue","published_at":"2026-11-20T00:00:00Z","vulnerabilities":[{"package":{"ecosystem":"npm","name":"ink"},"vulnerable_version_range":">= 1.2.0, < 1.3.0","first_patched_version":"1.3.0"}]}]"#,now()).unwrap();
+    let article = &advisory.batch.articles[0];
+    assert_eq!(article.aliases, ["GHSA-aa11-bb22-cc33"]);
+    assert_eq!(article.rules[0].introduced.as_deref(), Some("1.2.0"));
+    let mut store = Store::open(std::path::Path::new(":memory:")).unwrap();
+    for (name, batch) in [
+        ("kev", &parsed.batch),
+        ("epss", &epss.batch),
+        ("ghsa", &advisory.batch),
+    ] {
+        assert_eq!(store.ingest(name, name, batch, now()).unwrap().added, 1);
+        assert_eq!(
+            store
+                .ingest(&format!("duplicate-{name}"), name, batch, now())
+                .unwrap()
+                .added,
+            0
+        );
+    }
+    let events = store.events(&Query::default(), now()).unwrap();
+    assert_eq!(events.items.len(), 1);
+    assert_eq!(events.items[0].signals.kev, Some(true));
+    assert_eq!(events.items[0].signals.epss, Some(0.001));
+    assert_eq!(events.items[0].current, article.evidence_id);
+}
+#[test]
+fn additional_formats_and_retractions() {
+    let cve=parse_feed("cve",br#"{"cveMetadata":{"cveId":"CVE-2099-2121","state":"REJECTED","datePublished":"2026-10-01T00:00:00Z"},"containers":{"cna":{"title":"Withdrawn","descriptions":[{"lang":"en","value":"invalid"}]}}}"#,now()).unwrap();
+    assert!(cve.batch.articles[0].withdrawn);
+    let nvd=parse_feed("nvd",br#"{"vulnerabilities":[{"cve":{"id":"CVE-2099-2121","descriptions":[{"lang":"en","value":"test"}],"metrics":{"cvssMetricV31":[{"cvssData":{"baseScore":9.4}}]},"published":"2026-10-01T00:00:00.000"}}]}"#,now()).unwrap();
+    assert_eq!(nvd.batch.articles[0].signals.cvss, Some(9.4));
+    for (provider, text) in [
+        (
+            "rss",
+            r#"<rss><channel><item><title>News</title><guid>n1</guid><link>https://example.invalid/1</link><description>Hello</description></item></channel></rss>"#,
+        ),
+        (
+            "atom",
+            r#"<feed><entry><id>x</id><title>News</title><updated>2026-11-20T12:00:00Z</updated><link href="https://example.invalid/2"/></entry></feed>"#,
+        ),
+    ] {
+        let result = parse_feed(provider, text.as_bytes(), now()).unwrap();
+        assert_eq!(result.batch.articles[0].title, "News");
+    }
+    assert!(
+        parse_feed(
+            "rss",
+            br#"<!DOCTYPE data [ <!ENTITY x "abc"> ]><rss>&x;</rss>"#,
+            now()
+        )
+        .is_err()
+    );
+    let osv=parse_feed("osv",br#"{"id":"PKG-4","aliases":["CVE-2099-2121","CVE-2099-2122"],"summary":"Scope","affected":[{"package":{"ecosystem":"PyPI","name":"example"},"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"1.2.3"},{"introduced":"2.0.0"},{"last_affected":"2.0.9"}]}]}]}"#,now()).unwrap();
+    let a = &osv.batch.articles[0];
+    assert_eq!(a.event_id, "PKG-4");
+    assert_eq!(a.related.len(), 2);
+    assert_eq!(a.rules.len(), 2);
+    assert_eq!(a.rules[0].fixed.as_deref(), Some("1.2.3"));
+    assert!(a.rules[1].inclusive_end);
+}
+
+use std::cell::RefCell;
+use url::Url;
+struct TestHttp(RefCell<Vec<Download>>);
+impl Transport for TestHttp {
+    fn fetch(&self, u: &Url, _: Option<&str>) -> Result<Download> {
+        assert!(u.scheme() == "https");
+        Ok(self.0.borrow_mut().remove(0))
+    }
+}
+fn response(status: u16, bytes: Vec<u8>) -> Download {
+    Download {
+        status,
+        bytes,
+        etag: Some("\"offline\"".into()),
+        retry_after: Some(120),
+        next: None,
+        content_type: "application/json".into(),
+    }
+}
+#[test]
+fn backoff_cursors_job_recovery_and_offline() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = WorkspaceRoot::new(dir.path()).unwrap();
+    let profile = root.create("first", "Workspace", false, now()).unwrap();
+    let mut db = root.open(&profile.id).unwrap();
+    let http=TestHttp(RefCell::new(vec![response(429,vec![]),
+       response(200,br#"{"data":[{"cve":"CVE-2099-1111","epss":"0.10","percentile":"0.2","date":"2026-11-28"}],"offset":0,"total":2}"#.to_vec()),
+       response(503,vec![]),response(200,kev()),response(200,kev())]));
+    assert_eq!(
+        db.sync("j1", "kev", now(), &http).unwrap_err().code,
+        "offline"
+    );
+    let mut sources = catalog();
+    for s in &mut sources[..2] {
+        s.enabled = true;
+        db.configure_source(&format!("setup-{}", s.id), s.clone(), now())
+            .unwrap();
+    }
+    db.save_preferences(
+        "online",
+        Preferences {
+            online: true,
+            ..Default::default()
+        },
+        now(),
+    )
+    .unwrap();
+    let first = db.sync("j1", "kev", now(), &http).unwrap();
+    assert_eq!(first.error.as_deref(), Some("rate_limited"));
+    let due = first.next.unwrap();
+    assert!(due >= now() + chrono::Duration::seconds(120));
+    assert_eq!(db.sync("j1", "kev", now(), &http).unwrap().status, "retry");
+    assert_eq!(
+        db.sync("j2", "epss", now(), &http)
+            .unwrap()
+            .stats
+            .unwrap()
+            .added,
+        1
+    );
+    assert_eq!(db.sources().unwrap()[1].cursor.as_deref(), Some("1"));
+    drop(db);
+    let mut db = root.open(&profile.id).unwrap();
+    let retry = db.sync("j1", "kev", due, &http).unwrap();
+    assert_eq!(retry.error.as_deref(), Some("unavailable"));
+    let recovered = db.sync("j1", "kev", retry.next.unwrap(), &http).unwrap();
+    assert_eq!(recovered.stats.unwrap().skipped, 2);
+    assert_eq!(
+        db.sync("j1", "kev", retry.next.unwrap(), &http)
+            .unwrap()
+            .status,
+        "done"
+    );
+    assert_eq!(
+        db.sync("j3", "kev", retry.next.unwrap(), &http)
+            .unwrap()
+            .stats
+            .unwrap()
+            .duplicates,
+        1
+    );
+    assert!(http.0.borrow().is_empty());
+    assert!(db.sources().unwrap()[0].last_success.is_some());
+    assert_eq!(db.job_log().unwrap()["issues"].as_array().unwrap().len(), 4);
+    assert_eq!(
+        db.events(&Query::default(), retry.next.unwrap())
+            .unwrap()
+            .items
+            .len(),
+        1
+    );
+}
+#[test]
+fn url_boundaries_and_demo() {
+    for s in [
+        "file:///secret",
+        "https://127.0.0.1/",
+        "https://user:pw@example.org",
+        "http://example.org",
+        "https://example.invalid",
+        "https://example.com/?token=abc",
+        "https://[::1]/",
+        "https://10.0.0.5",
+    ] {
+        assert!(source_url(s).is_err(), "{s}")
+    }
+    for ip in [
+        "0.0.0.0",
+        "169.254.169.254",
+        "127.0.0.1",
+        "192.168.0.1",
+        "::1",
+        "::ffff:127.0.0.1",
+        "fd00::42",
+        "100.64.0.1",
+        "198.18.0.1",
+    ] {
+        assert!(!allowed_ip(ip.parse().unwrap()))
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = WorkspaceRoot::new(dir.path()).unwrap();
+    root.create("1", "Demo", true, now()).unwrap();
+    let mut db = root.open("demo").unwrap();
+    assert!(
+        db.save_preferences(
+            "x",
+            Preferences {
+                online: true,
+                ..Default::default()
+            },
+            now()
+        )
+        .is_err()
+    );
+    assert!(root.open("../").is_err());
+    assert_eq!(db.notifications().unwrap().len(), 1);
+}

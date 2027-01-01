@@ -1,0 +1,77 @@
+{
+  "advisory_id": "SC-042",
+  "product": "星橙云盘",
+  "events": [
+    {
+      "kind": "inventory",
+      "evidence_id": "inv-1",
+      "observed_at": "2026-12-28T08:50:00+11:00",
+      "versions": {
+        "macos": "4.8.3",
+        "windows": "4.8.3"
+      }
+    },
+    {
+      "kind": "advisory",
+      "evidence_id": "adv-v1",
+      "observed_at": "2026-12-28T09:00:00+11:00",
+      "published_at": "2026-12-28T09:00:00+11:00",
+      "url": "https://starorange.invalid/advisories/SC-042",
+      "revision": 1,
+      "text": "macOS 和 Windows 客户端均已在 4.8.3 修复。",
+      "fixed": {
+        "macos": "4.8.3",
+        "windows": "4.8.3"
+      }
+    },
+    {
+      "kind": "reprint",
+      "evidence_id": "copy-a",
+      "observed_at": "2026-12-28T11:20:00+11:00",
+      "published_at": "2026-12-28T10:00:00+11:00",
+      "url": "https://news-a.invalid/SC-042",
+      "cites": "adv-v1",
+      "text": "据星橙云盘 SC-042 首版公告，两款客户端均已修复。"
+    },
+    {
+      "kind": "reprint",
+      "evidence_id": "copy-b",
+      "observed_at": "2026-12-28T11:20:00+11:00",
+      "published_at": "2026-12-28T10:35:00+11:00",
+      "url": "https://news-b.invalid/SC-042",
+      "cites": "adv-v1",
+      "text": "转引 SC-042 第一版，桌面客户端修复版本为 4.8.3。"
+    },
+    {
+      "kind": "reprint",
+      "evidence_id": "copy-c",
+      "observed_at": "2026-12-28T11:20:00+11:00",
+      "published_at": "2026-12-28T11:12:00+11:00",
+      "url": "https://news-c.invalid/SC-042",
+      "cites": "adv-v1",
+      "text": "星橙云盘周一 09:00 的公告列出 macOS 和 Windows 4.8.3。"
+    },
+    {
+      "kind": "advisory",
+      "evidence_id": "adv-v2",
+      "observed_at": "2026-12-29T08:30:00+11:00",
+      "published_at": "2026-12-29T08:25:00+11:00",
+      "url": "https://starorange.invalid/advisories/SC-042",
+      "revision": 2,
+      "text": "macOS 客户端 4.8.3 修复不完整，请升级到 4.8.4。Windows 版本不变。",
+      "fixed": {
+        "macos": "4.8.4",
+        "windows": "4.8.3"
+      }
+    },
+    {
+      "kind": "inventory",
+      "evidence_id": "inv-2",
+      "observed_at": "2026-12-29T14:40:00+11:00",
+      "versions": {
+        "macos": "4.8.4",
+        "windows": "4.8.3"
+      }
+    }
+  ]
+}

@@ -1,0 +1,410 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  CheckCircle2,
+  CircleHelp,
+  AlertCircle,
+  RotateCcw,
+  LoaderCircle,
+  Database,
+  Clock3,
+  X,
+  RefreshCw,
+  Search,
+} from "lucide-react";
+import type { Call, Failure, Home, Task } from "./api";
+export type T = (zh: string, en: string) => string;
+export type Page =
+  | "today"
+  | "feed"
+  | "assets"
+  | "tasks"
+  | "graph"
+  | "research"
+  | "reports"
+  | "exchange"
+  | "sources"
+  | "settings";
+export type UI = {
+  home: Home;
+  call: Call;
+  t: T;
+  format: (date?: string | number, short?: boolean) => string;
+  refresh: () => void;
+  cycle: number;
+  go: (page: Page, id?: string, asOf?: string) => void;
+  selected?: string;
+  asOf?: string;
+  setTime: (time?: string) => void;
+  openImport: (format?: string) => void;
+  notify: (message: string) => void;
+  fail: (error: unknown) => void;
+};
+export const AppContext = createContext<UI | null>(null);
+export const useUI = () => useContext(AppContext)!;
+export function errorLabel(t: T, error: unknown) {
+  const e = error as Failure;
+  const labels: Record<string, string> = {
+    offline: t(
+      "当前为离线模式，请先在设置中允许联网。",
+      "Enable networking in Settings first.",
+    ),
+    invalid_json: t(
+      "无法读取 JSON，请检查格式和必填字段。",
+      "Check JSON structure and required fields.",
+    ),
+    invalid_stream: t(
+      "请输入包含产品、公告编号和事件的 JSON 数据。",
+      "Include product, advisory ID and events.",
+    ),
+    illegal_transition: t(
+      "当前状态不允许此操作，请核对负责人与截止日。",
+      "Check the current state, owner and deadline.",
+    ),
+    version_conflict: t(
+      "已有更新，请检查最新版本后重新提交。",
+      "A newer decision exists. Refresh before submitting.",
+    ),
+    file_changed: t(
+      "文件在预览后发生变化，请重新选择。",
+      "The file changed. Select it again.",
+    ),
+    file_exists: t(
+      "该文件已存在，请另选名称。",
+      "File exists. Choose a different name.",
+    ),
+    read_only: t(
+      "回放只读，请先返回最新时点。",
+      "Return to the latest view to edit.",
+    ),
+    access_denied: t("权限不足。", "Access denied."),
+    stale_cursor: t(
+      "数据已变动，请刷新列表。",
+      "Data changed. Refresh this list.",
+    ),
+    network: t(
+      "无法连接。保留上次成功的数据。",
+      "Connection failed. The last good copy is retained.",
+    ),
+    missing_input: t(
+      "请选择文件或粘贴内容。",
+      "Choose a file or paste its contents.",
+    ),
+    invalid_preferences: t(
+      "请检查时区和设置。",
+      "Check your timezone and preferences.",
+    ),
+    future_view: t("此时点晚于工作区时钟。", "This date is in the future."),
+    unsupported_format: t("暂不支持此格式。", "Unsupported format."),
+    invalid_name: t("请输入有效名称。", "Enter a valid name."),
+    busy: t(
+      "已有操作进行中，请稍后重试。",
+      "Another operation is in progress. Try again shortly.",
+    ),
+    storage: t("无法访问本地数据库。", "Unable to access local storage."),
+    cancelled: t("已取消", "Cancelled"),
+  };
+  return (
+    labels[e?.code] ??
+    t("未完成操作，请检查输入或重试。", "Check the input and retry.") +
+      " " +
+      (e?.code ?? "")
+  );
+}
+export function useData<TValue>(load: () => Promise<TValue>, deps: unknown[]) {
+  const [data, set] = useState<TValue>(),
+    [error, fail] = useState<unknown>(),
+    [tick, retry] = useState(0),
+    [loading, wait] = useState(true);
+  useEffect(() => {
+    let current = true;
+    fail(undefined);
+    wait(true);
+    load()
+      .then((v) => {
+        if (current) set(v);
+      })
+      .catch((e) => {
+        if (current) fail(e);
+      })
+      .finally(() => {
+        if (current) wait(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [...deps, tick]);
+  return { data, error, loading, retry: () => retry((x) => x + 1) };
+}
+export function Load({
+  error,
+  retry,
+}: {
+  error?: unknown;
+  retry?: () => void;
+}) {
+  const { t } = useUI();
+  return (
+    <div className="placeholder" role="status">
+      {error ? (
+        <>
+          <AlertCircle />
+          {errorLabel(t, error)}
+          {retry && (
+            <button onClick={retry}>
+              <RefreshCw />
+              {t("重试", "Retry")}
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          <LoaderCircle className="spin" />
+          {t("加载中", "Loading")}
+        </>
+      )}
+    </div>
+  );
+}
+export function Empty({
+  title,
+  children,
+  search = false,
+}: {
+  title: string;
+  children?: ReactNode;
+  search?: boolean;
+}) {
+  return (
+    <section className="placeholder">
+      {search ? <Search /> : <Database />}
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+export function Modal({
+  title,
+  close,
+  children,
+  wide = false,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    return () => d.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={wide ? "wide" : ""}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+      aria-label={title}
+    >
+      <div className="modal-body">
+        <div className="row between">
+          <h2>{title}</h2>
+          <button
+            type="button"
+            className="icon"
+            onClick={close}
+            aria-label="关闭 Close"
+          >
+            <X />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+export function labels(t: T): Record<string, string> {
+  return {
+    reopened: t("重新打开", "Reopened"),
+    open: t("待处理", "Open"),
+    needs_review: t("待核实", "Needs review"),
+    unaffected: t("已满足", "Unaffected"),
+    verified: t("已验证", "Verified"),
+    in_progress: t("处理中", "In progress"),
+    deferred: t("已暂缓", "Deferred"),
+    pending_verification: t("待验证", "Pending verification"),
+    affected: t("受影响", "Affected"),
+    conflict: t("存在冲突", "Conflict"),
+    withdrawn: t("已撤回", "Withdrawn"),
+    unknown: t("未知", "Unknown"),
+    advisory: t("公告", "Advisory"),
+    reprint: t("转载", "Reprint"),
+    independent: t("独立研究", "Independent study"),
+    signal: t("风险信号", "Signal"),
+    paper: t("论文", "Paper"),
+    vendor: t("厂商公告", "Vendor"),
+    government: t("政府公告", "Government"),
+    open_source: t("开源生态", "Open source"),
+    research: t("安全研究", "Research"),
+    papers: t("学术论文", "Papers"),
+    api: t("直连", "API"),
+    select: t("按编号", "By ID"),
+    manual: t("手动导入", "Manual"),
+    link: t("仅链接", "Link only"),
+    feed: t("通用订阅", "Feed"),
+    review: t("核实", "Review"),
+    review_first: t("优先核实", "Urgent review"),
+    clear: t("满足要求", "Clear"),
+    in_range: t("版本落在影响范围内", "In affected range"),
+    outside_range: t("已达到修复要求", "Meets the fix requirement"),
+    missing_version: t("缺少实测版本", "Missing observed version"),
+    incomplete_inventory: t("清单覆盖不完整", "Incomplete coverage"),
+    different_branch: t("维护分支不同", "Different maintenance branch"),
+    missing_range: t("缺少版本范围", "Missing version range"),
+    conflicting_sources: t(
+      "来源的版本条件不一致",
+      "Conflicting version claims",
+    ),
+    epss_missing: t("缺少 EPSS", "No EPSS score"),
+    epss_stale: t("EPSS 已过期", "Stale EPSS"),
+    kev: t("列入 KEV", "Listed in KEV"),
+    critical_asset: t("关键资产", "Critical asset"),
+    direct: t("直接依赖", "Direct"),
+    transitive: t("间接依赖", "Transitive"),
+    development: t("开发依赖", "Development"),
+    deployed: t("实际部署", "Deployment"),
+    source: t("源代码", "Source"),
+    build: t("构建产物", "Build"),
+    complete: t("完整", "Complete"),
+    partial: t("部分", "Partial"),
+  };
+}
+export function Badge({ state }: { state: string }) {
+  const { t } = useUI();
+  const good = [
+    "verified",
+    "unaffected",
+    "accepted",
+    "done",
+    "confirmed",
+    "clear",
+  ].includes(state);
+  const Icon = good
+    ? CheckCircle2
+    : state === "reopened"
+      ? RotateCcw
+      : state === "needs_review"
+        ? CircleHelp
+        : state === "deferred"
+          ? Clock3
+          : AlertCircle;
+  return (
+    <span
+      className={
+        "badge " +
+        (good ? "good" : ["failed", "P0"].includes(state) ? "bad" : "warn")
+      }
+    >
+      <Icon />
+      {labels(t)[state] ?? state}
+    </span>
+  );
+}
+export const platform = (s: string) =>
+  ({
+    macos: "macOS",
+    windows: "Windows",
+    linux: "Linux",
+    ios: "iOS",
+    android: "Android",
+  })[s] ?? s;
+export function Version({ value }: { value?: string }) {
+  const { t } = useUI();
+  return value ? (
+    <code>{value}</code>
+  ) : (
+    <span className="muted">{t("未知", "Unknown")}</span>
+  );
+}
+export function TaskTable({
+  tasks,
+  onSelect,
+}: {
+  tasks: Task[];
+  onSelect?: (task: Task) => void;
+}) {
+  const { t } = useUI();
+  return (
+    <div className="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>{t("平台 / 资产", "Platform / Asset")}</th>
+            <th>{t("已安装", "Installed")}</th>
+            <th>{t("修复版本", "Fixed in")}</th>
+            <th>{t("状态", "State")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tasks.map((row) => (
+            <tr key={row.id}>
+              <td>
+                {onSelect ? (
+                  <button className="link" onClick={() => onSelect(row)}>
+                    {platform(row.platform) || row.asset}
+                  </button>
+                ) : (
+                  platform(row.platform) || row.asset
+                )}
+                {row.asset !== row.platform && row.platform && (
+                  <small>{row.asset}</small>
+                )}
+              </td>
+              <td>
+                <Version value={row.installed} />
+              </td>
+              <td>
+                <Version value={row.fixed} />
+              </td>
+              <td>
+                <Badge state={row.state} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+export function Title({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="section-title">
+      <div>
+        <h1>{title}</h1>
+        {subtitle && <div className="muted">{subtitle}</div>}
+      </div>
+      <div className="row wrap">{children}</div>
+    </div>
+  );
+}

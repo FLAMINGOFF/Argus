@@ -1,0 +1,60 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use argus_application::*;
+use std::{path::PathBuf, sync::Arc};
+use tauri::{Manager, State};
+
+struct Native;
+impl Host for Native {
+    fn choose_file(&self, _format: &str) -> Result<PathBuf> {
+        rfd::FileDialog::new()
+            .pick_file()
+            .ok_or_else(|| err("cancelled"))
+    }
+    fn choose_folder(&self) -> Result<PathBuf> {
+        rfd::FileDialog::new()
+            .pick_folder()
+            .ok_or_else(|| err("cancelled"))
+    }
+    fn save_as(&self, suggested: &str) -> Result<PathBuf> {
+        rfd::FileDialog::new()
+            .set_file_name(suggested)
+            .save_file()
+            .ok_or_else(|| err("cancelled"))
+    }
+    fn open_link(&self, url: &str) -> Result<()> {
+        webbrowser::open(url).map_err(|_| err("open_failed"))
+    }
+}
+
+#[tauri::command]
+async fn request(
+    window: tauri::Window,
+    state: State<'_, Arc<Desktop>>,
+    input: Request,
+) -> Result<serde_json::Value> {
+    if window.label() != "main" {
+        return Err(err("access_denied"));
+    }
+    let app = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || app.execute(input))
+        .await
+        .map_err(|_| err("interrupted"))?
+}
+fn main() {
+    tauri::Builder::default()
+        .setup(|app| {
+            let root = WorkspaceRoot::new(&app.path().app_data_dir()?)?;
+            let desktop = Arc::new(Desktop::new(root, Arc::new(Native)));
+            app.manage(desktop.clone());
+            std::thread::spawn(move || {
+                loop {
+                    let _ = desktop.tick();
+                    std::thread::sleep(std::time::Duration::from_secs(60));
+                }
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![request])
+        .run(tauri::generate_context!())
+        .expect("Argus could not initialize the desktop runtime");
+}

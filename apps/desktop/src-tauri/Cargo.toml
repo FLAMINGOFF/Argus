@@ -1,0 +1,28 @@
+[package]
+name = "argus-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.1", features = [] }
+argus-application.workspace = true
+argus-domain.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+webbrowser = "1"
+url.workspace = true
+reqwest.workspace = true
+sha2.workspace = true
+base64.workspace = true
+zeroize = "1"
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+keyring = { version = "3", features = ["apple-native","windows-native"] }

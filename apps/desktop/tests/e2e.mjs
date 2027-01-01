@@ -1,0 +1,184 @@
+import { chromium } from "playwright";
+import { spawn, execFileSync } from "node:child_process";
+import { createInterface } from "node:readline";
+import { existsSync, readFileSync, mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { strict as assert } from "node:assert";
+
+const root = resolve("../.."),
+  out = resolve(root, "artifacts/ui");
+mkdirSync(out, { recursive: true });
+execFileSync(
+  "cargo",
+  ["build", "--locked", "-p", "argus-application", "--example", "ipc"],
+  { cwd: root, stdio: "inherit" },
+);
+const proc = spawn(resolve(root, "target/debug/examples/ipc"), [], {
+  stdio: ["pipe", "pipe", "inherit"],
+});
+const pending = [];
+createInterface({ input: proc.stdout }).on("line", (s) =>
+  pending.shift()(JSON.parse(s)),
+);
+const ipc = (input) =>
+  new Promise((resolve) => {
+    pending.push(resolve);
+    proc.stdin.write(JSON.stringify(input) + "\n");
+  });
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROME_BIN ??
+    (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
+  headless: true,
+});
+const page = await browser.newPage({
+  viewport: { width: 1440, height: 920 },
+  locale: "zh-CN",
+  colorScheme: "light",
+  reducedMotion: "reduce",
+});
+const errors = [],
+  external = [];
+page.setDefaultTimeout(6000);
+page.on("pageerror", (e) => errors.push(e.message));
+page.on("console", (m) => {
+  if (m.type() === "error") console.error(m.text());
+});
+await page.route("**/*", async (route) => {
+  const url = new URL(route.request().url());
+  if (url.origin !== "https://argus.localhost") {
+    external.push(url.origin);
+    return route.abort();
+  }
+  const file = resolve(
+    "dist",
+    "." + url.pathname + (url.pathname === "/" ? "index.html" : ""),
+  );
+  assert(file.startsWith(resolve("dist") + "/"));
+  await route.fulfill({ path: file });
+});
+await page.exposeFunction("argusTestRequest", ipc);
+await page.addInitScript(() => {
+  window.__TAURI_INTERNALS__ = {
+    invoke: async (name, { input }) => {
+      if (name !== "request") throw Error(name);
+      const result = await window.argusTestRequest(input);
+      if (result.Err) throw result.Err;
+      return result.Ok;
+    },
+  };
+});
+const shot = (name) =>
+  page.screenshot({
+    path: resolve(out, name + ".png"),
+    animations: "disabled",
+  });
+const button = (name) => page.getByRole("button", { name });
+const see = async (text) => page.getByText(text).first().waitFor();
+const click = async (name) => button(name).first().click();
+try {
+  await page.goto("https://argus.localhost/");
+  await button(/体验演示/).waitFor();
+  await shot("launch");
+  await click(/体验演示/);
+  await see("仅 macOS 需要升级到 4.8.4");
+  await shot("reopened");
+  assert.equal(await page.locator(".detail tbody tr").count(), 2);
+  await page.locator(".timeline-list button").first().click();
+  await see("当前版本满足公告要求");
+  assert(!(await page.locator(".detail").innerText()).includes("4.8.4"));
+  await shot("first");
+  await page.locator(".timeline-list button").nth(1).click();
+  await see("3 篇转载");
+  await page.locator(".timeline-list button").nth(2).click();
+  await see("仅 macOS 需要升级到 4.8.4");
+  await click(/对比版本/);
+  await page.getByRole("dialog").waitFor();
+  await shot("compare");
+  await page.keyboard.press("Escape");
+  await click("返回最新");
+  await see("已验证修复");
+  await shot("verified");
+  for (const width of [1180, 900, 390]) {
+    await page.setViewportSize({ width, height: 820 });
+    await shot("width-" + width);
+    assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
+    const detail = await page.locator(".detail").boundingBox();
+    assert(
+      detail.x >= 0 && detail.x + detail.width <= width,
+      "detail extends beyond viewport",
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 920 });
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").locator("input").fill("星橙");
+  await page
+    .getByRole("dialog")
+    .getByText(/星橙云盘/)
+    .first()
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await click(/切换工作区/);
+  await click(/创建本地工作区/);
+  await page.locator("form input").fill("测试工作区");
+  await click(/创建并进入/);
+  await see("开始核对第一条公告");
+  await shot("new");
+  await click(/导入公告/);
+  await click(/粘贴文本/);
+  const input = JSON.parse(
+    readFileSync(resolve(root, "examples/offline.json"), "utf8"),
+  );
+  input.events[1].text +=
+    '<img src="https://tracking.invalid/test" onerror="window.scriptRan=true">';
+  await page.locator("textarea").fill(JSON.stringify(input));
+  await click("预览导入");
+  await see("确认导入");
+  await shot("preview");
+  await click("确认保存");
+  await see("最近判断");
+  await page
+    .locator("nav")
+    .getByRole("button", { name: /情报流/ })
+    .click();
+  await page.locator(".event-row").first().click();
+  await see("已验证修复");
+  await page.locator(".detail-section button.list-row").last().click();
+  await page
+    .getByText(/<img src=/)
+    .first()
+    .waitFor();
+  assert(!(await page.evaluate(() => window.scriptRan)));
+  await page.keyboard.press("Escape");
+  await page.getByPlaceholder(/只保存在本地/).fill("仅限本机");
+  await click("保存笔记");
+  await see("仅限本机");
+  await page
+    .locator("nav")
+    .getByRole("button", { name: /数据源/ })
+    .click();
+  await see("CISA KEV");
+  await shot("sources");
+  await click(/设置与诊断/);
+  await page.getByLabel(/界面语言/).selectOption("en");
+  await page.getByLabel(/外观/).selectOption("dark");
+  await click("保存偏好");
+  await see("Save preferences");
+  await click(/Intelligence/);
+  await page.locator(".event-row").first().click();
+  await see("Fix verified");
+  await shot("english-dark");
+  assert.deepEqual(errors, []);
+  assert.deepEqual(external, []);
+  console.log(
+    "PASS offline UI / timeline / import / notes / locale / mobile. Unrequested network calls: 0",
+  );
+} catch (error) {
+  console.error(errors, external);
+  console.error((await page.locator("body").innerText()).slice(0, 1300));
+  await shot("failure");
+  throw error;
+} finally {
+  proc.stdin.end();
+  await browser.close();
+}

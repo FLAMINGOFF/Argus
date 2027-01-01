@@ -14,3 +14,10 @@
 ### V0
 
 通过 python3 -m unittest discover -s tests -v 的 5 组模拟检查。python3 scripts/identity.py --remote 核实签名、登录、完整基线、分页和 Git 实际身份，见 docs/evidence/baseline.txt。构建工作流只读，先保留至产品就绪时一同验证。V0-08、09 最后重验。下一步为 V1 纯规则、SQLite、来源和界面。
+
+### V1
+
+- Rust 1.94.0、Tauri 2.13.1、React、TypeScript 和 SQLite 工作区已打通。原生命令与测试共用 Desktop::execute。桌面不开放服务端口。演示工作区从 examples/offline.json 独立导入，默认回放到首个重开时点。可创建隔离工作区、导入、查找、回放和查看来源。
+- cargo test -p argus-domain 通过 5 项，包括 5040 种排列与重复输入。M1 曾丢失公告修复版本，已修复。cargo test -p argus-application 通过 9 项，含来源重试、预览摘要、跨库隔离、事务强制退出、恢复和历史只读。脚本用进程退出模拟中止，未模拟硬件断电。
+- npm run build 与 npm run test:e2e（apps/desktop）通过。Playwright 驱动生产前端及 Rust 测试进程，检测到 0 个非预期请求。窄屏裁切已修复并加边界断言。Linux Tauri 编译、Windows GNU 目标 cargo check 通过，尚非安装测试。
+- 真实来源响应通过 curl（CISA 镜像）、gh api（GitHub 公告）获取并交给 check_feed，记录在 docs/evidence/feed-online.jsonl。仅证明来源读取及解析入库，未验证桌面网络链路。下一步为 V2 模型与日历。
