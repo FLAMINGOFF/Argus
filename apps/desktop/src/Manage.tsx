@@ -1,5 +1,6 @@
 import { PaperFields, quality } from "./Research";
 import { PolicySettings } from "./Review";
+import { LocalData } from "./Recovery";
 import { ModelSettings } from "./Analysis";
 import { useState } from "react";
 import {
@@ -881,6 +882,7 @@ export function Settings() {
       </form>
       <PolicySettings />
       <ModelSettings />
+      <LocalData />
       <section className="pane stack">
         <div className="row between wrap">
           <h2>{t("同步与诊断", "Sync diagnostics")}</h2>

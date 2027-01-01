@@ -1,3 +1,5 @@
+import { Restore } from "./Recovery";
+import { ArchiveRestore } from "lucide-react";
 import { Exchange } from "./Exchange";
 import { FolderOutput } from "lucide-react";
 import { Graph } from "./Graph";
@@ -157,7 +159,7 @@ function Radar() {
 const bootstrap = connect("");
 function Launcher({ enter }: { enter: (p: Workspace) => void }) {
   const [en, setEn] = useState(false),
-    [mode, setMode] = useState<"create" | "team">(),
+    [mode, setMode] = useState<"create" | "team" | "restore">(),
     [name, setName] = useState(""),
     [error, setError] = useState<unknown>(),
     [busy, setBusy] = useState(false);
@@ -217,6 +219,7 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
               <>
                 <button
                   className="link"
+                  disabled={busy}
                   onClick={() => {
                     setMode(undefined);
                     setError(null);
@@ -228,7 +231,9 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
                 <h1>
                   {mode === "team"
                     ? t("连接团队", "Connect to team")
-                    : t("创建本地工作区", "Create a local workspace")}
+                    : mode === "restore"
+                      ? t("从备份恢复", "Restore from backup")
+                      : t("创建本地工作区", "Create a local workspace")}
                 </h1>
                 {mode === "create" ? (
                   <form
@@ -263,6 +268,8 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
                       <ArrowRight />
                     </button>
                   </form>
+                ) : mode === "restore" ? (
+                  <Restore t={t} enter={enter} busy={busy} setBusy={setBusy} />
                 ) : (
                   <TeamConnect t={t} />
                 )}
@@ -342,6 +349,14 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
                     </button>
                   </div>
                 )}
+                <button
+                  className="link"
+                  disabled={busy}
+                  onClick={() => setMode("restore")}
+                >
+                  <ArchiveRestore />
+                  {t("从备份恢复", "Restore from backup")}
+                </button>
               </>
             )}
             {error != null && (
@@ -614,6 +629,8 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
     setTime(at);
   };
   const ui: UI = {
+    leave,
+    workspaceName: profile.name,
     home,
     call,
     t,

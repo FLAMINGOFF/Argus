@@ -43,6 +43,18 @@ pub struct Request {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Command {
     List,
+    Restore {
+        name: String,
+        passphrase: String,
+    },
+    Backup {
+        passphrase: String,
+    },
+    DeleteWorkspace {
+        confirmation: String,
+    },
+    DiagnosticCounts,
+    ExportDiagnostics,
     Create {
         name: String,
         demo: bool,
@@ -244,6 +256,7 @@ pub struct Desktop {
     pub host: Arc<dyn Host>,
     pub previews: Previews,
     pub archives: ArchiveFolders,
+    lifecycle: std::sync::RwLock<()>,
 }
 impl Desktop {
     pub fn new(root: WorkspaceRoot, host: Arc<dyn Host>) -> Self {
@@ -252,6 +265,7 @@ impl Desktop {
             host,
             previews: Previews::default(),
             archives: ArchiveFolders::default(),
+            lifecycle: std::sync::RwLock::new(()),
         }
     }
     pub fn execute(&self, request: Request) -> Result<Value> {
@@ -266,7 +280,25 @@ impl Desktop {
         if as_of.is_some() && !command.historical() {
             return Err(err("read_only"));
         }
+        if let Command::DeleteWorkspace { confirmation } = command {
+            let _guard = self.lifecycle.try_write().map_err(|_| err("busy"))?;
+            if !valid_id(rid) {
+                return Err(err("missing_request_id"));
+            }
+            self.root
+                .remove_personal(&workspace, &confirmation, self.host.as_ref())?;
+            self.previews.clear(&workspace);
+            self.archives.revoke(&workspace)?;
+            return Ok(json!(true));
+        }
+        let _guard = self.lifecycle.read().map_err(|_| err("busy"))?;
         match command {
+            Command::Restore { name, passphrase } => {
+                let path = self.host.choose_file("backup")?;
+                return Ok(json!(
+                    self.root.restore(rid, &name, &path, passphrase, now)?
+                ));
+            }
             Command::List => return Ok(json!(self.root.list()?)),
             Command::Create { name, demo } => {
                 return Ok(json!(self.root.create(rid, &name, demo, now)?));
@@ -474,6 +506,26 @@ impl Desktop {
             )?),
             Command::Analyses { event_id } => json!(store.analysis_history(&event_id, at)?),
             Command::Reconcile { id, amount } => store.reconcile(rid, &id, amount, now)?,
+            Command::Backup { passphrase } => {
+                let path = self
+                    .host
+                    .save_as(&format!("Argus-{}.age", now.format("%Y-%m-%d")))?;
+                json!(store.backup(rid, passphrase, &path, now)?)
+            }
+            Command::DiagnosticCounts => store.diagnostic_counts(now)?,
+            Command::ExportDiagnostics => {
+                if !valid_id(rid) {
+                    return Err(err("missing_request_id"));
+                }
+                let dest = self.host.save_as("Argus-diagnostics.json")?;
+                validate_extension(&dest, "json")?;
+                let doc = serde_json::to_vec_pretty(&store.diagnostic_counts(now)?)?;
+                once(&mut store.db, rid, "export_diagnostics", now, |tx| {
+                    audit(tx, now, "diagnostics", "aggregate", "saved")?;
+                    atomic_new(&dest, &doc)?;
+                    Ok(json!({"digest":hash(&doc),"bytes":doc.len()}))
+                })?
+            }
             Command::Diagnostics => store.job_log()?,
             Command::Notifications => json!(store.notifications()?),
             Command::OpenSource { reference } => {
@@ -498,10 +550,14 @@ impl Desktop {
                 self.host.open_link(source_url(&config.url)?.as_str())?;
                 json!(true)
             }
-            Command::List | Command::Create { .. } => unreachable!(),
+            Command::List
+            | Command::Create { .. }
+            | Command::Restore { .. }
+            | Command::DeleteWorkspace { .. } => unreachable!(),
         })
     }
     pub fn tick(&self) -> Result<()> {
+        let _guard = self.lifecycle.read().map_err(|_| err("busy"))?;
         for w in self.root.list()?.into_iter().filter(|w| !w.demo) {
             let now = Utc::now().fixed_offset();
             let mut store = self.root.open(&w.id)?;

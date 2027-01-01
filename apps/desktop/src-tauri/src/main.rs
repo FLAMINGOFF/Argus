@@ -38,6 +38,10 @@ impl Host for Native {
             _ => Err(err("credential_unavailable")),
         }
     }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    fn clear_key(&self, _workspace: &str) -> Result<()> {
+        Ok(())
+    }
     fn choose_file(&self, _format: &str) -> Result<PathBuf> {
         rfd::FileDialog::new()
             .pick_file()

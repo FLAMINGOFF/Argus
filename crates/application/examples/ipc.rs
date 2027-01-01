@@ -6,6 +6,9 @@ use std::{
 };
 struct Headless(std::path::PathBuf);
 impl Host for Headless {
+    fn clear_key(&self, _workspace: &str) -> Result<()> {
+        Ok(())
+    }
     fn choose_folder(&self) -> Result<std::path::PathBuf> {
         let path = self.0.join("Reading Room");
         std::fs::create_dir_all(&path)?;
@@ -18,6 +21,12 @@ impl Host for Headless {
         Ok(self.0.join(suggested))
     }
     fn choose_file(&self, format: &str) -> Result<std::path::PathBuf> {
+        if format == "backup" {
+            return std::fs::read_dir(&self.0)?
+                .filter_map(|v| v.ok().map(|d| d.path()))
+                .find(|p| p.extension().is_some_and(|e| e == "age"))
+                .ok_or_else(|| err("not_found"));
+        }
         if format != "paper_pdf" {
             return Err(err("native_required"));
         }

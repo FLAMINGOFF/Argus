@@ -33,6 +33,8 @@ export type Page =
   | "settings";
 export type UI = {
   home: Home;
+  workspaceName: string;
+  leave: () => void;
   call: Call;
   t: T;
   format: (date?: string | number, short?: boolean) => string;
@@ -174,6 +176,38 @@ export function errorLabel(t: T, error: unknown) {
       "Content or permissions changed. Review the preview again.",
     ),
     storage: t("无法访问本地数据库。", "Unable to access local storage."),
+    weak_passphrase: t(
+      "请输入至少 12 个字符的口令。",
+      "Enter at least 12 characters.",
+    ),
+    backup_unlock: t(
+      "无法解锁备份，请检查口令和文件。",
+      "Cannot unlock this backup. Check the passphrase and the file.",
+    ),
+    corrupt_backup: t(
+      "完整性校验失败，请选择完好的备份。",
+      "Integrity check failed. Select an intact copy.",
+    ),
+    unexpected_schema: t(
+      "备份结构不符合当前版本要求。",
+      "The backup does not match a supported schema.",
+    ),
+    newer_schema: t(
+      "数据版本较新，请使用兼容版本的 Argus。",
+      "Use a compatible newer version of Argus.",
+    ),
+    unsafe_path: t(
+      "请选择不含符号链接的安全路径。",
+      "Choose a safe path without symbolic links.",
+    ),
+    unexpected_file: t(
+      "工作区包含其他文件，已停止删除。",
+      "Unrecognized files found. Deletion stopped.",
+    ),
+    credential_unavailable: t(
+      "无法访问系统凭据库，请检查授权。",
+      "Check access to the system credential store.",
+    ),
     cancelled: t("已取消", "Cancelled"),
   };
   return (

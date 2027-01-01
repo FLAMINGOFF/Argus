@@ -11,7 +11,7 @@ pub struct Store {
     pub(crate) db: Connection,
 }
 pub const SCHEMA: i64 = 6;
-const MIGRATIONS: &[&str] = &[
+pub(crate) const MIGRATIONS: &[&str] = &[
     include_str!("../../../migrations/sqlite/001.sql"),
     include_str!("../../../migrations/sqlite/002.sql"),
     include_str!("../../../migrations/sqlite/003.sql"),

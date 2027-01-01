@@ -538,10 +538,47 @@ try {
   await see("indicators.json");
   await see("summary.txt");
   await see("manifest.json");
+  const passphrase = crypto.randomUUID();
+  await page.locator("nav").getByRole("button", { name: "Settings" }).click();
+  await click("Export diagnostics");
+  await see("Redacted diagnostics saved");
+  await page.locator(".file-receipt").waitFor();
+  await click("Create encrypted backup");
+  await page.getByLabel("New passphrase").fill(passphrase);
+  await page.getByLabel("Repeat passphrase").fill("incorrect");
+  assert(await button("Choose backup location").isDisabled());
+  await page.getByLabel("Repeat passphrase").fill(passphrase);
+  await click("Choose backup location");
+  await page.getByText("Encrypted backup saved").waitFor({ timeout: 30000 });
+  await page.locator(".health-grid").scrollIntoViewIfNeeded();
+  await shot("local-data");
+  await page.locator("header .workspace").click();
+  await click("English");
+  await click("Restore from backup");
+  await page.getByLabel("New workspace name").fill("Recovery test");
+  await page.getByLabel("Backup passphrase").fill(passphrase);
+  await click("Choose backup and restore");
+  await page
+    .locator("header .workspace")
+    .filter({ hasText: "Recovery test" })
+    .waitFor({ timeout: 30000 });
+  await page.locator("nav").getByRole("button", { name: "Research" }).click();
+  await page.locator(".library .list-row").first().click();
+  await see("Keep this in the private notebook.");
+  await see("Can a fixed review window");
+  await page.locator("nav").getByRole("button", { name: "Settings" }).click();
+  assert(!(await page.getByLabel("Network access for configured").isChecked()));
+  await click("Delete workspace");
+  await page.getByLabel("Type the workspace name").fill("Incorrect workspace");
+  assert(await button("Permanently delete").isDisabled());
+  await page.getByLabel("Type the workspace name").fill("Recovery test");
+  await click("Permanently delete");
+  await see("测试工作区");
+  assert.equal(await button("Recovery test").count(), 0);
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
-    "PASS offline UI / timeline / import / notes / locale / mobile / verification / graph / pagination / appendix / review / research / archive / exchange. Unrequested network calls: 0",
+    "PASS offline UI / timeline / import / notes / locale / mobile / verification / graph / pagination / appendix / review / research / archive / exchange / diagnostic counters / encrypted backup & restore / scoped deletion. Unrequested network calls: 0",
   );
 } catch (error) {
   console.error(errors, external);
