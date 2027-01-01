@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   useUI,
+  ruleText,
   Title,
   Modal,
   labels,
@@ -1025,16 +1026,7 @@ function DiffValue({ data, field }: { data: unknown; field: string }) {
           <div key={source}>
             <b>{source}</b>
             {rules.map((r, i) => (
-              <p key={i}>
-                {r.ecosystem} {r.package} {r.platform} {r.branch}{" "}
-                <code>
-                  {r.same_branch && t("限同分支 ", "same branch ")}
-                  {r.exclusive_start || !r.introduced ? "(" : "["}
-                  {r.introduced ?? "−∞"}, {r.end ?? r.fixed ?? "+∞"}
-                  {r.inclusive_end ? "]" : ")"}
-                </code>{" "}
-                {r.fixed && " → " + r.fixed}
-              </p>
+              <p key={i}>{ruleText(r, t)}</p>
             ))}
             <details>
               <summary>JSON</summary>

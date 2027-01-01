@@ -18,7 +18,7 @@ import {
   RefreshCw,
   Search,
 } from "lucide-react";
-import type { Call, Failure, Home, Task } from "./api";
+import type { Call, Failure, Home, Task, Rule } from "./api";
 export type T = (zh: string, en: string) => string;
 export type Page =
   | "today"
@@ -446,7 +446,7 @@ export function labels(t: T): Record<string, string> {
     review_first: t("优先核实", "Urgent review"),
     clear: t("满足要求", "Clear"),
     in_range: t("版本落在影响范围内", "In affected range"),
-    outside_range: t("已达到修复要求", "Meets the fix requirement"),
+    outside_range: t("不在影响区间内", "Outside the affected range"),
     missing_version: t("缺少实测版本", "Missing observed version"),
     incomplete_inventory: t("清单覆盖不完整", "Incomplete coverage"),
     different_branch: t("维护分支不同", "Different maintenance branch"),
@@ -472,6 +472,7 @@ export function labels(t: T): Record<string, string> {
     below_lower_bound: t("低于影响区间下界", "Below lower bound"),
     unsupported_version: t("没有适用的比较器", "Unsupported version"),
     invalid_range: t("版本区间异常", "Invalid version range"),
+    invalid_exclusion: t("排除的版本格式异常", "Invalid exclusion"),
     scope_changed: t(
       "影响范围已变化，需核实",
       "Scope changed, review required",
@@ -536,6 +537,44 @@ export const platform = (s: string) =>
     ios: "iOS",
     android: "Android",
   })[s] ?? s;
+export function ruleText(r: Rule, t: T) {
+  const scope = [
+    r.ecosystem,
+    r.package,
+    platform(r.platform),
+    r.arch,
+    r.distro,
+    r.branch,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const lower = r.exclusive_start || !r.introduced ? "(" : "[";
+  const higher = r.inclusive_end ? "]" : ")";
+  const interval =
+    r.introduced || r.end || r.fixed
+      ? lower +
+        (r.introduced ?? "−∞") +
+        ", " +
+        (r.end ?? r.fixed ?? "+∞") +
+        higher
+      : "";
+  return [
+    scope,
+    interval,
+    r.same_branch && t("仅同一维护分支", "Same maintenance line only"),
+    r.affected?.length > 0 &&
+      t("明确包含 ", "Includes ") + r.affected.join(", "),
+    r.excluded?.length > 0 && t("排除 ", "Excludes ") + r.excluded.join(", "),
+    r.requires?.length > 0 && t("需要 ", "Requires ") + r.requires.join(", "),
+    r.fixed && t("修复版 ", "Fixed in ") + r.fixed,
+    r.unsupported && t("条件待核实", "Unconfirmed conditions"),
+    !interval &&
+      !r.affected?.length &&
+      t("缺少版本范围", "Missing version range"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 export function Version({ value }: { value?: string }) {
   const { t } = useUI();
   return value ? (

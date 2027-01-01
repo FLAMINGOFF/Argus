@@ -277,17 +277,42 @@ fn per_source(a: &Article, c: &Component) -> Option<Finding> {
         return (normalize(&a.product) == normalize(&c.product))
             .then(|| Finding::unknown("missing_range"));
     }
-    let mut results = a
-        .rules
-        .iter()
-        .filter_map(|r| r.evaluate(&a.product, c))
-        .collect::<Vec<_>>();
-    results.sort_by_key(|f| match f.outcome {
+    let results = a.rules.iter().filter_map(|r| r.evaluate(&a.product, c));
+    // Take the union, independent of feed order. When every range excludes
+    // this installation, show the latest fix it actually reached. No future
+    // lower bound can justify recommending a fix for a different line.
+    let order = |f: &Finding| match f.outcome {
         Applicability::Affected => 0,
-        Applicability::Unknown => 1,
-        _ => 2,
-    });
-    results.into_iter().next()
+        Applicability::Unknown if f.reason != "different_branch" => 1,
+        Applicability::Unaffected if f.reason == "explicit_exclusion" => 2,
+        Applicability::Unaffected if f.reason == "outside_range" => 3,
+        Applicability::Unaffected => 4,
+        _ => 5,
+    };
+    let mut targets = BTreeSet::new();
+    let mut best = results
+        .inspect(|f| {
+            if f.reason == "missing_version" {
+                targets.insert(f.fixed.clone());
+            }
+        })
+        .min_by(|a, b| {
+            order(a)
+                .cmp(&order(b))
+                .then_with(|| match (&a.fixed, &b.fixed) {
+                    (Some(x), Some(y)) => {
+                        compare(comparator_for(c), y, x).unwrap_or(std::cmp::Ordering::Equal)
+                    }
+                    _ => a.fixed.is_some().cmp(&b.fixed.is_some()),
+                })
+                .then_with(|| a.reason.cmp(b.reason))
+        })?;
+    if matches!(best.reason, "below_lower_bound" | "explicit_exclusion")
+        || (best.reason == "missing_version" && targets.len() > 1)
+    {
+        best.fixed = None;
+    }
+    Some(best)
 }
 fn assess<'a>(
     active: &[&'a Article],
@@ -570,15 +595,7 @@ fn history_for(
             outstanding: !state.closed(),
             reasons,
             rule_version: p.version.clone(),
-            comparator: format!(
-                "{}:{}",
-                if c.ecosystem.eq_ignore_ascii_case("pypi") {
-                    "pep440"
-                } else {
-                    "semver"
-                },
-                RULE_VERSION
-            ),
+            comparator: format!("{}:{}", comparator_id(c), RULE_VERSION),
             row_version: version,
             since,
             updated_at: at,

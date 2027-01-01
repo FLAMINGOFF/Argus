@@ -15,3 +15,4 @@ regex.workspace = true
 thiserror.workspace = true
 semver = "1"
 pep440_rs = "0.7"
+debversion = { version = "0.5.7", default-features = false }

@@ -60,8 +60,45 @@ fn semver(s: &str) -> Option<Version> {
         Version::parse(v).ok()
     }
 }
+fn debian(s: &str) -> Option<debversion::Version> {
+    if !s.is_ascii() || s.len() > 512 || s.ends_with('-') {
+        return None;
+    }
+    let parsed = debversion::Version::from_str(s).ok()?;
+    if !parsed
+        .upstream_version
+        .starts_with(|c: char| c.is_ascii_digit())
+        || (parsed.epoch.is_none() && parsed.upstream_version.contains(':'))
+    {
+        return None;
+    }
+    Some(parsed)
+}
+
+/// The deb purl type by itself does not identify the distribution or its fixes.
+pub fn comparator_for(c: &Component) -> &str {
+    if c.ecosystem.eq_ignore_ascii_case("deb")
+        && c.distro.starts_with("debian-")
+        && c.distro[7..].parse::<u16>().is_ok()
+    {
+        "debian"
+    } else {
+        &c.ecosystem
+    }
+}
+pub(crate) fn comparator_id(c: &Component) -> &'static str {
+    match normalize(comparator_for(c)).as_str() {
+        "debian" => "debversion-0.5.7",
+        "pypi" | "python" => "pep440_rs-0.7.3",
+        "" | "generic" | "semver" | "npm" | "cargo" | "crates.io" | "rust" | "go" | "golang" => {
+            "semver-1.0.28"
+        }
+        _ => "unsupported",
+    }
+}
 pub fn compare(ecosystem: &str, a: &str, b: &str) -> Option<Ordering> {
     match normalize(ecosystem).as_str() {
+        "debian" => Some(debian(a)?.cmp(&debian(b)?)),
         "pypi" | "python" => Some(
             PythonVersion::from_str(a)
                 .ok()?
@@ -129,6 +166,7 @@ impl Rule {
                 ..Finding::unknown("missing_version")
             });
         };
+        let eco = comparator_for(c);
         let cmp = |bound: &str| compare(eco, v, bound);
         let finding = |outcome, reason| {
             Some(Finding {

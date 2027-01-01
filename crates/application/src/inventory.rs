@@ -47,7 +47,9 @@ fn set_purl(c: &mut Component, raw: &str) -> Result<()> {
         return Err(err("conflicting_ecosystem"));
     }
     c.ecosystem = eco;
+    let debian = c.ecosystem == "deb" && p.namespace() == Some("debian");
     c.product = match p.namespace() {
+        _ if debian => p.name().to_string(),
         Some(ns) => format!("{ns}/{}", p.name()),
         None => p.name().to_string(),
     };
@@ -59,11 +61,19 @@ fn set_purl(c: &mut Component, raw: &str) -> Result<()> {
     }
     for (key, field) in [("arch", &mut c.arch), ("distro", &mut c.distro)] {
         if let Some(s) = p.qualifiers().get(key) {
-            if !field.is_empty() && field != s {
+            let v = if key == "distro" {
+                distribution(s)
+            } else {
+                normalize(s)
+            };
+            if !field.is_empty() && *field != v {
                 return Err(err("conflicting_platform"));
             }
-            *field = s.to_string();
+            *field = v;
         }
+    }
+    if debian && !c.distro.is_empty() && c.distro != "unknown" && !c.distro.starts_with("debian-") {
+        return Err(err("conflicting_platform"));
     }
     c.purl = Some(p.to_string());
     Ok(())
@@ -148,7 +158,7 @@ impl Collector {
             return Err(err("invalid_version"));
         }
         c.arch = normalize(value(field("arch")));
-        c.distro = normalize(value(field("distro")));
+        c.distro = distribution(value(field("distro")));
         c.branch = normalize(value(field("branch")));
         c.critical = field("critical") == true || matches!(value(field("critical")), "1" | "true");
         c.conditions = if field("conditions").is_array() {

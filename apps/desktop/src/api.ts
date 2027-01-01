@@ -50,6 +50,11 @@ export type Rule = {
   inclusive_end: boolean;
   fixed?: string;
   branch: string;
+  distro: string;
+  arch: string;
+  excluded: string[];
+  affected: string[];
+  requires: string[];
   unsupported: boolean;
 };
 export type Article = {

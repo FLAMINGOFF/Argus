@@ -39,6 +39,7 @@ import {
   useData,
   useUI,
   platform,
+  ruleText,
 } from "./ui";
 import type { Query, EventRow, Detail, Article, Task } from "./api";
 
@@ -793,10 +794,7 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
                 <small>{format(a.observed_at)}</small>
                 <p>{a.text}</p>
                 {a.rules.map((r, i) => (
-                  <p key={i}>
-                    {platform(r.platform) || r.package}{" "}
-                    <code>{r.fixed ?? "—"}</code>
-                  </p>
+                  <p key={i}>{ruleText(r, t)}</p>
                 ))}
               </div>
             ))}
@@ -840,13 +838,7 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
             </span>
             <p className="original">{open.text}</p>
             {open.rules.map((r, i) => (
-              <p key={i}>
-                {r.ecosystem} {r.package} {platform(r.platform)}{" "}
-                {r.exclusive_start ? "(" : "["}
-                {r.introduced ?? "…"}, {r.end ?? r.fixed ?? "…"}
-                {r.inclusive_end ? "]" : ")"}{" "}
-                {r.unsupported ? t("条件待核实", "Unsupported constraint") : ""}
-              </p>
+              <p key={i}>{ruleText(r, t)}</p>
             ))}
             {!asOf && (
               <UseControl key={open.evidence_id} reference={open.evidence_id} />

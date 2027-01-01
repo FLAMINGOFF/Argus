@@ -120,3 +120,8 @@
 ### 并行构建中的解析进程
 
 - V6-03 的 Linux 回归测试 tests/pdf_worker.py 在独立目录替换运行中程序的目录项，原路径必现 errors.io。Linux 改为通过 /proc/self/exe 执行正在运行的镜像，其他平台继续使用本机可执行文件。重新构建 ipc 后模拟替换通过，两页双栏提示可见，完整浏览器回归通过且额外网络请求为零。下一步复查多分支版本与许可归档。
+
+### 修复条款和生态比较
+
+- V3-03、V3-05 与第 10 章。回归测试在旧版确认 GHSA 等号扩大范围、OSV 多分支显示第一个修复版本、Debian 回补未识别。现已统一处理，详见 docs/decisions/002-versions.md。原始证据、比较与团队查看显示适用范围。
+- cargo test --locked -p argus-domain 及 argus-application 的 feeds、inventory、graph、review 共 33 项通过，Clippy 与 npm run build 通过。个人 npm run test:e2e 和团队 python3 tests/team_desktop.py --ui 通过。下一步核对模型引用定位和故障反馈。

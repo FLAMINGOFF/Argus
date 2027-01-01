@@ -20,7 +20,7 @@ import {
   type ComponentRow,
   type Decision,
 } from "./api";
-import { Modal, labels, useData } from "./ui";
+import { Modal, labels, useData, ruleText } from "./ui";
 import {
   Busy,
   ErrorText,
@@ -260,10 +260,7 @@ function TeamDetail({ id }: { id: string }) {
         <p className="original">{current.text || current.title}</p>
         {current.rules.map((r, i) => (
           <div className="row wrap" key={i}>
-            <b>{r.platform || r.package || current.product}</b>
-            <span>
-              {r.introduced || "?"} → {r.fixed || r.end || "?"}
-            </span>
+            <span>{ruleText(r, t)}</span>
           </div>
         ))}
         {current.url && <small className="original">{current.url}</small>}

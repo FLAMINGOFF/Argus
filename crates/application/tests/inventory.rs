@@ -298,3 +298,107 @@ fn identical_names_in_independent_workspaces_never_share_state() {
         right.snapshots(at(), 0).unwrap()
     );
 }
+
+#[test]
+fn repair_advice_follows_the_observed_maintenance_line() {
+    let mut batch = parse(
+        "osv",
+        json!({
+            "id":"LAB-LINES", "summary":"Separate release branches",
+            "affected":[{"package":{"ecosystem":"npm","name":"willow"},"ranges":[{
+                "type":"SEMVER","events":[{"introduced":"1.2.0"},{"fixed":"1.2.8"},
+                    {"introduced":"2.1.0"},{"fixed":"2.1.9"}]}]}]
+        }),
+    )
+    .batch;
+    batch.components = parse("device_json",json!([
+        {"asset":"A","platform":"linux","product":"willow","ecosystem":"npm","version":"1.2.9","collected_at":"2026-12-27T10:00:00Z","coverage":"complete"},
+        {"asset":"B","platform":"linux","product":"willow","ecosystem":"npm","version":"2.1.0","collected_at":"2026-12-27T10:00:00Z","coverage":"complete"},
+        {"asset":"C","platform":"linux","product":"willow","ecosystem":"npm","version":"2.1.9","collected_at":"2026-12-27T10:00:00Z","coverage":"complete"}
+    ])).batch.components;
+    for _ in 0..2 {
+        let f = replay(&batch, &[], &[], at());
+        for (asset, state, fixed) in [
+            ("A", State::Unaffected, "1.2.8"),
+            ("B", State::Open, "2.1.9"),
+            ("C", State::Unaffected, "2.1.9"),
+        ] {
+            let row = f.tasks.iter().find(|r| r.asset == asset).unwrap();
+            assert_eq!(row.state, state);
+            assert_eq!(row.fixed.as_deref(), Some(fixed), "{asset}");
+        }
+        batch.articles[0].rules.reverse();
+    }
+}
+
+#[test]
+fn debian_backports_require_the_correct_distribution_and_revision() {
+    let mut batch = parse(
+        "osv",
+        json!({
+            "id":"LAB-BACKPORT","summary":"Backported fix in revision 3",
+            "affected":[{"package":{"ecosystem":"Debian:12","name":"cedar-lab"},"ranges":[{
+                "type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"1:2.4.1-2+deb12u3"}]}]}]
+        }),
+    )
+    .batch;
+    batch.components = parse("device_json",json!([
+        {"asset":"before","platform":"linux","purl":"pkg:deb/debian/cedar-lab@1%3A2.4.1-2%2Bdeb12u2?arch=amd64&distro=bookworm","collected_at":"2026-12-27T10:00:00Z","coverage":"complete"},
+        {"asset":"after","platform":"linux","product":"cedar-lab","ecosystem":"deb","distro":"Debian:12","version":"1:2.4.1-2+deb12u3","collected_at":"2026-12-27T10:00:00Z","coverage":"complete"},
+        {"asset":"other","platform":"linux","product":"cedar-lab","ecosystem":"deb","distro":"debian-13","version":"1:2.4.1-2","collected_at":"2026-12-27T10:00:00Z","coverage":"complete"},
+        {"asset":"check","platform":"linux","purl":"pkg:deb/debian/cedar-lab@1%3A2.4.1-2","collected_at":"2026-12-27T10:00:00Z","coverage":"complete"}
+    ])).batch.components;
+    assert_eq!(batch.components.len(), 4);
+    let f = replay(&batch, &[], &[], at());
+    assert_eq!(f.tasks.len(), 3);
+    for (asset, state) in [
+        ("before", State::Open),
+        ("after", State::Unaffected),
+        ("check", State::NeedsReview),
+    ] {
+        let row = f.tasks.iter().find(|r| r.asset == asset).unwrap();
+        assert_eq!(row.state, state);
+        if asset != "check" {
+            assert!(row.comparator.contains("debversion"));
+        }
+    }
+    assert_eq!(
+        compare("debian", "2:1.0~rc2-3", "1:9.9-2"),
+        Some(std::cmp::Ordering::Greater)
+    );
+    assert_eq!(
+        compare("debian", "1.2~rc2-1", "1.2-1"),
+        Some(std::cmp::Ordering::Less)
+    );
+    assert_eq!(
+        compare("debian", "1.2-1+deb12u10", "1.2-1+deb12u9"),
+        Some(std::cmp::Ordering::Greater)
+    );
+    assert_eq!(compare("debian", "unknown", "1.2-1"), None);
+}
+
+#[test]
+fn github_exact_match_cannot_expand_into_all_versions_below_the_fix() {
+    let mut batch = parse(
+        "ghsa",
+        json!([{
+            "ghsa_id":"GHSA-lab1-2222-3333","summary":"One release only",
+            "vulnerabilities":[{"package":{"ecosystem":"npm","name":"willow"},
+               "vulnerable_version_range":"= 1.5.2", "first_patched_version":"1.5.3"}]
+        }]),
+    )
+    .batch;
+    batch.components = parse("device_json",json!([
+        {"asset":"A","platform":"linux","product":"willow","ecosystem":"npm","version":"1.5.1","collected_at":"2026-12-27T10:00:00Z","coverage":"complete"},
+        {"asset":"B","platform":"linux","product":"willow","ecosystem":"npm","version":"1.5.2","collected_at":"2026-12-27T10:00:00Z","coverage":"complete"}
+    ])).batch.components;
+    let f = replay(&batch, &[], &[], at());
+    assert_eq!(
+        f.tasks.iter().find(|t| t.asset == "A").unwrap().state,
+        State::Unaffected
+    );
+    assert_eq!(
+        f.tasks.iter().find(|t| t.asset == "B").unwrap().state,
+        State::Open
+    );
+}

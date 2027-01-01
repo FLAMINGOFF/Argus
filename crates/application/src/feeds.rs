@@ -147,7 +147,22 @@ pub fn ecosystem(name: &str) -> String {
         "rust" | "crates.io" => "cargo".into(),
         "pip" | "python" => "pypi".into(),
         "golang" => "go".into(),
+        "debian" => "deb".into(),
         other => other.into(),
+    }
+}
+pub(crate) fn distribution(s: &str) -> String {
+    let name = normalize(s);
+    match name.as_str() {
+        "buster" => "debian-10".into(),
+        "bullseye" => "debian-11".into(),
+        "bookworm" => "debian-12".into(),
+        "trixie" => "debian-13".into(),
+        _ => name
+            .strip_prefix("debian:")
+            .or_else(|| name.strip_prefix("debian "))
+            .and_then(|n| n.parse::<u16>().ok())
+            .map_or(name, |release| format!("debian-{release}")),
     }
 }
 fn ghsa_ranges(v: &Value) -> Vec<Rule> {
@@ -182,7 +197,11 @@ fn ghsa_ranges(v: &Value) -> Vec<Rule> {
                         r.end = Some(target.into());
                         r.inclusive_end = clause.starts_with("<=");
                     }
-                    &"=" | &"==" => r.affected.push(target.into()),
+                    &"=" | &"==" if !part.contains(',') => {
+                        r.introduced = Some(target.into());
+                        r.end = Some(target.into());
+                        r.inclusive_end = true;
+                    }
                     &"!=" => r.excluded.push(target.into()),
                     _ => r.unsupported = true,
                 }
@@ -192,9 +211,15 @@ fn ghsa_ranges(v: &Value) -> Vec<Rule> {
         .collect()
 }
 fn osv_ranges(v: &Value) -> Vec<Rule> {
+    let source = get(v, "/package/ecosystem");
+    let distro = distribution(source);
+    let deb = distro
+        .strip_prefix("debian-")
+        .is_some_and(|r| r.parse::<u16>().is_ok());
     let template = Rule {
         package: get(v, "/package/name").into(),
-        ecosystem: ecosystem(get(v, "/package/ecosystem")),
+        ecosystem: if deb { "deb".into() } else { ecosystem(source) },
+        distro: if deb { distro } else { String::new() },
         ..Rule::default()
     };
     let mut rules = vec![];

@@ -16,6 +16,7 @@ import {
   Badge,
   labels,
   platform,
+  ruleText,
   errorLabel,
 } from "./ui";
 import type { Article, Detail, Task, EventRow, Rule } from "./api";
@@ -199,13 +200,7 @@ export function SourceReview({
                             </div>
                             <p className="original">{a.text || a.title}</p>
                             {claim.variants[index].map((r, i) => (
-                              <code key={i}>
-                                {r.platform} {r.branch}{" "}
-                                {r.exclusive_start || !r.introduced ? "(" : "["}
-                                {r.introduced ?? "…"}, {r.end ?? r.fixed ?? "…"}
-                                {r.inclusive_end ? "]" : ")"} →{" "}
-                                {r.fixed || t("待确认", "Unconfirmed")}
-                              </code>
+                              <code key={i}>{ruleText(r, t)}</code>
                             ))}
                             <button className="link" onClick={() => inspect(v)}>
                               {v}
@@ -252,7 +247,15 @@ export function SourceReview({
                       {a.rules.map((r, i) => (
                         <p key={i}>
                           {r.package || a.product} ·{" "}
-                          {platform(r.platform) || r.ecosystem} →{" "}
+                          {[
+                            platform(r.platform) || r.ecosystem,
+                            r.arch,
+                            r.distro,
+                            r.branch,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}{" "}
+                          →{" "}
                           <code>
                             {r.fixed || t("修复版未确认", "Unconfirmed fix")}
                           </code>
