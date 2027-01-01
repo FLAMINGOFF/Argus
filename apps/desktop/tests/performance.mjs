@@ -12,6 +12,7 @@ function report(scenario, i, start, input = "", rows = 0) {
   console.log(
     JSON.stringify({
       scenario,
+      browser: scenario === "cold" ? h.browser.version() : undefined,
       iteration: i + 1,
       elapsed_ms: +(performance.now() - start).toFixed(3),
       input,

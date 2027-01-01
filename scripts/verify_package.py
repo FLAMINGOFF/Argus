@@ -89,6 +89,7 @@ def exercise(exe, report):
                 f"missing {phase} check record (process {result.returncode})"
             )
         check = json.loads(note.read_text(encoding="utf-8"))
+        report[phase] = check
         assert check["step"] == 9 and result.returncode == 0, (
             phase,
             check,
@@ -96,7 +97,7 @@ def exercise(exe, report):
         )
         assert check["version"] == VERSION and check["arch"] == ARCH[report["bundle"]]
         assert check["reopen"] == (phase == "reopen")
-        report[phase] = check
+        assert check["probe"] >= 9 and check["elapsed_ms"] > 0
         print(phase, check, flush=True)
     db = test / "workspaces" / "demo" / "workspace.sqlite"
     assert db.is_file()
@@ -135,6 +136,16 @@ def exercise(exe, report):
     report["pdf_sha256"] = digest
     report["native_gui"] = "PASS"
     return db
+
+
+def exercise_twice(exe, report):
+    """Require two independent clean profiles, each followed by a real restart."""
+    original = exercise(exe, report)
+    extra = report["second_profile"] = {"bundle": report["bundle"]}
+    repeat = exercise(exe, extra)
+    assert original != repeat and original.is_file() and repeat.is_file()
+    assert extra["verified_counts"] == report["verified_counts"]
+    return original, repeat
 
 
 def verify_notices(directory, report, flat=False):
@@ -236,14 +247,14 @@ def inspect_windows(package, target, tmp, report, install):
     canary = folder / "用户文件.txt"
     canary.write_bytes(b"unrelated")
     report["installation"] = "currentUser, Chinese and space path"
-    db = exercise(installed, report)
+    databases = exercise_twice(installed, report)
     run(uninstaller, "/S")
     for _ in range(240):
         if not installed.exists() and not uninstaller.exists():
             break
         time.sleep(0.25)
     assert not installed.exists() and not uninstaller.exists()
-    assert canary.read_bytes() == b"unrelated" and db.is_file()
+    assert canary.read_bytes() == b"unrelated" and all(db.is_file() for db in databases)
     report["uninstall"] = "PASS, unrelated file and app data retained"
 
 
@@ -299,11 +310,11 @@ def inspect_mac(package, tmp, report, install):
         report["installation"] = (
             "read-only DMG, copied .app to temporary Chinese and space path"
         )
-        db = exercise(exe, report)
+        databases = exercise_twice(exe, report)
         # This is the disposable application copy made above, never /Applications.
         assert app.parent.parent == tmp and not app.is_symlink()
         shutil.rmtree(app)
-        assert not app.exists() and db.is_file()
+        assert not app.exists() and all(db.is_file() for db in databases)
         report["uninstall"] = "PASS, temporary app removed and app data retained"
 
 

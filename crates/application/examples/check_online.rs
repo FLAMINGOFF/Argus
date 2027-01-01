@@ -131,6 +131,15 @@ fn check(mode: &str, kind: &str) -> Result<bool> {
         .into_iter()
         .find(|h| h.config.id == s.id)
         .ok_or_else(|| err("invalid_source"))?;
+    // Only diagnostic row numbers and error codes leave the in-memory store.
+    // The job log caps this list at the most recent 100 isolated records.
+    let log = db.job_log()?;
+    let issues: Vec<_> = log["issues"]
+        .as_array()
+        .ok_or_else(|| err("storage"))?
+        .iter()
+        .map(|issue| json!({"row": issue["row"], "code": issue["code"]}))
+        .collect();
     let received = result.stats.as_ref().is_some_and(|s| s.added > 0);
     let passed = result.status == "done"
         && received
@@ -141,7 +150,7 @@ fn check(mode: &str, kind: &str) -> Result<bool> {
         json!({
             "checked_at":now,"adapter":mode,"kind":kind,"pass":passed,
             "response":transport.0.into_inner(),"state":result.status,"error":result.error,
-            "stats":result.stats,"elapsed_ms":start.elapsed().as_millis(),
+            "stats":result.stats,"issues":issues,"elapsed_ms":start.elapsed().as_millis(),
             "more_pages":health.cursor.is_some_and(|c|!c.is_empty()),
         })
     );

@@ -25,6 +25,7 @@ impl Host for Isolated {
 pub(super) struct SelfCheck {
     root: PathBuf,
     second: bool,
+    started: std::time::Instant,
 }
 
 pub(super) fn install(
@@ -57,7 +58,11 @@ pub(super) fn install(
         workspace,
         Arc::new(Isolated(root.clone())),
     )));
-    app.manage(SelfCheck { root, second });
+    app.manage(SelfCheck {
+        root,
+        second,
+        started: std::time::Instant::now(),
+    });
     Ok(())
 }
 
@@ -65,21 +70,31 @@ pub(super) fn loaded(webview: &tauri::Webview, load: &tauri::webview::PageLoadPa
     if webview.label() == "main" && load.event() == PageLoadEvent::Finished {
         let script = include_str!("selfcheck.js");
         let second = webview.state::<SelfCheck>().second;
-        if webview.eval(format!("({script})({second})")).is_err() {
+        if webview
+            .eval(format!(
+                "(()=>{{{script}\nreturn runInstallationCheck({second});}})()"
+            ))
+            .is_err()
+        {
             webview.app_handle().exit(2);
         }
     }
 }
 
 #[tauri::command]
-pub(super) fn finish_install_check(app: tauri::AppHandle, state: State<'_, SelfCheck>, step: u8) {
+pub(super) fn finish_install_check(
+    app: tauri::AppHandle,
+    state: State<'_, SelfCheck>,
+    step: u8,
+    probe: u8,
+) {
     let success = step == 9;
     let name = if state.second {
         "reopen.json"
     } else {
         "first.json"
     };
-    let record = serde_json::json!({"version":env!("CARGO_PKG_VERSION"),"reopen":state.second,"step":step,
+    let record = serde_json::json!({"version":env!("CARGO_PKG_VERSION"),"reopen":state.second,"step":step,"probe":probe,"elapsed_ms":state.started.elapsed().as_millis(),
         "arch":std::env::consts::ARCH,"os":std::env::consts::OS});
     let saved = atomic_new(&state.root.join(name), record.to_string().as_bytes());
     app.exit(if success && saved.is_ok() { 0 } else { 1 });

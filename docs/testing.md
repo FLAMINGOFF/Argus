@@ -44,6 +44,7 @@ python3 tests/replay_contract.py
   npm run test:quickstart
   npm run test:sources
   npm run test:models
+  npm run test:installation
   ARGUS_RECORD=1 npm run test:e2e
 )
 ~~~

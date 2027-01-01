@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import { spawn, execFileSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { existsSync, mkdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 import { strict as assert } from "node:assert";
 
 export async function harness({ fixture, sources = false } = {}) {
@@ -15,13 +15,11 @@ export async function harness({ fixture, sources = false } = {}) {
       ["build", "--locked", "-p", "argus-application", "--example", "ipc"],
       { cwd: root, stdio: "inherit" },
     );
+  const binary = fixture
+    ? "target/release/examples/benchmark"
+    : "target/debug/examples/ipc";
   const proc = spawn(
-    resolve(
-      root,
-      fixture
-        ? "target/release/examples/benchmark"
-        : "target/debug/examples/ipc",
-    ),
+    resolve(root, binary + (process.platform === "win32" ? ".exe" : "")),
     fixture
       ? ["serve", fixture]
       : ["--concurrent", ...(sources ? ["--fixture-sources"] : [])],
@@ -75,7 +73,7 @@ export async function harness({ fixture, sources = false } = {}) {
       "dist",
       "." + url.pathname + (url.pathname === "/" ? "index.html" : ""),
     );
-    assert(file.startsWith(resolve("dist") + "/"));
+    assert(file.startsWith(resolve("dist") + sep));
     await route.fulfill({ path: file });
   });
   await page.exposeFunction("argusTestRequest", ipc);

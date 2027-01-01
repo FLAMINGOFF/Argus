@@ -79,6 +79,7 @@ jobs:
           npm run test:quickstart
           npm run test:sources
           npm run test:models
+          npm run test:installation
           npm run test:e2e
       - name: Check each fixed public endpoint once
         if: github.event_name != 'pull_request'
