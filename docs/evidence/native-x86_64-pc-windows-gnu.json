@@ -1,0 +1,41 @@
+{
+  "version": "7.0.0",
+  "identifier": "io.github.flamingoff.argus",
+  "checked_at": "2027-01-01T08:12:09.816522+00:00",
+  "commit": "b68ada988bdbdd3b7b5cf48988bb17d3e9feda92",
+  "tracked_changes": false,
+  "target": "x86_64-pc-windows-gnu",
+  "bundle": "nsis",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "name": "Argus_7.0.0_x64-setup.exe",
+  "bytes": 13794720,
+  "sha256": "6e5a6b185b1fe98f8c3ed3e729868213f33a1acaf760d25962d10429cb4f4c05",
+  "native_gui": "NOT_RUN",
+  "installation": "NOT_RUN",
+  "uninstall": "NOT_RUN",
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "node": "v24.22.3",
+  "bundled_notices": {
+    "licenses/NotoSansSC-OFL.txt": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded",
+    "licenses/THIRD-PARTY-NOTICES.txt": "c88a92c650157456750f0796b524589e6aa28722d06c38e2e35a6f42225a1a19",
+    "licenses/dependencies.tsv": "4160781549b8cdd10e821e7283d43aa96f2233bd31f13fd38e8c878340ef218d",
+    "THIRD_PARTY.md": "1cdd073a9c81dfdf57ff6a8ca7d66357a867e39c11b7a473be1d0989f952e774"
+  },
+  "stub": {
+    "arch": "x86",
+    "authenticode_directory": false,
+    "sha256": "6e5a6b185b1fe98f8c3ed3e729868213f33a1acaf760d25962d10429cb4f4c05",
+    "bytes": 13794720
+  },
+  "payload": {
+    "arch": "x86_64",
+    "authenticode_directory": false,
+    "sha256": "8b20780dafa635a0c83ac4eb0b0460b9816a7a9944b013cdb2632d451448a48d",
+    "bytes": 42679296
+  },
+  "packager_change": "Tauri bundle type UNK to NSS only",
+  "build_payload_sha256": "5ea29155abc40f06a6a2d41b319feb99625b327045c43926daca801f0372e186",
+  "loader": "x64 dynamic",
+  "signature": "unsigned",
+  "inspection": "PASS"
+}

@@ -136,3 +136,9 @@
 
 - 第 06、22、24 章。scripts/licenses.py 读取锁文件和原始声明，覆盖 637 个 Rust 包、138 个 npm 包，合并后 368 份声明文本。缺少随包许可文件的组件另存上游定版来源，见 THIRD_PARTY.md。未替仓库设定新许可。
 - python3 scripts/licenses.py --check 重新生成并逐字核对通过。已按安装的 CLI Schema 校验 tauri.conf.json，桌面与服务容器包含依赖清单、许可、字体声明和说明。scripts/verify_package.py 增加安装包内四个文件的摘要检查。下一步复测容量并构建目标。
+
+### 候选构建验证
+
+- 第 21 章两轮各 380 个样本均通过。详见 docs/performance.md 与 docs/evidence/performance。数字适用于 Linux 受控环境。V7-06、07 原生试装另计。
+- 在 b68ada9 以 Tauri 2 和锁定工具链构建。Windows x64 NSIS 未签名，解包检查、二进制比对和许可摘要通过。Linux 原生 WebKit 在断网、只读容器实跑两次，首启和重启均完成九步，SQLite 8、记录数与 PDF 摘要通过。详见 docs/evidence/native-*.json。
+- V7-05 镜像曾继承目录过严的文件权限。改为显式设置只读许可与可遍历目录，使用 UID 10001 在只读、无网络容器逐一比对四份声明的 SHA-256 通过。构建时允许临时挂载 Cargo 信任链，见 deploy/README.md。下一步用同一 Dockerfile 复跑部署验收。

@@ -4,6 +4,17 @@
 
 独立服务器需要 Docker Engine、Compose v2、Python 3.11+ 和组织批准的 OIDC 身份提供方。以下命令从仓库或团队部署包根目录执行，使用 Bash。个人版不运行这些服务。数据库不发布端口，应用连接同一主机的内部 Docker 网络，数据库链路不提供跨主机 TLS。对外只开放批准的 HTTPS 入口。先在隔离环境演练。
 
+## 装载或构建镜像
+
+部署归档中包含 Linux amd64 的 Argus 服务镜像。先将 SHA-256 与独立保存的交付清单核对，再用以下两条命令导入并确认镜像 ID 与清单一致。保留已有同名镜像的 ID 和回退标签。若目标主机已有同名版本，先在独立环境验证。
+
+~~~bash
+docker image load --input argus-team-7.0.0-linux-amd64.tar.gz
+docker image inspect argus-team:7.0.0 --format '{{.Id}} {{.Os}}/{{.Architecture}} {{.Config.User}}'
+~~~
+
+从源码构建时使用完整仓库根目录和 BuildKit。只有构建网络需要自有信任链时才添加临时证书包。可使用 docker build --secret id=proxy_ca,src=组织批准的证书包路径 -f deploy/Dockerfile -t argus-team:7.0.0 . 代替下面的 build api。该证书包只供构建阶段的 Cargo 使用，不会成为服务运行时的信任根。运行用户为 10001，第三方声明位于 /usr/share/doc/argus/。服务镜像不包含证书私钥、数据库、反向代理、身份提供方或真实配置。
+
 ## 配置和首次启动
 
 1. 注册公开原生客户端。启用授权码、S256 PKCE 和 openid，支持 RFC 8252 回环重定向 `http://127.0.0.1:<动态端口>/callback` 及 RS256 签名的 ID 令牌。取准确的 issuer、authorization、token、JWKS 地址、client ID 和首位管理员的稳定 sub。不能把邮箱、显示名或组名当作已核验的 sub。无需向应用提供客户端密钥。
