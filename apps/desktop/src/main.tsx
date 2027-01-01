@@ -173,12 +173,15 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
         name: demo ? "Demo" : name.trim(),
         demo,
       });
-      if (en && !demo) {
+      if (en || demo) {
         const call = connect(w.id);
         const h = await call("home", {});
-        await call("save_preferences", {
-          preferences: { ...h.preferences, locale: "en" },
-        });
+        const locale = en ? "en" : "zh-CN";
+        if (h.preferences.locale !== locale) {
+          await call("save_preferences", {
+            preferences: { ...h.preferences, locale },
+          });
+        }
       }
       enter(w);
     } catch (e) {

@@ -76,10 +76,22 @@ impl Store {
         if !(0..=SCHEMA).contains(&version) {
             return Err(err("newer_schema"));
         }
-        if version != 0 && version < SCHEMA {
+        let snapshot = if version != 0 && version < SCHEMA {
             let backup = path.with_extension(format!("pre-v{version}-{}.sqlite", Uuid::new_v4()));
             online_copy(&db, &backup)?;
-        }
+            // Only a successful migration can authorize future removal of
+            // this exact snapshot. Failed migrations leave it untouched.
+            let name = backup
+                .file_name()
+                .ok_or_else(|| err("unsafe_path"))?
+                .to_string_lossy();
+            Some((
+                format!("migration_copy/{name}"),
+                (backup.metadata()?.len(), file_hash(&backup)?),
+            ))
+        } else {
+            None
+        };
         db.execute_batch(
             "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA secure_delete=ON;",
         )?;
@@ -88,6 +100,9 @@ impl Store {
             let actual: usize = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
             for migration in MIGRATIONS.iter().skip(actual) {
                 tx.execute_batch(migration)?;
+            }
+            if let Some((key, stamp)) = snapshot {
+                put(&tx, &key, &stamp)?;
             }
             if actual == 0 {
                 put(&tx, "workspace_id", &Uuid::new_v4().to_string())?;

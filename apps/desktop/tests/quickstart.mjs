@@ -38,6 +38,10 @@ try {
   await check("lab-blue", "已满足");
   assert((await row("lab-red").innerText()).includes("P1"));
   await shot("quickstart");
+  await nav(/情报流/);
+  await event("LumenLab").click();
+  await see("lab-red 需要升级到 1.3.0，另有 1 项待核实");
+  await nav(/处置任务/);
   await paste("device_csv", sample("03-follow-up.csv"));
   await check("lab-red", "已验证");
   await check("lab-blue", "已满足");

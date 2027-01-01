@@ -334,3 +334,120 @@ fn upgrade_copy_rollback_and_future_schema_guard() {
         "schema 5 -> {SCHEMA}, DDL failure rolled back, restored from schema 5 copy. Revision/task/snapshot/note/search/edge/decision counts {expected:?}. Future schema untouched."
     );
 }
+
+#[test]
+fn snapshot_and_object_names_alone_never_authorize_removal() {
+    #[derive(Default)]
+    struct Vault(AtomicBool);
+    impl Host for Vault {
+        fn clear_key(&self, _: &str) -> Result<()> {
+            self.0.store(true, Ordering::SeqCst);
+            Ok(())
+        }
+    }
+    let temp = tempdir().unwrap();
+    let root = WorkspaceRoot::new(temp.path()).unwrap();
+    let w = root.create("home", "Local", false, clock()).unwrap();
+    let other = root.create("second", "Other", false, clock()).unwrap();
+    let dir = temp.path().join("workspaces").join(&w.id);
+    let foreign = temp
+        .path()
+        .join("workspaces")
+        .join(&other.id)
+        .join("workspace.sqlite");
+    let vault = Vault::default();
+    let refuse = |path: &std::path::Path| {
+        let original = fs::read(path).unwrap();
+        let error = root.remove_personal(&w.id, &w.name, &vault).unwrap_err();
+        assert_eq!(error.code, "unexpected_file");
+        assert!(!vault.0.load(Ordering::SeqCst));
+        assert_eq!(fs::read(path).unwrap(), original);
+        assert!(root.open(&w.id).is_ok());
+    };
+    let objects = dir.join("objects");
+    fs::create_dir_all(&objects).unwrap();
+    let object = objects.join(hash("unrelated"));
+    fs::write(&object, b"unrelated").unwrap();
+    refuse(&object);
+    fs::rename(object, temp.path().join("kept")).unwrap();
+    let fallback = dir.join(format!("workspace.pre-v5-{}.sqlite", uuid::Uuid::new_v4()));
+    fs::copy(&foreign, &fallback).unwrap();
+    Connection::open(&fallback)
+        .unwrap()
+        .execute_batch("PRAGMA user_version=5")
+        .unwrap();
+    refuse(&fallback);
+    fs::rename(&fallback, temp.path().join("unrelated.sqlite")).unwrap();
+    // An independent copy with the same owner is still not a managed file.
+    let db = dir.join("workspace.sqlite");
+    fs::copy(&db, &fallback).unwrap();
+    refuse(&fallback);
+    fs::rename(&fallback, temp.path().join("independent.sqlite")).unwrap();
+    // Recreate schema 7. Opening the workspace migrates it and records the
+    // snapshot name, size and hash. Replacing even one byte stops removal.
+    Connection::open(&db)
+        .unwrap()
+        .execute_batch(
+            "DROP INDEX sync_lease; DROP INDEX sync_by_source;
+         ALTER TABLE job DROP COLUMN lease_owner; PRAGMA user_version=7;",
+        )
+        .unwrap();
+    drop(root.open(&w.id).unwrap());
+    let backup = fs::read_dir(&dir)
+        .unwrap()
+        .flatten()
+        .find(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("workspace.pre-v7-")
+        })
+        .unwrap()
+        .path();
+    let bytes = fs::read(&backup).unwrap();
+    let mut altered = bytes.clone();
+    altered[512] ^= 1;
+    fs::write(&backup, altered).unwrap();
+    refuse(&backup);
+    fs::write(&backup, bytes).unwrap();
+    // Verify the registry too. A changed PDF with its old digest as the
+    // filename must survive, even if the file length did not change.
+    let pdf = include_bytes!("../../../examples/two-column.pdf");
+    let original = temp.path().join("original.pdf");
+    fs::write(&original, pdf).unwrap();
+    let mut store = root.open(&w.id).unwrap();
+    let options = ImportOptions {
+        format: "paper_pdf".into(),
+        paper: PaperMeta {
+            title: "Scoped cleanup".into(),
+            doi: "10.9999/cleanup".into(),
+            retain_text: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let previews = Previews::default();
+    let preview = previews
+        .preview_with(
+            &store,
+            &options,
+            Some(original.clone()),
+            clock(),
+            extract_pdf,
+        )
+        .unwrap();
+    previews
+        .commit(&mut store, "pdf", &preview.id, &preview.hash, clock())
+        .unwrap();
+    drop(store);
+    let managed = objects.join(hash(pdf));
+    let mut changed = pdf.to_vec();
+    changed[4] ^= 1;
+    fs::write(&managed, changed).unwrap();
+    refuse(&managed);
+    fs::write(&managed, pdf).unwrap();
+    root.remove_personal(&w.id, &w.name, &vault).unwrap();
+    assert_eq!(fs::read(original).unwrap(), pdf);
+    assert!(vault.0.load(Ordering::SeqCst));
+    assert!(!dir.exists());
+    assert!(root.open(&other.id).is_ok());
+}

@@ -30,7 +30,7 @@ pub struct BackupInfo {
     pub at: Time,
 }
 
-fn file_hash(path: &Path) -> Result<String> {
+pub(crate) fn file_hash(path: &Path) -> Result<String> {
     let mut sum = Sha256::new();
     std::io::copy(&mut File::open(path)?, &mut sum)?;
     Ok(format!("{:x}", sum.finalize()))
@@ -419,7 +419,7 @@ impl WorkspaceRoot {
         {
             return Err(err("busy"));
         }
-        drop(store);
+        let known: std::collections::BTreeMap<_, _> = attachments(&store.db)?.into_iter().collect();
         for entry in fs::read_dir(&dir)? {
             let entry = entry?;
             let ty = entry.file_type()?;
@@ -429,16 +429,24 @@ impl WorkspaceRoot {
                 .ok_or_else(|| err("unexpected_file"))?
                 .to_owned();
             if ty.is_file()
-                && (matches!(
+                && matches!(
                     name.as_str(),
                     "workspace.sqlite"
                         | "workspace.sqlite-wal"
                         | "workspace.sqlite-shm"
                         | "workspace.sqlite-journal"
                         | "workspace.json"
-                ) || (name.starts_with("workspace.pre-v")
-                    && name.ends_with(".sqlite")
-                    && name.len() <= 96))
+                )
+            {
+                continue;
+            }
+            if ty.is_file()
+                && name.starts_with("workspace.pre-v")
+                && name.ends_with(".sqlite")
+                && let Some((bytes, sha)) =
+                    setting::<Option<(u64, String)>>(&store.db, &format!("migration_copy/{name}"))?
+                && entry.metadata()?.len() == bytes
+                && file_hash(&entry.path())? == sha
             {
                 continue;
             }
@@ -446,10 +454,12 @@ impl WorkspaceRoot {
                 for item in fs::read_dir(entry.path())? {
                     let item = item?;
                     let digest = item.file_name();
+                    let digest = digest.to_str().ok_or_else(|| err("unexpected_file"))?;
+                    let size = known.get(digest).ok_or_else(|| err("unexpected_file"))?;
                     if !item.file_type()?.is_file()
-                        || !digest.to_str().is_some_and(|s| {
-                            s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit())
-                        })
+                        || *size > MAX_DOWNLOAD as u64
+                        || *size != item.metadata()?.len()
+                        || file_hash(&item.path())? != digest
                     {
                         return Err(err("unexpected_file"));
                     }
@@ -458,6 +468,7 @@ impl WorkspaceRoot {
             }
             return Err(err("unexpected_file"));
         }
+        drop(store);
         host.clear_key(id)?;
         let quarantine = self.root.join(format!(".deleting-{}", Uuid::new_v4()));
         fs::rename(&dir, &quarantine)?;

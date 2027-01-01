@@ -153,3 +153,9 @@
 - V1-05 至 09、V3-03 至 08、V4-02、V5-07。新增 examples/quickstart 的虚构公告与两份 Linux 清单。真实文件走导入预览、摘要、事务及重启。界面首次执行没能选中带发布方的来源，现按观察时点列出真实来源。另查同标题同编号两家厂商、保存组合筛选、返回列表及键盘操作。
 - 回归测试复现手工文件错误清除了在线限流。现只允许持有有效作业租约的同步更新健康状态，配置调整保留限流，历史页不读取未来健康状态。三页受控 EPSS 测试中途强制退出，恢复到游标 10、随后 20、最后完成，30 个事件和来源修订全量一致。
 - cargo clippy --locked --workspace --all-targets -- -D warnings、cargo test --locked -p argus-application --lib --test feeds --test storage --test quickstart --test graph 共 35 项，npm run build、npm run test:quickstart 和 npm run test:sources 通过。下一步重建候选包、整理手册与终验矩阵。
+
+### 界面与清除边界回归
+
+- V1-01、V3-04 至 05。复现启动页选择英语后演示仍显示中文、同平台多设备时结论未提示还有未知版本。修复演示语言和设备定位，补充主线中英文与同平台场景。npm run build、test:languages、test:quickstart、test:e2e 通过。
+- V7-08 及第 22 章。向测试目录放入陌生摘要文件，复现清除时接受与内部文件同名的数据。当前迁移在事务内登记已生成快照，清除核对原件和升级备份的归属、大小和摘要。复测了陌生文件、同工作区独立副本、篡改快照、等长替换 PDF、凭据清除失败和正常清除。cargo test --locked -p argus-application --test recovery --lib 18 项、全工作区 clippy 通过。
+- e5c98a5 复查容器部署和许可通过。下一步从本次代码提交重建可用平台和容器，整理文档及最终回归。

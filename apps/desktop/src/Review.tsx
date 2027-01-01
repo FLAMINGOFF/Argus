@@ -165,8 +165,14 @@ export function SourceReview({
               <div className="row between wrap">
                 <b>
                   {d.independent}{" "}
-                  {t("组有效独立来源", "active independent sources")} ·{" "}
-                  {event.reprints} {t("篇转载", "reprints")}
+                  {t(
+                    "组有效独立来源",
+                    d.independent === 1
+                      ? "active independent source"
+                      : "active independent sources",
+                  )}{" "}
+                  · {event.reprints}{" "}
+                  {t("篇转载", event.reprints === 1 ? "reprint" : "reprints")}
                 </b>
                 <code>{d.policy.version}</code>
               </div>

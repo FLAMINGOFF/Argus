@@ -43,6 +43,10 @@ import {
 } from "./ui";
 import type { Query, EventRow, Detail, Article, Task } from "./api";
 
+function noun(count: number, singular: string) {
+  return count === 1 ? singular : singular + "s";
+}
+
 export function Today() {
   const { t, home, go, format, openImport } = useUI();
   const kpis = [
@@ -86,8 +90,8 @@ export function Today() {
           ? format(home.last_success)
           : t("暂无联网采集记录", "No online sync yet")}
         <span>
-          {home.events} {t("条事件", "events")} · {home.components}{" "}
-          {t("个组件", "components")}
+          {home.events} {t("条事件", noun(home.events, "event"))} ·{" "}
+          {home.components} {t("个组件", noun(home.components, "component"))}
         </span>
       </div>
       {!!home.failed_sources && (
@@ -435,8 +439,9 @@ export function Feed() {
                   {item.withdrawn && <Badge state="withdrawn" />}
                   {item.signals.kev && <span className="priority">KEV</span>}
                   <small>
-                    {item.origins} {t("组来源", "origins")} · {item.reprints}{" "}
-                    {t("篇转载", "reprints")}
+                    {item.origins} {t("组来源", noun(item.origins, "origin"))} ·{" "}
+                    {item.reprints}{" "}
+                    {t("篇转载", noun(item.reprints, "reprint"))}
                   </small>
                 </div>
               </button>
@@ -551,7 +556,10 @@ function Details({
       ).length ?? 0;
     const what =
       a.kind === "reprint"
-        ? t("合并 " + reprints + " 篇转载", reprints + " reprints")
+        ? t(
+            "合并 " + reprints + " 篇转载",
+            reprints + " " + noun(reprints, "reprint"),
+          )
         : a.withdrawn
           ? t("来源撤回", "Withdrawn")
           : a.revision > 1
@@ -668,21 +676,33 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
   const articles = d.articles.filter((a) => a.kind !== "reprint");
   const conflict = tasks.some((v) => v.applicability === "conflict");
   let headline = event.title;
-  if (urgent.length === 1 && urgent[0].fixed) {
-    const target = platform(urgent[0].platform) || urgent[0].product;
-    headline = t(
-      (tasks.length > 1 ? "仅 " : "") +
-        target +
-        " 需要升级到 " +
-        urgent[0].fixed,
-      target + " needs an update to " + urgent[0].fixed,
-    );
-  } else if (conflict)
+  if (conflict)
     headline = t(
       "来源存在分歧，请核实版本",
       "Conflicting version requirements",
     );
-  else if (top && tasks.every((r) => !r.outstanding))
+  else if (urgent.length === 1 && urgent[0].fixed) {
+    const hit = urgent[0];
+    const review = tasks.filter(
+      (r) => r !== hit && r.state === "needs_review",
+    ).length;
+    const shared = tasks.some((r) => r !== hit && r.platform === hit.platform);
+    const target =
+      shared || !hit.platform || hit.platform === "unknown"
+        ? hit.asset
+        : platform(hit.platform);
+    headline = t(
+      (tasks.length > 1 && !review && !shared ? "仅 " : "") +
+        target +
+        " 需要升级到 " +
+        hit.fixed +
+        (review ? "，另有 " + review + " 项待核实" : ""),
+      target +
+        " needs an update to " +
+        hit.fixed +
+        (review ? " · " + review + " more to review" : ""),
+    );
+  } else if (top && tasks.every((r) => !r.outstanding))
     headline = tasks.some((r) => r.state === "verified")
       ? t("已验证修复", "Fix verified")
       : t("当前版本满足公告要求", "Installed versions meet requirements");
@@ -705,13 +725,13 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
       <div className="meta row wrap">
         <span>
           <Layers3 />
-          {event.origins} {t("组独立来源", "origins")}
+          {event.origins} {t("组独立来源", noun(event.origins, "origin"))}
         </span>
         <span>
-          {event.revisions} {t("版公告", "revisions")}
+          {event.revisions} {t("版公告", noun(event.revisions, "revision"))}
         </span>
         <span>
-          {event.reprints} {t("篇转载", "reprints")}
+          {event.reprints} {t("篇转载", noun(event.reprints, "reprint"))}
         </span>
       </div>
       {(s.kev != null || s.cvss != null || s.epss != null) && (
