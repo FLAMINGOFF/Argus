@@ -1,0 +1,146 @@
+name: Verify Argus
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'acceptance/results.csv'
+      - 'PROGRESS.md'
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: argus_test
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 15
+    env:
+      ARGUS_TEST_DATABASE_URL: postgres://postgres@127.0.0.1/argus_test
+      CHROME_BIN: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install Linux and contract prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev postgresql-client-16
+          python3 -m pip install -r tests/requirements-ci.txt
+          "$CHROME_BIN" --version
+      - name: Check handoff, OpenAPI and attribution guard
+        run: |
+          python3 verify_handoff.py
+          python3 scripts/check_acceptance.py
+          python3 -m unittest discover -s tests -v
+          python3 -m openapi_spec_validator contracts/team-v1.openapi.yaml
+          cargo fmt --all -- --check
+      - name: Type-check and build
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npm exec -- prettier --check src tests
+          npm run build
+      - run: python3 scripts/licenses.py --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Check the production service and local IPC
+        run: |
+          cargo build --locked -p argus-server
+          cargo build --locked -p argus-application --example ipc
+          python3 tests/pdf_worker.py
+          python3 tests/replay_contract.py
+          python3 tests/team_contract.py
+          python3 tests/team_desktop.py --ui
+      - name: Test desktop interactions and controlled transports
+        working-directory: apps/desktop
+        run: |
+          npm run test:languages
+          npm run test:quickstart
+          npm run test:sources
+          npm run test:models
+          npm run test:e2e
+      - name: Check each fixed public endpoint once
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts
+          cargo run --locked -p argus-application --example check_online -- --public kev epss ghsa cve nvd osv arxiv rss atom | tee artifacts/public-contracts.jsonl
+        shell: bash
+      - name: Ensure tracked inputs stayed unchanged
+        run: git diff --exit-code HEAD
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always() && github.event_name != 'pull_request'
+        with:
+          name: Argus-checks-${{ github.sha }}
+          retention-days: 14
+          path: |
+            artifacts/public-contracts.jsonl
+            artifacts/ui/*.png
+          if-no-files-found: warn
+
+  native:
+    if: github.event_name != 'pull_request'
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: aarch64-apple-darwin
+            bundle: dmg
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            bundle: nsis
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: rustup target add ${{ matrix.target }}
+      - run: npm ci
+        working-directory: apps/desktop
+      - name: Build native test package
+        run: npm run tauri -- build --target ${{ matrix.target }} --bundles ${{ matrix.bundle }} --ci
+        working-directory: apps/desktop
+      - name: Inspect, install, exercise, reopen and uninstall
+        run: python scripts/verify_package.py ${{ matrix.target }} ${{ matrix.bundle }} --install
+      - name: Check tracked files
+        run: git diff --exit-code HEAD
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: Argus-${{ matrix.target }}-${{ github.sha }}
+          retention-days: 14
+          path: |
+            target/${{ matrix.target }}/release/bundle/${{ matrix.bundle }}/*.exe
+            target/${{ matrix.target }}/release/bundle/${{ matrix.bundle }}/*.dmg
+            artifacts/native-*.json
+          if-no-files-found: error
