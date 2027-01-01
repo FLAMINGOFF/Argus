@@ -414,6 +414,9 @@ fn compose(db: &Connection, period: Period, pref: &Preferences) -> Result<Report
 }
 fn create_report(db: &Connection, period: Period, pref: &Preferences, now: Time) -> Result<Report> {
     let body = compose(db, period, pref)?;
+    persist_report(db, body, now)
+}
+pub(crate) fn persist_report(db: &Connection, body: ReportBody, now: Time) -> Result<Report> {
     let digest = hash(encode(&body)?);
     let key = &body.period.key;
     if let Some(found) = rows::<Report, _>(
@@ -450,6 +453,7 @@ fn create_report(db: &Connection, period: Period, pref: &Preferences, now: Time)
             encode(&r)?
         ],
     )?;
+    index_report_graph(db, &r)?;
     audit(db, now, "report", &r.id, "created")?;
     Ok(r)
 }

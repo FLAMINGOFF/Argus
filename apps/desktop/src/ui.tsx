@@ -55,6 +55,10 @@ export function errorLabel(t: T, error: unknown) {
       "当前为离线模式，请先在设置中允许联网。",
       "Enable networking in Settings first.",
     ),
+    invalid_time: t(
+      "请选择有效时点，写明时区并核对先后顺序。",
+      "Choose valid, ordered timestamps including their UTC offsets.",
+    ),
     invalid_json: t(
       "无法读取 JSON，请检查格式和必填字段。",
       "Check JSON structure and required fields.",
@@ -251,6 +255,10 @@ export function Modal({
 }
 export function labels(t: T): Record<string, string> {
   return {
+    confirmed: t("已确认", "Confirmed"),
+    supported: t("有支持待复核", "Supported"),
+    superseded: t("已取代", "Superseded"),
+    candidate: t("未证实", "Candidate"),
     reopened: t("重新打开", "Reopened"),
     open: t("待处理", "Open"),
     needs_review: t("待核实", "Needs review"),

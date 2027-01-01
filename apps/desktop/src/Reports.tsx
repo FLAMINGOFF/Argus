@@ -42,9 +42,10 @@ declare module "./api" {
   }
 }
 export function Reports() {
-  const { t, cycle, call, refresh, format, notify, fail, home, go } = useUI();
+  const { t, cycle, call, refresh, format, notify, fail, home, go, selected } =
+    useUI();
   const list = useData(() => call("reports", {}), [cycle]);
-  const [id, select] = useState<string>(),
+  const [id, select] = useState<string | undefined>(selected),
     [kind, setKind] = useState<Kind>("daily"),
     [at, setAt] = useState(""),
     [busy, wait] = useState(false);

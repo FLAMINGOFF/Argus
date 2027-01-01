@@ -44,6 +44,7 @@ export type Rule = {
   platform: string;
   ecosystem: string;
   introduced?: string;
+  same_branch: boolean;
   exclusive_start: boolean;
   end?: string;
   inclusive_end: boolean;

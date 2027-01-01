@@ -621,8 +621,11 @@ function Details({
     </>
   );
 }
+import { CompareFrames } from "./Graph";
+import { Network } from "lucide-react";
 function EventPanel({ d, id }: { d: Detail; id: string }) {
   const { t, format, call, asOf, go, refresh, fail, home } = useUI();
+  const [diff, toggleDiff] = useState(false);
   const [compare, show] = useState(false),
     [note, setNote] = useState(""),
     [open, setOpen] = useState<Article>();
@@ -739,6 +742,14 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
             {t("对比版本", "Compare revisions")}
           </button>
         )}
+        <button className="link" onClick={() => go("graph", id, asOf)}>
+          <Network />
+          {t("展开图谱", "Open graph")}
+        </button>
+        <button className="link" onClick={() => toggleDiff(true)}>
+          {t("对比时点", "Compare frames")}
+        </button>
+        {diff && <CompareFrames detail={d} close={() => toggleDiff(false)} />}
         {!!tasks.length && (
           <button className="link" onClick={() => go("tasks", id, asOf)}>
             {t("查看对应任务", "Related tasks")}

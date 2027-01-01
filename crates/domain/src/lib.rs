@@ -1,5 +1,7 @@
 //! Deterministic evidence projection. No I/O, clock, model or database access.
 mod engine;
+mod graph;
+pub use graph::*;
 mod versions;
 use chrono::{DateTime, FixedOffset};
 pub use engine::*;

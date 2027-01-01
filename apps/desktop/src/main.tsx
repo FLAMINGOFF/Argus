@@ -1,3 +1,5 @@
+import { Graph } from "./Graph";
+import { Network } from "lucide-react";
 import { Assets, Tasks } from "./Assets";
 import { Reports } from "./Reports";
 import { Newspaper } from "lucide-react";
@@ -473,6 +475,7 @@ function Alerts({ close }: { close: () => void }) {
 }
 const icons = {
   reports: Newspaper,
+  graph: Network,
   assets: HardDrive,
   tasks: ListChecks,
   today: LayoutDashboard,
@@ -629,6 +632,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
   };
   const nav = {
     reports: t("安全简报", "Reports"),
+    graph: t("证据图谱", "Evidence graph"),
     assets: t("资产清单", "Inventory"),
     tasks: t("处置任务", "Tasks"),
     today: t("今日概览", "Today"),
@@ -710,6 +714,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
             {link("feed")}
             {link("assets")}
             {link("tasks")}
+            {link("graph")}
             {link("reports")}
             <p>{t("管理", "Manage")}</p>
             {link("sources")}
@@ -752,6 +757,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
           {page === "feed" && <Feed />}
           {page === "assets" && <Assets />}
           {page === "tasks" && <Tasks />}
+          {page === "graph" && <Graph />}
           {page === "reports" && <Reports />}
           {page === "sources" && <SourcePage />}
           {page === "settings" && <Settings />}

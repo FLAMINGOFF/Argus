@@ -10,10 +10,11 @@ use std::{
 pub struct Store {
     pub(crate) db: Connection,
 }
-pub const SCHEMA: i64 = 2;
+pub const SCHEMA: i64 = 3;
 const MIGRATIONS: &[&str] = &[
     include_str!("../../../migrations/sqlite/001.sql"),
     include_str!("../../../migrations/sqlite/002.sql"),
+    include_str!("../../../migrations/sqlite/003.sql"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -82,6 +83,9 @@ impl Store {
             }
             if actual == 0 {
                 put(&tx, "workspace_id", &Uuid::new_v4().to_string())?;
+            }
+            if actual > 0 && actual < 3 {
+                migrate_graph(&tx)?
             }
             integrity(&tx)?;
             tx.commit()?;
@@ -159,6 +163,7 @@ impl Store {
                 index_article(tx, &a, row.get(0)?)?;
                 ids.insert(a.event_id);
             }
+            rebuild_other_graphs(tx)?;
             for id in &ids {
                 project(tx, id, now, false)?;
             }
@@ -379,6 +384,7 @@ fn apply_batch(
             let package = c.product_key();
             tx.prepare_cached("INSERT INTO component(snapshot,component_key,product,package,observed,collected,body) VALUES(?,?,?,?,?,?,?)")?
                 .execute(params![snapshot,k,general,package,c.observed_at.timestamp_micros(),c.collected_at.timestamp_micros(),encode(c)?])?;
+            index_inventory_graph(tx, &k)?;
             products.insert(general);
             products.insert(package);
             stats.components += 1;
@@ -422,8 +428,8 @@ pub(crate) fn event_batch(db: &Connection, id: &str, at: Time, historical: bool)
         products.extend(a.products());
         if let Some(r) = &a.cites
             && let Some(actual) = db
-                .prepare_cached("SELECT revision FROM observation WHERE ref=? LIMIT 1")?
-                .query_row([r], |row| row.get(0))
+                .prepare_cached("SELECT o.revision FROM observation o JOIN revision r ON r.id=o.revision WHERE o.ref=? AND r.observed<=? ORDER BY o.at LIMIT 1")?
+                .query_row(params![r,at.timestamp_micros()], |row| row.get(0))
                 .optional()?
         {
             a.cites = Some(actual)
@@ -542,6 +548,7 @@ pub(crate) fn project(db: &Connection, id: &str, at: Time, notify: bool) -> Resu
                 encode(task)?
             ])?;
     }
+    index_event_graph(db, &d)?;
     let mut count = 0;
     if notify {
         for a in &d.frame.alerts {

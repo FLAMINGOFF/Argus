@@ -65,6 +65,16 @@ pub enum Command {
         state: String,
     },
     Coverage,
+    Compare {
+        span: Interval,
+    },
+    AddDifference {
+        span: Interval,
+        report_id: String,
+    },
+    Graph {
+        query: GraphQuery,
+    },
     Snapshots {
         #[serde(default)]
         offset: usize,
@@ -159,6 +169,8 @@ impl Command {
                 | Self::Inventory { .. }
                 | Self::Snapshots { .. }
                 | Self::Coverage
+                | Self::Compare { .. }
+                | Self::Graph { .. }
                 | Self::OpenSource { .. }
                 | Self::Analyses { .. }
         )
@@ -240,6 +252,11 @@ impl Desktop {
                 offset,
                 state,
             } => json!(store.task_page(&filter, &state, offset)?),
+            Command::Graph { query } => json!(store.graph(&query, as_of, now)?),
+            Command::Compare { span } => json!(store.compare(&span, at)?),
+            Command::AddDifference { span, report_id } => {
+                json!(store.add_difference(rid, &report_id, &span, now)?)
+            }
             Command::Coverage => {
                 let status:Vec<Value>=rows(db,"WITH eco AS (
              SELECT DISTINCT r.id, r.observed, json_extract(rule.value,'$.ecosystem') name FROM revision r, json_each(r.body,'$.rules') rule WHERE r.source='osv' AND r.observed<=?1)

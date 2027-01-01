@@ -1,3 +1,4 @@
+import { record } from "./record.mjs";
 import { chromium } from "playwright";
 import { spawn, execFileSync } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -74,7 +75,8 @@ const shot = (name) =>
     animations: "disabled",
   });
 const button = (name) => page.getByRole("button", { name });
-const see = async (text) => page.getByText(text).first().waitFor();
+const see = async (text) =>
+  page.getByText(text).filter({ visible: true }).first().waitFor();
 const click = async (name) => button(name).first().click();
 try {
   await page.goto("https://argus.localhost/");
@@ -83,6 +85,19 @@ try {
   await click(/体验演示/);
   await see("仅 macOS 需要升级到 4.8.4");
   await shot("reopened");
+  await click("展开图谱");
+  await page.locator(".diagram").waitFor();
+  await shot("graph");
+  await page.locator(".graph-edge").first().locator("rect").click();
+  await see("原始引用");
+  await shot("edge");
+  await page.keyboard.press("Escape");
+  await page.locator(".graph-node").first().click();
+  await click("表格");
+  await page.locator(".graph-pane tbody tr").first().waitFor();
+  await shot("graph-table");
+  await click("事件详情");
+  await see("仅 macOS 需要升级到 4.8.4");
   assert.equal(await page.locator(".detail tbody tr").count(), 2);
   await page.locator(".timeline-list button").first().click();
   await see("当前版本满足公告要求");
@@ -202,6 +217,13 @@ try {
   );
   await shot("analysis");
   await page.keyboard.press("Escape");
+  await click("对比时点");
+  await see("处置变化");
+  await shot("frames");
+  await page.getByLabel("目标简报").selectOption({ index: 1 });
+  await click("加入简报");
+  await see("附录 · 时点对比");
+  await shot("appendix");
   await click(/设置与诊断/);
   await page.getByLabel(/界面语言/).selectOption("en");
   await page.getByLabel(/外观/).selectOption("dark");
@@ -272,10 +294,66 @@ try {
     .getByText("Verified")
     .waitFor();
   await shot("tasks");
+  const timestamp = "2026-12-28T11:00:00+11:00";
+  const samples = [
+    {
+      kind: "advisory",
+      source: "Author",
+      evidence_id: "root",
+      observed_at: timestamp,
+      text: "Example release notes.",
+    },
+    ...Array.from({ length: 184 }, (_, i) => ({
+      kind: "reprint",
+      source: "Publisher " + (i + 1),
+      evidence_id: "sample-" + i,
+      observed_at: timestamp,
+      cites: "root",
+      text: "Independent copy with a citation.",
+    })),
+  ];
+  await paste(
+    "stream",
+    JSON.stringify({
+      advisory_id: "IC-GRAPH",
+      product: "Maple",
+      events: samples,
+    }),
+  );
+  await click("Evidence graph");
+  const finish = await record(page, resolve(out, "graph-budget.mp4"));
+  const step = async () => {
+    if (process.env.ARGUS_RECORD) await page.waitForTimeout(850);
+  };
+  await step();
+  await click(/IC-GRAPH/);
+  await see("Display budget reached");
+  await step();
+  await shot("budget");
+  assert.equal(await page.locator(".graph-node").count(), 119);
+  await click("Continue");
+  await see("Final page");
+  await step();
+  await click("Previous");
+  await see("Display budget reached");
+  await page.getByLabel("Compact", { exact: true }).check();
+  await page.locator(".graph-node").nth(2).waitFor({ state: "detached" });
+  await step();
+  await shot("compact");
+  await click("Table");
+  await step();
+  await page
+    .locator(".graph-pane tbody")
+    .getByRole("button", { name: "Supports" })
+    .click();
+  await see("Example release notes.");
+  await step();
+  await finish();
+  await page.keyboard.press("Escape");
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log(
-    "PASS offline UI / timeline / import / notes / locale / mobile. Unrequested network calls: 0",
+    "PASS offline UI / timeline / import / notes / locale / mobile / verification / graph / pagination / appendix. Unrequested network calls: 0",
   );
 } catch (error) {
   console.error(errors, external);

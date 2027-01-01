@@ -33,3 +33,9 @@
 - 导入设备 CSV / JSON、CycloneDX 1.5 和 1.6、SPDX 2.3、npm v2 和 v3、Cargo 与 uv 锁文件，支持字段映射、预览、批次、路径及独立错误行下载。对来源不明确的依赖类型保留未知。OSV 支持单项、列表与分生态 ZIP，限制文件与解压总量，只在本地匹配。
 - 资产、任务页面显示适用范围、判断、优先级、原文、版本变化、分派、暂缓、提交验证、纠正与人工复核。时点视图只读，过期信号和临时判断会重算。
 - cargo test -p argus-application --test inventory 通过 7 项，另运行 cargo clippy --workspace --all-targets --locked -- -D warnings 通过。npm run test:e2e 使用独立虚构 Linux 案例，接手、提交、导入新实测版本后验证通过，历史无法提交。覆盖 V3-01 至 09。下一步为 V4 关系、回放差异及索引重建。
+
+### V4
+
+- 在 SQLite 第 3 版加入可重建关系索引。事件、资料、标识、组件、版本、资产、修复、任务、研究与简报关系带类型约束、有效时间、观察时间和原始引用。历史从已知输入重放。可按项目切换、查看表格和证据、用现行策略试算、比较两帧并另存简报附录。仅证据发生更新的任务另列。
+- cargo test -p argus-application --test graph 通过 6 项，覆盖 V4-01 至 09 的四个检查点、08:27、撤回、夏令时回拨、共享组件、历史引用、容量和重建。真实删除临时测试库的派生记录后查询及历史一致，提醒未增加。
+- 在 apps/desktop 运行 ARGUS_RECORD=1 npm run test:e2e，185 条虚构消息触发截断。验证 119 个相邻节点加中心、续查、回上一页、精简、切表格与引用。录屏 artifacts/ui/graph-budget.mp4 已经 ffprobe 校验（H.264，1440×920，7 秒）。本机 Linux Chromium 测试，不代替跨平台原生安装。下一步为 V5 冲突核验和策略重算。
