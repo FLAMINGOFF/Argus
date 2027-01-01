@@ -2,6 +2,7 @@
 //! not by adding 24 hours to a UTC instant. Report windows are [start, cutoff).
 use crate::*;
 use argus_domain::{Article, Kind, Task};
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{Datelike, Duration, NaiveDate, TimeZone, Weekday};
 use chrono_tz::Tz;
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,20 +69,62 @@ pub fn due_period(kind: ReportKind, at: Time, p: &Preferences) -> Result<Period>
     if !(1900..=9900).contains(&day.year()) {
         return Err(err("invalid_time"));
     }
-    let stamp = |date: NaiveDate, h, m| -> Result<Time> {
-        let dt = date
-            .and_hms_opt(h, m, 0)
-            .ok_or_else(|| err("invalid_time"))?;
-        // Choose the first occurrence of an ambiguous wall time. On a skipped
-        // wall time, shift only to the first valid minute of that date.
-        (0..=180)
-            .find_map(|i| {
-                zone.from_local_datetime(&(dt + Duration::minutes(i)))
-                    .earliest()
-            })
-            .map(|t| t.fixed_offset())
-            .ok_or_else(|| err("invalid_time"))
-    };
+    let stamp = |date: NaiveDate, h, m| local_time(zone, date, h, m);
+    period_for(kind, at, p, day, stamp)
+}
+
+fn local_time(zone: Tz, date: NaiveDate, h: u32, m: u32) -> Result<Time> {
+    let dt = date
+        .and_hms_opt(h, m, 0)
+        .ok_or_else(|| err("invalid_time"))?;
+    // Choose the first occurrence of an ambiguous wall time. On a skipped
+    // wall time, shift only to the first valid minute of that date.
+    (0..=180)
+        .find_map(|i| {
+            zone.from_local_datetime(&(dt + Duration::minutes(i)))
+                .earliest()
+        })
+        .map(|t| t.fixed_offset())
+        .ok_or_else(|| err("invalid_time"))
+}
+
+fn following(kind: ReportKind, after: Time, p: &Preferences) -> Result<Period> {
+    let zone: Tz = p.timezone.parse().map_err(|_| err("invalid_time"))?;
+    let mut day = after.with_timezone(&zone).date_naive();
+    if !(1899..=9900).contains(&day.year()) {
+        return Err(err("invalid_time"));
+    }
+    // Calendar arithmetic covers both short and long days. February and the
+    // monthly draft/final pair are handled without approximating month lengths.
+    for _ in 0..=31 {
+        let candidate = match kind {
+            ReportKind::Daily => Some(local_time(zone, day, 8, 0)?),
+            ReportKind::Weekly if day.weekday() == Weekday::Fri => {
+                Some(local_time(zone, day, 9, 0)?)
+            }
+            ReportKind::Monthly if day.day() == 1 => Some(local_time(zone, day, 0, 10)?),
+            ReportKind::Monthly if (day + Duration::days(1)).day() == 1 => {
+                Some(local_time(zone, day, 20, 0)?)
+            }
+            _ => None,
+        };
+        if let Some(due) = candidate
+            && due > after
+        {
+            return due_period(kind, due, p);
+        }
+        day += Duration::days(1);
+    }
+    Err(err("invalid_time"))
+}
+
+fn period_for(
+    kind: ReportKind,
+    at: Time,
+    p: &Preferences,
+    day: NaiveDate,
+    stamp: impl Fn(NaiveDate, u32, u32) -> Result<Time>,
+) -> Result<Period> {
     let (name, key, stage, start, cutoff, due) = match kind {
         ReportKind::Daily => {
             let d = if stamp(day, 8, 0)? > at {
@@ -522,7 +565,91 @@ pub(crate) fn persist_report(db: &Connection, body: ReportBody, now: Time) -> Re
     audit(db, now, "report", &r.id, "created")?;
     Ok(r)
 }
+#[derive(Debug, Serialize)]
+pub struct ReportEntry {
+    pub id: String,
+    pub title: String,
+    pub key: String,
+    pub revision: usize,
+    pub stage: String,
+}
+#[derive(Debug, Serialize)]
+pub struct ReportIndex {
+    pub items: Vec<ReportEntry>,
+    pub next: Option<String>,
+}
+#[derive(Serialize, Deserialize)]
+struct ArchivePosition {
+    through: i64,
+    cutoff: i64,
+    revision: i64,
+    id: String,
+    binding: String,
+}
+
 impl Store {
+    /// Seek by immutable issue coordinates, with an append-only high water mark
+    /// so an older issue generated during paging cannot shift the next page.
+    pub fn report_index(&self, cursor: Option<&str>) -> Result<ReportIndex> {
+        let maximum: i64 =
+            self.db
+                .query_row("SELECT coalesce(max(rowid),0) FROM report", [], |row| {
+                    row.get(0)
+                })?;
+        let binding = digest("report-index", &self.id()?)?;
+        let position = if let Some(raw) = cursor {
+            if raw.len() > 1024 {
+                return Err(err("invalid_cursor"));
+            }
+            let p: ArchivePosition = serde_json::from_slice(
+                &URL_SAFE_NO_PAD
+                    .decode(raw)
+                    .map_err(|_| err("invalid_cursor"))?,
+            )
+            .map_err(|_| err("invalid_cursor"))?;
+            if p.binding != binding || p.through > maximum || p.through < 1 {
+                return Err(err("stale_cursor"));
+            }
+            p
+        } else {
+            ArchivePosition {
+                through: maximum,
+                cutoff: i64::MAX,
+                revision: i64::MAX,
+                id: String::new(),
+                binding,
+            }
+        };
+        let mut stmt = self.db.prepare(
+            "SELECT cutoff,id,period_key,revision,json_extract(body,'$.body.title'),json_extract(body,'$.body.period.stage')
+             FROM report WHERE rowid<=?1 AND (cutoff,revision,id)<(?2,?3,?4)
+             ORDER BY cutoff DESC,revision DESC,id DESC LIMIT 26")?;
+        let mut rows = stmt.query(params![
+            position.through,
+            position.cutoff,
+            position.revision,
+            position.id
+        ])?;
+        let (mut items, mut next) = (Vec::new(), None);
+        let mut last = position;
+        while let Some(row) = rows.next()? {
+            if items.len() == 25 {
+                next = Some(URL_SAFE_NO_PAD.encode(encode(&last)?));
+                break;
+            }
+            last.cutoff = row.get(0)?;
+            last.id = row.get(1)?;
+            last.revision = row.get(3)?;
+            items.push(ReportEntry {
+                id: last.id.clone(),
+                key: row.get(2)?,
+                revision: row.get(3)?,
+                title: row.get(4)?,
+                stage: row.get(5)?,
+            });
+        }
+        Ok(ReportIndex { items, next })
+    }
     pub fn reports(&self) -> Result<Vec<Report>> {
         rows(
             &self.db,
@@ -570,27 +697,32 @@ impl Store {
             if !enabled {
                 continue;
             }
-            let mut periods = vec![];
-            let mut stamp = now;
+            let latest = due_period(kind, now, &p)?;
+            let marker = format!("schedule/{kind:?}/{}/{}", p.locale, p.timezone);
+            let previous: Option<Time> = setting(&tx, &marker)?;
+            let mut through = previous
+                .unwrap_or_else(|| created.unwrap_or(latest.due) - Duration::microseconds(1));
+            if through >= latest.due {
+                continue;
+            }
             for _ in 0..32 {
-                let period = due_period(kind, stamp, &p)?;
-                if created.is_some_and(|c| period.due < c) {
+                if through >= latest.due {
                     break;
                 }
+                let period = following(kind, through, &p)?;
+                if period.due <= through || period.due > latest.due {
+                    return Err(err("invalid_time"));
+                }
+                through = period.due;
                 let exists=tx.prepare_cached("SELECT 1 FROM report WHERE period_key=? AND json_extract(body,'$.body.period.stage')=?")?.exists(params![period.key,period.stage])?;
-                if exists {
-                    break;
-                }
-                stamp = period.due - Duration::seconds(1);
-                periods.push(period);
-                if created.is_none() {
-                    break;
+                if !exists {
+                    create_report(&tx, period, &p, now)?;
+                    count += 1;
                 }
             }
-            for period in periods.into_iter().rev() {
-                create_report(&tx, period, &p, now)?;
-                count += 1;
-            }
+            // WAL commits the checkpoint together with its reports. Backward
+            // clock steps cannot move it, and a manual report is not a barrier.
+            put(&tx, &marker, &through)?;
         }
         tx.commit()?;
         Ok(count)

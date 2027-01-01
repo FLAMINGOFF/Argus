@@ -1641,6 +1641,16 @@ pre {
   gap: 20px;
   grid-template-columns: minmax(215px, 28%) minmax(0, 1fr);
 }
+.report-index {
+  max-height: 55vh;
+}
+.report-pager {
+  justify-content: space-between;
+  gap: 6px;
+}
+.report-pager button {
+  padding: 6px 9px;
+}
 .report-layout .list-row {
   background: transparent;
 }
@@ -1667,6 +1677,12 @@ pre {
 @media (max-width: 760px) {
   .report-layout {
     display: block;
+  }
+  .report-index {
+    max-height: 26vh;
+  }
+  .report {
+    margin-top: 12px;
   }
 }
 

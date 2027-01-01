@@ -25,7 +25,7 @@ import {
   type T,
 } from "./ui";
 import type { Article, Detail, EventRow, Task } from "./api";
-import type { Report } from "./Reports";
+import { useReportIndex, type Report } from "./Reports";
 
 type GraphNode = { id: string; kind: string; label: string; key: string };
 type Edge = {
@@ -848,10 +848,7 @@ export function CompareFrames({
     if (!valid(from) || !valid(to)) throw { code: "invalid_time" };
     return call("compare", { span }, asOf);
   }, [from, to, latest, asOf]);
-  const reports = useData(
-    () => (asOf ? Promise.resolve([]) : call("reports", {})),
-    [asOf],
-  );
+  const reports = useReportIndex(!asOf);
   const d = result.data;
   async function append() {
     wait(true);
@@ -997,13 +994,14 @@ export function CompareFrames({
                     "Select a report for a new revision",
                   )}
                 </option>
-                {reports.data?.map((r) => (
+                {reports.data?.items.map((r) => (
                   <option value={r.id} key={r.id}>
-                    {r.body.title} · {r.body.period.key.split("/")[1]} · v
-                    {r.revision}
+                    {r.title} · {r.key.split("/")[1]} · v{r.revision}
                   </option>
                 ))}
               </select>
+              {reports.pager(() => choose(""))}
+              {!!reports.error && <Load {...reports} />}
               <button disabled={!report || busy} onClick={append}>
                 <FilePlus2 />
                 {t("加入简报", "Add to report")}

@@ -1,7 +1,13 @@
 import { ExportReport } from "./Publication";
-import { Download } from "lucide-react";
 import { useState } from "react";
-import { CalendarDays, Newspaper, RefreshCw, ArrowUpRight } from "lucide-react";
+import {
+  CalendarDays,
+  Newspaper,
+  Download,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpRight,
+} from "lucide-react";
 import { useData, useUI, Load, Empty, Title } from "./ui";
 export type Kind = "daily" | "weekly" | "monthly";
 export type Report = {
@@ -37,27 +43,95 @@ export type Report = {
     gaps: string[];
   };
 };
+type ReportEntry = Pick<Report, "id" | "revision"> & {
+  title: string;
+  key: string;
+  stage: string;
+};
+type Index = { items: ReportEntry[]; next?: string };
 declare module "./api" {
   interface Commands {
-    reports: [{}, Report[]];
+    report_index: [{ cursor?: string }, Index];
+    report: [{ id: string }, Report];
     generate: [{ kind: Kind; at?: string }, Report];
   }
 }
+export function useReportIndex(enabled = true) {
+  const { call, cycle, t } = useUI();
+  const [history, move] = useState<string[]>([]);
+  const cursor = history.at(-1);
+  const result = useData(
+    async () => ({
+      cursor,
+      page: enabled
+        ? await call("report_index", { cursor })
+        : { items: [], next: undefined },
+    }),
+    [cycle, cursor, enabled],
+  );
+  const page = result.data?.cursor === cursor ? result.data?.page : undefined;
+  function pager(reset: () => void) {
+    const next = page?.next;
+    if (!next && !cursor) return null;
+    return (
+      <div className="row report-pager">
+        <button
+          aria-label={t("较新简报", "Newer reports")}
+          title={t("较新简报", "Newer reports")}
+          disabled={!cursor || result.loading}
+          onClick={() => {
+            reset();
+            move(history.slice(0, -1));
+          }}
+        >
+          <ChevronLeft />
+        </button>
+        <small>
+          {t(
+            "第 " + (history.length + 1) + " 页",
+            "Page " + (history.length + 1),
+          )}
+        </small>
+        <button
+          aria-label={t("较早简报", "Older reports")}
+          title={t("较早简报", "Older reports")}
+          disabled={!next || result.loading}
+          onClick={() => {
+            if (next) {
+              reset();
+              move([...history, next]);
+            }
+          }}
+        >
+          <ChevronRight />
+        </button>
+      </div>
+    );
+  }
+  return { ...result, data: page, pager, first: () => move([]) };
+}
+
 export function Reports() {
-  const { t, cycle, call, refresh, format, notify, fail, home, go, selected } =
+  const { t, call, refresh, format, notify, fail, home, go, selected } =
     useUI();
-  const list = useData(() => call("reports", {}), [cycle]);
+  const list = useReportIndex();
   const [exporting, show] = useState(false);
   const [id, select] = useState<string | undefined>(selected),
     [kind, setKind] = useState<Kind>("daily"),
     [at, setAt] = useState(""),
     [busy, wait] = useState(false);
-  const r = list.data?.find((r) => r.id === id) ?? list.data?.[0];
+  const chosen = id ?? list.data?.items[0]?.id;
+  const full = useData(
+    async () => (chosen ? call("report", { id: chosen }) : undefined),
+    [chosen],
+  );
+  const r = full.data?.id === chosen ? full.data : undefined;
   async function generate() {
     wait(true);
     try {
       if (at && !/(Z|[+-]\d\d:\d\d)$/.test(at)) throw { code: "invalid_time" };
       const report = await call("generate", { kind, at: at || undefined });
+      list.first();
       select(report.id);
       refresh();
       notify(t("已打开简报", "Report opened"));
@@ -110,9 +184,9 @@ export function Reports() {
           />
         </label>
       </div>
-      {!list.data ? (
+      {!list.data || !!list.error ? (
         <Load {...list} />
-      ) : !r ? (
+      ) : !chosen ? (
         <Empty title={t("还没有简报", "No reports yet")}>
           <p>
             {t(
@@ -125,72 +199,81 @@ export function Reports() {
         <div className="report-layout">
           <section className="pane stack">
             <h2>{t("历史归档", "Archive")}</h2>
-            {list.data.map((x) => (
-              <button
-                className={"list-row " + (r.id === x.id ? "active" : "")}
-                key={x.id}
-                onClick={() => select(x.id)}
-              >
-                <CalendarDays />
-                <span>
-                  {x.body.title}
-                  <small>
-                    {x.body.period.key.split("/")[1]} · v{x.revision}
-                  </small>
-                </span>
-              </button>
-            ))}
-          </section>
-          <article className="pane stack report">
-            <div className="row between wrap">
-              <h1>{r.body.title}</h1>
-              <button onClick={() => show(true)}>
-                <Download />
-                {t("导出公开版", "Export public copy")}
-              </button>
-            </div>
-            {exporting && (
-              <ExportReport key={r.id} id={r.id} close={() => show(false)} />
-            )}
-            {r.body.gaps.length > 0 && (
-              <details>
-                <summary>
-                  {t("缺失日期", "Missing dates")} · {r.body.gaps.length}
-                </summary>
-                <small>{r.body.gaps.join(", ")}</small>
-              </details>
-            )}
-            <small>
-              {format(r.at)} · {r.body.period.key} · v{r.revision}
-            </small>
-            {r.body.sections.map((s, i) => (
-              <section key={i}>
-                <h3>{s.heading}</h3>
-                {s.lines.map((line, i) => (
-                  <p key={i}>{line}</p>
-                ))}
-                {s.refs.map((ref) => (
-                  <small key={ref}>[{ref}]</small>
-                ))}
-              </section>
-            ))}
-            <h3>{t("资料来源", "Sources")}</h3>
-            {r.body.sources.map((s) => (
-              <div key={s.reference}>
+            {list.pager(() => select(undefined))}
+            <div className="report-index scroll" key={list.data.items[0]?.id}>
+              {list.data.items.map((x) => (
                 <button
-                  className="link"
-                  onClick={() => go("feed", s.event_id, s.observed_at)}
+                  className={"list-row " + (chosen === x.id ? "active" : "")}
+                  aria-current={chosen === x.id}
+                  key={x.id}
+                  onClick={() => select(x.id)}
                 >
-                  {s.title} <ArrowUpRight />
+                  <CalendarDays />
+                  <span>
+                    {x.title}
+                    <small>
+                      {x.key.split("/")[1]} · v{x.revision}{" "}
+                      {x.stage === "draft" ? t("草稿", "Draft") : ""}
+                    </small>
+                  </span>
                 </button>
-                <small>
-                  {s.source} · {s.reference} · {format(s.observed_at)}
-                </small>
-                <small>{s.url}</small>
+              ))}
+            </div>
+          </section>
+          {!r ? (
+            <Load {...full} />
+          ) : (
+            <article key={r.id} className="pane stack report">
+              <div className="row between wrap">
+                <h1>{r.body.title}</h1>
+                <button onClick={() => show(true)}>
+                  <Download />
+                  {t("导出公开版", "Export public copy")}
+                </button>
               </div>
-            ))}
-            <small className="break">SHA-256 · {r.digest}</small>
-          </article>
+              {exporting && (
+                <ExportReport key={r.id} id={r.id} close={() => show(false)} />
+              )}
+              {r.body.gaps.length > 0 && (
+                <details>
+                  <summary>
+                    {t("缺失日期", "Missing dates")} · {r.body.gaps.length}
+                  </summary>
+                  <small>{r.body.gaps.join(", ")}</small>
+                </details>
+              )}
+              <small>
+                {format(r.at)} · {r.body.period.key} · v{r.revision}
+              </small>
+              {r.body.sections.map((s, i) => (
+                <section key={i}>
+                  <h3>{s.heading}</h3>
+                  {s.lines.map((line, i) => (
+                    <p key={i}>{line}</p>
+                  ))}
+                  {s.refs.map((ref) => (
+                    <small key={ref}>[{ref}]</small>
+                  ))}
+                </section>
+              ))}
+              <h3>{t("资料来源", "Sources")}</h3>
+              {r.body.sources.map((s) => (
+                <div key={s.reference}>
+                  <button
+                    className="link"
+                    onClick={() => go("feed", s.event_id, s.observed_at)}
+                  >
+                    {s.title} <ArrowUpRight />
+                  </button>
+                  <small>
+                    {s.source} · {s.reference} · {format(s.observed_at)}
+                  </small>
+                  <small>{s.url}</small>
+                </div>
+              ))}
+              <small className="break">SHA-256 · {r.digest}</small>
+            </article>
+          )}
         </div>
       )}
     </section>

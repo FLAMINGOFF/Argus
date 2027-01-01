@@ -206,6 +206,12 @@ pub enum Command {
         format: Format,
         fingerprint: String,
     },
+    ReportIndex {
+        cursor: Option<String>,
+    },
+    Report {
+        id: String,
+    },
     Reports,
     Generate {
         kind: ReportKind,
@@ -506,6 +512,8 @@ impl Desktop {
                 now,
                 self.host.as_ref()
             )?),
+            Command::ReportIndex { cursor } => json!(store.report_index(cursor.as_deref())?),
+            Command::Report { id } => json!(store.report(&id)?),
             Command::Reports => json!(store.reports()?),
             Command::Generate { kind, at } => {
                 json!(store.generate(rid, kind, at.unwrap_or(now), now)?)

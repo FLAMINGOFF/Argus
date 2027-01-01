@@ -84,6 +84,37 @@ try {
     .first()
     .waitFor();
   await page.keyboard.press("Escape");
+  await click(/安全简报/);
+  const checkDay = async (day) => {
+    const date = "2026-12-" + String(day).padStart(2, "0");
+    await page.getByLabel(/截至时刻/).fill(date + "T08:00:00+11:00");
+    await click("生成简报");
+    await page
+      .locator(".report small")
+      .filter({ hasText: "daily/" + date + "/zh-CN" })
+      .waitFor();
+  };
+  for (let i = 1; i <= 28; i++) await checkDay(i);
+  await click("较早简报");
+  await page
+    .locator(".report small")
+    .filter({ hasText: "daily/2026-12-03/" })
+    .waitFor();
+  assert.equal(await page.locator(".report-index button").count(), 3);
+  await page.locator(".report-index button").last().click();
+  await page
+    .locator(".report small")
+    .filter({ hasText: "daily/2026-12-01/" })
+    .waitFor();
+  const firstDigest = await page.locator(".report .break").innerText();
+  await shot("archive-page");
+  await click("较新简报");
+  await page
+    .locator(".report small")
+    .filter({ hasText: "daily/2026-12-28/" })
+    .waitFor();
+  await checkDay(1);
+  assert.equal(await page.locator(".report .break").innerText(), firstDigest);
   await click(/切换工作区/);
   await click(/创建本地工作区/);
   await page.locator("form input").fill("测试工作区");

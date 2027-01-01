@@ -91,3 +91,8 @@
 
 - d4100f2 的首次受控 Linux 发布构建测量 380 个样本。4 核配额、16 GiB、Chromium 和 Rust IPC。冷启动、检索、详情、图谱、整批导入含重算的 P95 分别为 906.553、216.532、105.363、317.286、5954.817 毫秒。原始数据暂存 artifacts/performance-1，交付前对候选版复测。
 - scripts/verify_package.py 可检查安装包。Windows 预构建经 7-Zip 提取、PE 和逐字节比对通过，未签名，尚未 Windows 安装。Linux 使用 scripts/container_check.py 在只读、无网络、非 root 的 Debian 容器运行真实 Tauri 发布程序。修正不可执行的临时目录后，中文空格路径首次启动与重开各 9 步均通过，独立校验 SQLite 及 PDF。此项只验证 Linux。macOS、Windows 的原生试装与构建放入只读工作流单独运行。
+
+### 日历与归档回归
+
+- V2-08、V6-04 和 V6-05 的补发路径上一版对 32 天以上的离线期会漏发，复现为预期补发 32，实际 0。已改为逐日历时刻推进，按类型、语言和时区保存进度，与生成的简报同事务提交。跨月草稿和定稿分别保留，连续 122 天覆盖夏令时、手动生成、回拨、重启和分页期间的补录。
+- cargo test --locked -p argus-application --test calendar -- --nocapture 四项通过。档案与附录选择器使用 25 项的游标页，直达链接只读指定报告。npm run build 和 npm run test:e2e 已通过。界面生成 28 份日报、来回翻页、重开最早报告并比对原摘要，见 artifacts/ui/archive-page.png。下一步为首页统计和提醒记录。
