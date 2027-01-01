@@ -1,0 +1,87 @@
+2027-01-01T08:56:17+00:00
+Build commit 91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa
+Verified argus-team:7.0.0 sha256:0f8be9ca34ddc1e0c48c790962c6b4fe3fca6687f8d498a15b9e3e299d4c21e1 6 layers
+Verified 81 deployment files
+38138df1c6dc11f2e2d9623081a0f386d1e96a415c53ba34c8c6ef828b9b8828 Argus-7.0.0-team-linux-amd64.zip 41111525
+.dockerignore: OK
+BUILD.txt: OK
+Cargo.lock: OK
+Cargo.toml: OK
+THIRD_PARTY.md: OK
+apps/desktop/src-tauri/Cargo.toml: OK
+apps/desktop/src-tauri/src/main.rs: OK
+apps/server/Cargo.toml: OK
+apps/server/src/auth.rs: OK
+apps/server/src/db.rs: OK
+apps/server/src/evidence.rs: OK
+apps/server/src/http.rs: OK
+apps/server/src/jobs.rs: OK
+apps/server/src/lib.rs: OK
+apps/server/src/main.rs: OK
+apps/server/src/reports.rs: OK
+apps/server/src/tasks.rs: OK
+apps/server/src/team.rs: OK
+apps/server/src/views.rs: OK
+argus-team-7.0.0-linux-amd64.tar.gz: OK
+contracts/ai-brief.schema.json: OK
+contracts/team-v1.openapi.yaml: OK
+crates/application/Cargo.toml: OK
+crates/application/assets/NotoSansSC-Regular.ttf: OK
+crates/application/src/attachment_recovery.rs: OK
+crates/application/src/budget.rs: OK
+crates/application/src/differences.rs: OK
+crates/application/src/docx.rs: OK
+crates/application/src/exchange.rs: OK
+crates/application/src/export.rs: OK
+crates/application/src/feeds.rs: OK
+crates/application/src/graph.rs: OK
+crates/application/src/import_job.rs: OK
+crates/application/src/imports.rs: OK
+crates/application/src/inventory.rs: OK
+crates/application/src/ipc.rs: OK
+crates/application/src/jobs.rs: OK
+crates/application/src/lib.rs: OK
+crates/application/src/models.rs: OK
+crates/application/src/objects.rs: OK
+crates/application/src/overview.rs: OK
+crates/application/src/paging.rs: OK
+crates/application/src/paper_pdf.rs: OK
+crates/application/src/pdf_render.rs: OK
+crates/application/src/query.rs: OK
+crates/application/src/recovery.rs: OK
+crates/application/src/reports.rs: OK
+crates/application/src/research.rs: OK
+crates/application/src/review.rs: OK
+crates/application/src/sources.rs: OK
+crates/application/src/store.rs: OK
+crates/application/src/team_client.rs: OK
+crates/application/src/workspace.rs: OK
+crates/domain/Cargo.toml: OK
+crates/domain/src/engine.rs: OK
+crates/domain/src/graph.rs: OK
+crates/domain/src/lib.rs: OK
+crates/domain/src/versions.rs: OK
+deploy/Caddyfile: OK
+deploy/Dockerfile: OK
+deploy/README.md: OK
+deploy/compose.yaml: OK
+deploy/database.py: OK
+deploy/init-db.sh: OK
+deploy/init_secrets.py: OK
+deploy/team.env.example: OK
+examples/offline.json: OK
+licenses/NotoSansSC-OFL.txt: OK
+licenses/THIRD-PARTY-NOTICES.txt: OK
+licenses/dependencies.tsv: OK
+migrations/postgres/001.sql: OK
+migrations/sqlite/001.sql: OK
+migrations/sqlite/002.sql: OK
+migrations/sqlite/003.sql: OK
+migrations/sqlite/004.sql: OK
+migrations/sqlite/005.sql: OK
+migrations/sqlite/006.sql: OK
+migrations/sqlite/007.sql: OK
+migrations/sqlite/008.sql: OK
+rust-toolchain.toml: OK
+PASS extracted Compose manifest including TLS
+2027-01-01T08:56:20+00:00

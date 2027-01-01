@@ -1,0 +1,128 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "machine": "x86_64",
+  "host_logical_cpus": 5,
+  "host_ram": 18882637824,
+  "cpu_max": "400000 100000",
+  "memory_max": "17179869184",
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "node": "v24.22.3",
+  "browser": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+  "commit": "369be8d17730ee2b4be8fe22927d830d9b1efc63",
+  "tracked_changes": false,
+  "started": "2027-01-01T08:36:42.077428+00:00",
+  "sample_ms": 50,
+  "fixture": {
+    "bytes": 680321024,
+    "counts": {
+      "component": 20000,
+      "edge": 300000,
+      "event_view": 20000,
+      "revision": 100000,
+      "search": 100000,
+      "task": 3000
+    },
+    "date": "2026-12-01T08:00:00+11:00",
+    "graph": [
+      120,
+      240
+    ],
+    "online": false,
+    "seed": 764203,
+    "workspace": "c6e12ecc-5c4d-52b6-9d66-8f49f73c82c2"
+  },
+  "results": {
+    "cold": {
+      "count": 20,
+      "median_ms": 716.879,
+      "p95_ms": 935.325,
+      "max_ms": 938.231,
+      "target_ms": 5000,
+      "max_rss_bytes": 791539712,
+      "passed": true
+    },
+    "search": {
+      "count": 100,
+      "median_ms": 66.665,
+      "p95_ms": 216.483,
+      "max_ms": 321.717,
+      "target_ms": 500,
+      "max_rss_bytes": 1038733312,
+      "passed": true
+    },
+    "detail": {
+      "count": 100,
+      "median_ms": 99.979,
+      "p95_ms": 104.826,
+      "max_ms": 133.606,
+      "target_ms": 350,
+      "max_rss_bytes": 953028608,
+      "passed": true
+    },
+    "graph": {
+      "count": 100,
+      "median_ms": 209.669,
+      "p95_ms": 336.858,
+      "max_ms": 430.261,
+      "target_ms": 2000,
+      "max_rss_bytes": 1528623104,
+      "passed": true
+    },
+    "bulk": {
+      "count": 20,
+      "median_ms": 6231.557,
+      "p95_ms": 6979.313,
+      "max_ms": 8170.705,
+      "target_ms": 90000,
+      "max_rss_bytes": 32665600,
+      "passed": true
+    },
+    "preview_ms": {
+      "count": 20,
+      "median_ms": 61.742,
+      "p95_ms": 76.608,
+      "max_ms": 166.569,
+      "target_ms": null,
+      "max_rss_bytes": 32665600,
+      "passed": null
+    },
+    "projection_ms": {
+      "count": 20,
+      "median_ms": 3399.262,
+      "p95_ms": 4190.74,
+      "max_ms": 4416.518,
+      "target_ms": null,
+      "max_rss_bytes": 32665600,
+      "passed": null
+    },
+    "excluding_projection_ms": {
+      "count": 20,
+      "median_ms": 2665.174,
+      "p95_ms": 3211.986,
+      "max_ms": 3754.187,
+      "target_ms": null,
+      "max_rss_bytes": 32665600,
+      "passed": null
+    },
+    "create": {
+      "count": 20,
+      "median_ms": 8.111,
+      "p95_ms": 13.251,
+      "max_ms": 17.921,
+      "target_ms": null,
+      "max_rss_bytes": 9482240,
+      "passed": null
+    },
+    "migrate": {
+      "count": 20,
+      "median_ms": 7.912,
+      "p95_ms": 18.994,
+      "max_ms": 30.44,
+      "target_ms": null,
+      "max_rss_bytes": 9482240,
+      "passed": null
+    }
+  },
+  "finished": "2027-01-01T08:40:45.133937+00:00"
+}

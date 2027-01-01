@@ -10,3 +10,7 @@
 licenses/* text eol=lf
 THIRD_PARTY.md text eol=lf
 examples/*.json text eol=lf
+*.mp4 binary
+# Retain byte-for-byte reports, including the final Markdown paragraph delimiter.
+docs/evidence/samples/** -text
+docs/evidence/samples/reports/*.md whitespace=-blank-at-eof

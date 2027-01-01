@@ -1,0 +1,158 @@
+Local candidate build, Debian 13 x86_64. Commit below. No native macOS or Windows host.
+npm ci / prettier / TypeScript / Vite / Tauri 2, NSIS 3.11 cross-build, 7-Zip inspection
+Commands and installation limitations in docs/build.md. Detached test directories only.
+Fri Jan  1 08:50:48 UTC 2027
+91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa
+rustc 1.94.0 (4a4ef493e 2026-03-02)
+v24.22.3
+11.19.1
+Windows x64 (GNU)
+
+> argus-desktop@7.0.0 tauri
+> tauri build --target x86_64-pc-windows-gnu --bundles nsis --ci
+
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> argus-desktop@7.0.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 1762 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.35 kB │ gzip:   0.26 kB
+dist/assets/index-uEwgxfBe.css   31.05 kB │ gzip:   7.99 kB
+dist/assets/index-DKjPHtAK.js   455.97 kB │ gzip: 148.84 kB
+✓ built in 2.35s
+   Compiling argus-application v7.0.0 (crates/application)
+   Compiling argus-desktop v7.0.0 (apps/desktop/src-tauri)
+    Finished `release` profile [optimized] target(s) in 1m 09s
+       Built application at: target/x86_64-pc-windows-gnu/release/argus-desktop.exe
+        Warn Cross-platform compilation is experimental and does not support all features. Please use a matching host system for full compatibility.
+        Warn Signing, by default, is only supported on Windows hosts, but you can specify a custom signing command in `bundler > windows > sign_command`, for now, skipping signing the installer...
+        Info Patching target/x86_64-pc-windows-gnu/release/argus-desktop.exe with bundle type information: nsis
+        Info Target: x64
+     Running makensis to produce target/x86_64-pc-windows-gnu/release/bundle/nsis/Argus_7.0.0_x64-setup.exe
+warning 5202: -OUTPUTCHARSET is disabled for non Win32 platforms.
+        Warn Signing, by default, is only supported on Windows hosts, but you can specify a custom signing command in `bundler > windows > sign_command`, for now, skipping signing the installer...
+    Finished 1 bundle at:
+        target/x86_64-pc-windows-gnu/release/bundle/nsis/Argus_7.0.0_x64-setup.exe (13.16 MiB)
+
+Linux x64 (WebKitGTK)
+
+> argus-desktop@7.0.0 tauri
+> tauri build --no-bundle --ci
+
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> argus-desktop@7.0.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 1762 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.35 kB │ gzip:   0.26 kB
+dist/assets/index-uEwgxfBe.css   31.05 kB │ gzip:   7.99 kB
+dist/assets/index-DKjPHtAK.js   455.97 kB │ gzip: 148.84 kB
+✓ built in 2.80s
+   Compiling argus-application v7.0.0 (crates/application)
+   Compiling argus-desktop v7.0.0 (apps/desktop/src-tauri)
+    Finished `release` profile [optimized] target(s) in 49.02s
+       Built application at: target/release/argus-desktop
+{
+  "bundle": "linux",
+  "network": "none",
+  "sha256": "4e87b35fb5bc9bc0ebbc5f1e5ef1230b9c5f7847903b2520b3f3a10ad95184ac",
+  "bytes": 34735096,
+  "webkit": "2.54.5-1~deb13u1",
+  "first": {
+    "arch": "x86_64",
+    "os": "linux",
+    "reopen": false,
+    "step": 9,
+    "version": "7.0.0"
+  },
+  "reopen": {
+    "arch": "x86_64",
+    "os": "linux",
+    "reopen": true,
+    "step": 9,
+    "version": "7.0.0"
+  },
+  "verified_counts": {
+    "revision": 5,
+    "component": 4,
+    "event_view": 1,
+    "task": 2,
+    "report": 1,
+    "artifact": 1
+  },
+  "schema": 8,
+  "pdf_sha256": "11a6f23f0226b6a8cf389be07a6687fdf76b2667dda1e229d0f0f2be376e3313",
+  "native_gui": "PASS",
+  "timestamp": "2027-01-01T08:54:06.740340+00:00",
+  "commit": "91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa",
+  "image": "sha256:dbf4250a80b1442bb86bad2631c5145177e3e922d729881ad95140f39079565e",
+  "tracked_changes": false,
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "node": "v24.22.3",
+  "installation": "Linux executable self-check only"
+}
+Windows package report
+{
+  "version": "7.0.0",
+  "identifier": "io.github.flamingoff.argus",
+  "checked_at": "2027-01-01T08:52:41.540453+00:00",
+  "commit": "91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa",
+  "tracked_changes": false,
+  "target": "x86_64-pc-windows-gnu",
+  "bundle": "nsis",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "name": "Argus_7.0.0_x64-setup.exe",
+  "bytes": 13794427,
+  "sha256": "f9c8bd3bf46c0f931d2d93448774a70142d0c9e349dd0ef9fe2bfd9968942d92",
+  "native_gui": "NOT_RUN",
+  "installation": "NOT_RUN",
+  "uninstall": "NOT_RUN",
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "node": "v24.22.3",
+  "bundled_notices": {
+    "licenses/NotoSansSC-OFL.txt": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded",
+    "licenses/THIRD-PARTY-NOTICES.txt": "c88a92c650157456750f0796b524589e6aa28722d06c38e2e35a6f42225a1a19",
+    "licenses/dependencies.tsv": "4160781549b8cdd10e821e7283d43aa96f2233bd31f13fd38e8c878340ef218d",
+    "THIRD_PARTY.md": "1cdd073a9c81dfdf57ff6a8ca7d66357a867e39c11b7a473be1d0989f952e774"
+  },
+  "stub": {
+    "arch": "x86",
+    "authenticode_directory": false,
+    "sha256": "f9c8bd3bf46c0f931d2d93448774a70142d0c9e349dd0ef9fe2bfd9968942d92",
+    "bytes": 13794427
+  },
+  "payload": {
+    "arch": "x86_64",
+    "authenticode_directory": false,
+    "sha256": "6698ca45abb5c74dea704c774b826c178a0ee9546a1c2c24804fb5cb45ff6ef5",
+    "bytes": 42682368
+  },
+  "packager_change": "Tauri bundle type UNK to NSS only",
+  "build_payload_sha256": "76ce1781fd1f735986300496158177fb9be447af6bc112e8899b8bf5b35a3db4",
+  "loader": "x64 dynamic",
+  "signature": "unsigned",
+  "inspection": "PASS"
+}
+Build batch finished
+Fri Jan  1 08:54:06 UTC 2027
+Delivered package byte counts and checksums
+artifacts/team/Argus-7.0.0-team-linux-amd64.zip 41111525
+artifacts/team/argus-team-7.0.0-linux-amd64.tar.gz 34405173
+artifacts/windows/Argus_7.0.0_x64-setup.exe 13794427
+artifacts/linux/Argus-7.0.0-linux-x64-test.tar.gz 15651019
+38138df1c6dc11f2e2d9623081a0f386d1e96a415c53ba34c8c6ef828b9b8828  artifacts/team/Argus-7.0.0-team-linux-amd64.zip
+305cbe1caa55c2cc2630f21a104829870025ea841837c28c5713da94bdab9b2d  artifacts/team/argus-team-7.0.0-linux-amd64.tar.gz
+f9c8bd3bf46c0f931d2d93448774a70142d0c9e349dd0ef9fe2bfd9968942d92  artifacts/windows/Argus_7.0.0_x64-setup.exe
+773c864c8238a9d8da641a6f3d20cdf2ccfedb3f4b94c5df093e7a1db9ff6483  artifacts/linux/Argus-7.0.0-linux-x64-test.tar.gz

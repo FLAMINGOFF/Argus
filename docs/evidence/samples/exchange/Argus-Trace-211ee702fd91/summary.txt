@@ -1,0 +1,26 @@
+Argus  /  TraceGraph  /  STIX 2.1
+
+调查摘要  ·  Investigation summary
+
+1. vendor  /  CEDAR-012
+[file:name = 'cedar-example.txt']
+2026-11-01T00:00:00.000000Z  –  2099-02-01T00:00:00.000000Z
+https://example.org/training/cedar-012
+d9fc4f4fbb661765fb3d4caa2b467205
+
+2. vendor  /  CEDAR-013
+[file:hashes.'SHA-256' = 'c57708c895f9b1ca395cbff203bcceeaffd58cd0adb5a97b842da2150d0d9724']
+2026-11-01T00:00:00.000000Z  –  2099-02-01T00:00:00.000000Z
+https://example.org/training/cedar-013
+9047e429990fd249dfbe11f9a6f7b791
+
+3. 跳过 / skipped  ·  advisory_only
+
+4. 跳过 / skipped  ·  unsupported_pattern
+
+5. 跳过 / skipped  ·  withdrawn
+
+6. 跳过 / skipped  ·  unverified
+
+纳入 / Included  2    跳过 / Skipped  4
+仅限核查，匹配结果需复核。 / Verify matches against the original sources.

@@ -1,0 +1,93 @@
+{
+  "at": "2026-12-29T03:40:00.000000Z",
+  "bytes": 1316,
+  "failed": 0,
+  "files": {
+    "indicators.json": "f34fcb91337e12427bdaeecaed75ec86098bb0a50701f2b12f96df870a6098fc",
+    "summary.txt": "17a78be8e4fed4947529169df8be77a0a8a2de84cf203e4837bfd1afd26d7724"
+  },
+  "fingerprint": "211ee702fd91ad13017f4685d3793e33e92d55a3721814d533eef1a3b607c1b9",
+  "format": "STIX 2.1",
+  "included": 2,
+  "records": [
+    {
+      "indicator": {
+        "confidence": 75,
+        "created": "2026-12-29T03:40:00.000000Z",
+        "external_references": [
+          {
+            "external_id": "CEDAR-012",
+            "source_name": "vendor",
+            "url": "https://example.org/training/cedar-012"
+          },
+          {
+            "external_id": "d9fc4f4fbb661765fb3d4caa2b467205",
+            "source_name": "Argus"
+          }
+        ],
+        "id": "indicator--f497f7df-88f3-5ddd-85fb-0508b47a276d",
+        "modified": "2026-12-29T03:40:00.000000Z",
+        "name": "CEDAR-012 · Argus",
+        "pattern": "[file:name = 'cedar-example.txt']",
+        "pattern_type": "stix",
+        "pattern_version": "2.1",
+        "spec_version": "2.1",
+        "type": "indicator",
+        "valid_from": "2026-11-01T00:00:00.000000Z",
+        "valid_until": "2099-02-01T00:00:00.000000Z"
+      },
+      "reason": "included",
+      "reference": "d9fc4f4fbb661765fb3d4caa2b467205"
+    },
+    {
+      "indicator": {
+        "created": "2026-12-29T03:40:00.000000Z",
+        "external_references": [
+          {
+            "external_id": "CEDAR-013",
+            "source_name": "vendor",
+            "url": "https://example.org/training/cedar-013"
+          },
+          {
+            "external_id": "9047e429990fd249dfbe11f9a6f7b791",
+            "source_name": "Argus"
+          }
+        ],
+        "id": "indicator--7a370ef9-d9e2-5c33-adc2-326a358e8eb0",
+        "modified": "2026-12-29T03:40:00.000000Z",
+        "name": "CEDAR-013 · Argus",
+        "pattern": "[file:hashes.'SHA-256' = 'c57708c895f9b1ca395cbff203bcceeaffd58cd0adb5a97b842da2150d0d9724']",
+        "pattern_type": "stix",
+        "pattern_version": "2.1",
+        "spec_version": "2.1",
+        "type": "indicator",
+        "valid_from": "2026-11-01T00:00:00.000000Z",
+        "valid_until": "2099-02-01T00:00:00.000000Z"
+      },
+      "reason": "included",
+      "reference": "9047e429990fd249dfbe11f9a6f7b791"
+    },
+    {
+      "indicator": null,
+      "reason": "advisory_only",
+      "reference": "fdcb71efeae330a30f61b6f610c72e23bc8719c0f799173b653484f08f306acc"
+    },
+    {
+      "indicator": null,
+      "reason": "unsupported_pattern",
+      "reference": "fe617135206087a40d0d1cc1ce79b771a01e47c4f661bf713b2bb33cedb31fc0"
+    },
+    {
+      "indicator": null,
+      "reason": "withdrawn",
+      "reference": "bd42c79d34ee93c67f85d00a2044fefd6e32d0bf701b5c1694f6c51b21f0ade0"
+    },
+    {
+      "indicator": null,
+      "reason": "unverified",
+      "reference": "09713e20663430cc5349e32ad750e9e0cb9c29b7e39493dc14fc7a772e6c0c4b"
+    }
+  ],
+  "retry": [],
+  "skipped": 4
+}

@@ -1,0 +1,9 @@
+{"adapter":"kev","checked_at":"2027-01-01T09:00:32.212514802Z","elapsed_ms":2,"error":"network","kind":"native_https","more_pages":false,"pass":false,"response":null,"state":"retry","stats":null}
+{"adapter":"epss","checked_at":"2027-01-01T09:00:32.226097387Z","elapsed_ms":5005,"error":"network","kind":"native_https","more_pages":false,"pass":false,"response":null,"state":"retry","stats":null}
+{"adapter":"ghsa","checked_at":"2027-01-01T09:00:37.240908764Z","elapsed_ms":1,"error":"network","kind":"native_https","more_pages":false,"pass":false,"response":null,"state":"retry","stats":null}
+{"adapter":"cve","checked_at":"2027-01-01T09:00:37.275615028Z","elapsed_ms":5006,"error":"network","kind":"native_https","more_pages":false,"pass":false,"response":null,"state":"retry","stats":null}
+{"adapter":"nvd","checked_at":"2027-01-01T09:00:42.300243794Z","elapsed_ms":1,"error":"network","kind":"native_https","more_pages":false,"pass":false,"response":null,"state":"retry","stats":null}
+{"adapter":"osv","checked_at":"2027-01-01T09:00:42.312401684Z","elapsed_ms":5008,"error":"network","kind":"native_https","more_pages":false,"pass":false,"response":null,"state":"retry","stats":null}
+{"adapter":"arxiv","checked_at":"2027-01-01T09:00:47.331182399Z","elapsed_ms":1,"error":"network","kind":"native_https","more_pages":false,"pass":false,"response":null,"state":"retry","stats":null}
+{"adapter":"rss","checked_at":"2027-01-01T09:00:47.344169066Z","elapsed_ms":5006,"error":"network","kind":"native_https","more_pages":false,"pass":false,"response":null,"state":"retry","stats":null}
+{"adapter":"atom","checked_at":"2027-01-01T09:00:52.360535563Z","elapsed_ms":2,"error":"network","kind":"native_https","more_pages":false,"pass":false,"response":null,"state":"retry","stats":null}

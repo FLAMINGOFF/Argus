@@ -1,8 +1,8 @@
 {
   "bundle": "linux",
   "network": "none",
-  "sha256": "485201909aeb637a8cc2f0891ca37ce2dcc53972f163b5a8e3d6b90f574b3240",
-  "bytes": 34698360,
+  "sha256": "4e87b35fb5bc9bc0ebbc5f1e5ef1230b9c5f7847903b2520b3f3a10ad95184ac",
+  "bytes": 34735096,
   "webkit": "2.54.5-1~deb13u1",
   "first": {
     "arch": "x86_64",
@@ -29,8 +29,8 @@
   "schema": 8,
   "pdf_sha256": "11a6f23f0226b6a8cf389be07a6687fdf76b2667dda1e229d0f0f2be376e3313",
   "native_gui": "PASS",
-  "timestamp": "2027-01-01T08:15:21.091412+00:00",
-  "commit": "b68ada988bdbdd3b7b5cf48988bb17d3e9feda92",
+  "timestamp": "2027-01-01T08:54:06.740340+00:00",
+  "commit": "91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa",
   "image": "sha256:dbf4250a80b1442bb86bad2631c5145177e3e922d729881ad95140f39079565e",
   "tracked_changes": false,
   "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",

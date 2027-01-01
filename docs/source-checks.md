@@ -33,3 +33,7 @@ cargo run -p argus-application --locked --example check_online -- --public-via-c
 - [受限直连](evidence/https-restricted.jsonl)中九个入口均未获得响应，程序保留重试状态。该受控 Linux 环境要求经管理的 HTTP 出口。
 - [环境出口响应](evidence/https-responses.jsonl)中 CISA KEV 1883 条、GitHub 100 条、Rust 项目发行版 Atom 10 条入库，均无隔离记录。EPSS、CVE、NVD、OSV、arXiv、CISA RSS 的域名不在该环境的放行范围，重试仍无响应。离线契约保留，不据此声称这些接口当前可用。
 - [早期响应解析](evidence/feed-online.jsonl)为另一轮将公开响应经标准输入交给 check_feed 的记录。和前两组分开看，不合并计数。
+
+### 候选复测
+
+2027-01-01 09:00 UTC，使用 91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa 重建检查程序。再次执行上述两个命令，并在受审查的执行环境中重试。结果未变。[应用直连](evidence/https-final-direct.jsonl)为 0/9，全部保持可重试状态。[固定公开地址经环境出口](evidence/https-final-curl.jsonl)为 3/9，KEV 1883、GHSA 100 和 Atom 10 条成功处理。两个命令均对未成功的入口返回非零总状态。在能访问相应公开服务的受信环境中，运行同一直接检查命令复核。费用、账户数据政策及组织额度无法通过这些公共信息源检查得到，需按实际供应商项目单独核实。

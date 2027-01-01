@@ -1,0 +1,97 @@
+{
+  "archived_at": "2026-12-29T03:40:00.000000Z",
+  "arxiv": "",
+  "authors": [
+    "Argus Example Studio"
+  ],
+  "card_sha256": "c2fbcc837e5415fc53b55c0e668ebb824410d9255cde1cd9efd5d956c89e76f5",
+  "digest": "8d806582189d94f971d9b2b3f068f0317e06a4fd9107141d770cd4496862ae07",
+  "doi": "",
+  "external_id": "url:d9d390ab18da9a4dd0fa6e8421579ad789a94d0979ee6c55f61b0e84ec260162",
+  "file": "Argus-Paper-8d806582189d94.pdf",
+  "observed_at": "2026-12-29T14:40:00+11:00",
+  "original_sha256": "ce54c37968e366d09823a96c01317b2054136f142ab01b485dfc7d09daf8b1fe",
+  "pages": [
+    {
+      "physical": 1,
+      "printed": "101"
+    },
+    {
+      "physical": 2,
+      "printed": "102"
+    }
+  ],
+  "passages": [
+    {
+      "end": 321,
+      "field": "question",
+      "page": 1,
+      "printed": "101",
+      "sha256": "6af2a1f6ab70833cc1c6767fed7afb87a6b14a405c462bcf2b2367fe36daaf8f",
+      "start": 208
+    },
+    {
+      "end": 481,
+      "field": "method",
+      "page": 1,
+      "printed": "101",
+      "sha256": "a8072665970fe488be37f6fa27308c0309d32e0b83146e16f4ba4c4b3ed3edef",
+      "start": 329
+    },
+    {
+      "end": 786,
+      "field": "dataset",
+      "page": 1,
+      "printed": "101",
+      "sha256": "a5d867d06258cf0ca8c2606e6fe91808449aa4a53368fd9a4e658486e8ec2840",
+      "start": 689
+    },
+    {
+      "end": 337,
+      "field": "conclusion",
+      "page": 2,
+      "printed": "102",
+      "sha256": "44ac86357feab6828087dcb316347de307c960acc7c2b939519022a2f53f9c7b",
+      "start": 201
+    },
+    {
+      "end": 1091,
+      "field": "scope",
+      "page": 1,
+      "printed": "101",
+      "sha256": "8198a0597a63f212a884999635ba8104c4c8aa8b5fc370d35feeb154116cb891",
+      "start": 983
+    },
+    {
+      "end": 872,
+      "field": "reproduction",
+      "page": 2,
+      "printed": "102",
+      "sha256": "436ca1a1be09af99479d725094276d5c88e6e08a0252c8ce6349fabdb498ead3",
+      "start": 748
+    },
+    {
+      "end": 734,
+      "field": "limitations",
+      "page": 2,
+      "printed": "102",
+      "sha256": "991ddfe74a70cf9aa542ace233c1f4027871a878b059f586964c873fa1f32370",
+      "start": 627
+    },
+    {
+      "end": 469,
+      "field": "practice",
+      "page": 2,
+      "printed": "102",
+      "sha256": "48bd77dcf8ac8d6a60a1f0735f5d265d0fb9ad0d53ab47f4c7d37261db54e065",
+      "start": 347
+    }
+  ],
+  "published_at": null,
+  "reference": "0790896615d152911a8164c636c96f20",
+  "schema": "argus.paper.v1",
+  "source": "research",
+  "title": "Time Windows for Cloud Change Reviews",
+  "url": "https://example.org/argus/cedar-study",
+  "version": "v2"
+}
