@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Argus SC-042 离线回放验收样例",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["fixture_version", "fictional", "advisory_id", "product", "timezone", "events", "checkpoints", "missing_version_case"],
+  "properties": {
+    "fixture_version": {"const": "1.0"},
+    "fictional": {"const": true},
+    "advisory_id": {"const": "SC-042"},
+    "product": {"const": "星橙云盘"},
+    "timezone": {"const": "Australia/Melbourne"},
+    "events": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "oneOf": [
+          {"$ref": "#/$defs/advisory"},
+          {"$ref": "#/$defs/reprint"},
+          {"$ref": "#/$defs/inventory"}
+        ]
+      }
+    },
+    "checkpoints": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {"$ref": "#/$defs/checkpoint"}
+    },
+    "missing_version_case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fork_after", "event", "checkpoint"],
+      "properties": {
+        "fork_after": {"const": "C3"},
+        "event": {"$ref": "#/$defs/inventory"},
+        "checkpoint": {"$ref": "#/$defs/checkpoint"}
+      }
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^2026-12-(28|29)T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9][+]11:00$"
+    },
+    "version": {"type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$"},
+    "installed": {"oneOf": [{"$ref": "#/$defs/version"}, {"type": "null"}]},
+    "official_id": {"enum": ["adv-v1", "adv-v2"]},
+    "inventory_id": {"enum": ["inv-1", "inv-2", "inv-unknown"]},
+    "advisory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "evidence_id", "observed_at", "published_at", "url", "revision", "text", "fixed"],
+      "properties": {
+        "kind": {"const": "advisory"},
+        "evidence_id": {"$ref": "#/$defs/official_id"},
+        "observed_at": {"$ref": "#/$defs/timestamp"},
+        "published_at": {"$ref": "#/$defs/timestamp"},
+        "url": {"const": "https://starorange.invalid/advisories/SC-042"},
+        "revision": {"enum": [1, 2]},
+        "text": {"type": "string", "minLength": 1},
+        "fixed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["macos", "windows"],
+          "properties": {
+            "macos": {"$ref": "#/$defs/version"},
+            "windows": {"$ref": "#/$defs/version"}
+          }
+        }
+      }
+    },
+    "reprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "evidence_id", "observed_at", "published_at", "url", "cites", "text"],
+      "properties": {
+        "kind": {"const": "reprint"},
+        "evidence_id": {"enum": ["copy-a", "copy-b", "copy-c"]},
+        "observed_at": {"$ref": "#/$defs/timestamp"},
+        "published_at": {"$ref": "#/$defs/timestamp"},
+        "url": {"type": "string", "pattern": "^https://news-[abc][.]invalid/SC-042$"},
+        "cites": {"const": "adv-v1"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "evidence_id", "observed_at", "versions"],
+      "properties": {
+        "kind": {"const": "inventory"},
+        "evidence_id": {"$ref": "#/$defs/inventory_id"},
+        "observed_at": {"$ref": "#/$defs/timestamp"},
+        "versions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["macos", "windows"],
+          "properties": {
+            "macos": {"$ref": "#/$defs/installed"},
+            "windows": {"$ref": "#/$defs/installed"}
+          }
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["installed", "fixed", "state"],
+      "properties": {
+        "installed": {"$ref": "#/$defs/installed"},
+        "fixed": {"$ref": "#/$defs/version"},
+        "state": {"enum": ["unaffected", "reopened", "verified", "needs_review"]}
+      },
+      "if": {"properties": {"installed": {"type": "null"}}},
+      "then": {"properties": {"state": {"const": "needs_review"}}}
+    },
+    "checkpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "as_of", "event_count", "official_revisions", "reprint_count", "independent_origins", "advisory_ref", "inventory_ref", "new_upgrade_alerts", "macos", "windows"],
+      "properties": {
+        "id": {"enum": ["C1", "C2", "C3", "C4", "M1"]},
+        "as_of": {"$ref": "#/$defs/timestamp"},
+        "event_count": {"const": 1},
+        "official_revisions": {"type": "integer", "minimum": 1, "maximum": 2},
+        "reprint_count": {"type": "integer", "minimum": 0, "maximum": 3},
+        "independent_origins": {"const": 1},
+        "advisory_ref": {"$ref": "#/$defs/official_id"},
+        "inventory_ref": {"$ref": "#/$defs/inventory_id"},
+        "new_upgrade_alerts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["macos", "windows"]}
+        },
+        "macos": {"$ref": "#/$defs/result"},
+        "windows": {"$ref": "#/$defs/result"}
+      }
+    }
+  }
+}

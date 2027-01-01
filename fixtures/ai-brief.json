@@ -1,0 +1,22 @@
+{
+  "advisory_id": "SC-042",
+  "as_of": "2026-12-29T08:30:00+11:00",
+  "locale": "zh-CN",
+  "claims": [
+    {
+      "kind": "change",
+      "text": "厂商把 macOS 客户端的修复版本由 4.8.3 修订为 4.8.4。",
+      "evidence_refs": ["adv-v1", "adv-v2"]
+    },
+    {
+      "kind": "fact",
+      "text": "Windows 客户端的修复版本仍为 4.8.3。",
+      "evidence_refs": ["adv-v1", "adv-v2"]
+    },
+    {
+      "kind": "uncertainty",
+      "text": "两版公告均未提供本地设备受影响或发生入侵的证据。",
+      "evidence_refs": ["adv-v1", "adv-v2"]
+    }
+  ]
+}
