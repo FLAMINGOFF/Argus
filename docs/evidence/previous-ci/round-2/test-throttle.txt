@@ -1,0 +1,51 @@
+2027-01-01T09:28:39+00:00
+test_contributors (test_identity.Gate.test_contributors) ... ok
+test_history (test_identity.Gate.test_history) ... ok
+test_staging (test_identity.Gate.test_staging) ... ok
+test_trailers (test_identity.Gate.test_trailers) ... ok
+test_workflow (test_identity.Gate.test_workflow) ... ok
+test_cached_statistics_refresh_and_full_mapping (test_identity.RemoteGate.test_cached_statistics_refresh_and_full_mapping) ... ok
+test_extra_identity_blocks_even_if_following_response_is_clean (test_identity.RemoteGate.test_extra_identity_blocks_even_if_following_response_is_clean) ... ok
+test_local_account_override (test_identity.RemoteGate.test_local_account_override) ... ok
+test_missing_push_or_unmapped_commit_stops_remote_work_only (test_identity.RemoteGate.test_missing_push_or_unmapped_commit_stops_remote_work_only) ... ok
+test_pending_cache_is_bounded (test_identity.RemoteGate.test_pending_cache_is_bounded) ... ok
+test_unmerged_is_not_delivery (test_identity.RemoteGate.test_unmerged_is_not_delivery) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.048s
+
+OK
+    Finished `dev` profile [unoptimized] target(s) in 1.58s
+Checking formatting...
+All matched files use Prettier code style!
+
+> argus-desktop@7.0.0 test:installation
+> node tests/installation.mjs
+
+    Finished `dev` profile [unoptimized] target(s) in 0.22s
+PASS native installation script, first open and reopen with delayed report index and detail over real application IPC.
+
+> argus-desktop@7.0.0 test:installation
+> node tests/installation.mjs
+
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+PASS native installation script, first open and reopen with delayed report index and detail over real application IPC.
+
+> argus-desktop@7.0.0 test:installation
+> node tests/installation.mjs
+
+    Finished `dev` profile [unoptimized] target(s) in 0.22s
+PASS native installation script, first open and reopen with delayed report index and detail over real application IPC.
+
+> argus-desktop@7.0.0 test:installation
+> node tests/installation.mjs
+
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+PASS native installation script, first open and reopen with delayed report index and detail over real application IPC.
+
+> argus-desktop@7.0.0 test:installation
+> node tests/installation.mjs
+
+    Finished `dev` profile [unoptimized] target(s) in 0.65s
+PASS native installation script, first open and reopen with delayed report index and detail over real application IPC.
+2027-01-01T09:28:56+00:00

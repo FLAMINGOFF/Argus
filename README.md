@@ -55,10 +55,11 @@ cargo test --locked --workspace
 
 ## 发布资料
 
-7.0.0 的包类型、签名、安装验证与未完成项分别记录。测试包只适合受控环境。使用前核对交付清单的 SHA-256。应用未启用静默更新，不代你开通任何付费服务。
+7.0.0 已在 [macOS Apple Silicon](docs/evidence/native-aarch64-apple-darwin.json) 和 [Windows x64](docs/evidence/native-x86_64-pc-windows-msvc.json) 上完成原生试装、重开和卸载测试。macOS 应用为临时签名，未作 Developer ID 签名和公证。Windows 安装包未签名。测试包只适合受控环境。使用前核对[交付清单](docs/DELIVERY.md)的 SHA-256。应用未启用静默更新，不代你开通任何付费服务。
 
 - [数据处理、备份和回退](docs/data.md) · [接口](docs/api.md) · [已知限制](docs/limits.md) · [更新记录](CHANGELOG.md)
 - [需求映射](docs/requirements.md) · [性能及原始样本](docs/performance.md) · [验收矩阵](acceptance/verification.csv) · [实施记录](PROGRESS.md)
+- [验证手册](docs/testing.md) · [公开来源实测](docs/source-checks.md) · [本机模型实测](docs/inference.md)
 - [第三方许可和来源](THIRD_PARTY.md) · [依赖版本与完整性](licenses/dependencies.tsv) · [第三方声明](licenses/THIRD-PARTY-NOTICES.txt)
 
 [原始设计](Argus-Design-zh-CN.md)与[交接说明](START_HERE.md)保留了实施前的范围。核对实际功能和验证状态请使用本页与验收记录。

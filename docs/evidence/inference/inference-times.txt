@@ -1,0 +1,27 @@
+0.04.801.632 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+0.04.808.144 I srv  server_run_i: model loaded
+0.17.062.637 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.24.415.680 I slot print_timing: id  0 | task 0 |       total time =    7352.90 ms /   661 tokens
+0.24.415.787 I slot      release: id  0 | task 0 | stop processing: n_tokens = 660, truncated = 0
+0.26.112.791 I slot launch_slot_: id  0 | task 153 | processing task, is_child = 0
+0.32.497.245 I slot print_timing: id  0 | task 153 |       total time =    6384.39 ms /   539 tokens
+0.32.497.314 I slot      release: id  0 | task 153 | stop processing: n_tokens = 648, truncated = 0
+0.33.676.942 I slot launch_slot_: id  0 | task 325 | processing task, is_child = 0
+0.41.025.456 I slot print_timing: id  0 | task 325 |       total time =    7348.45 ms /   552 tokens
+0.41.025.525 I slot      release: id  0 | task 325 | stop processing: n_tokens = 661, truncated = 0
+0.42.255.585 I slot launch_slot_: id  0 | task 524 | processing task, is_child = 0
+0.48.245.238 I slot print_timing: id  0 | task 524 |       total time =    5989.58 ms /   561 tokens
+0.48.245.312 I slot      release: id  0 | task 524 | stop processing: n_tokens = 670, truncated = 0
+0.51.202.306 I slot launch_slot_: id  0 | task 673 | processing task, is_child = 0
+0.57.227.292 I slot print_timing: id  0 | task 673 |       total time =    6024.91 ms /   575 tokens
+0.57.227.392 I slot      release: id  0 | task 673 | stop processing: n_tokens = 770, truncated = 0
+0.57.773.834 I slot launch_slot_: id  0 | task 827 | processing task, is_child = 0
+1.04.133.429 I slot print_timing: id  0 | task 827 |       total time =    6359.47 ms /   564 tokens
+1.04.133.558 I slot      release: id  0 | task 827 | stop processing: n_tokens = 728, truncated = 0
+1.05.195.635 I slot launch_slot_: id  0 | task 970 | processing task, is_child = 0
+1.10.950.257 I slot print_timing: id  0 | task 970 |       total time =    5754.54 ms /   605 tokens
+1.10.950.354 I slot      release: id  0 | task 970 | stop processing: n_tokens = 714, truncated = 0
+1.12.235.580 I slot launch_slot_: id  0 | task 1113 | processing task, is_child = 0
+1.18.645.893 I slot print_timing: id  0 | task 1113 |       total time =    6410.24 ms /   570 tokens
+1.18.647.730 I slot      release: id  0 | task 1113 | stop processing: n_tokens = 769, truncated = 0
+1.33.239.305 I srv    operator(): operator(): cleaning up before exit...

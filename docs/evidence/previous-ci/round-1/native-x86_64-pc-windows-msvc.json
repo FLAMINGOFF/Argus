@@ -1,0 +1,65 @@
+{
+  "version": "7.0.0",
+  "identifier": "io.github.flamingoff.argus",
+  "checked_at": "2027-01-01T09:15:35.220026+00:00",
+  "commit": "36a31623bc46179a3553afe6fc7ba1788413122b",
+  "tracked_changes": false,
+  "target": "x86_64-pc-windows-msvc",
+  "bundle": "nsis",
+  "os": "Windows-2025Server-10.0.26100-SP0",
+  "name": "Argus_7.0.0_x64-setup.exe",
+  "bytes": 11171290,
+  "sha256": "eedfa1cbba5fddbff5dd3ed171fe2d5b5c51df8f0018e3375d3519b468214702",
+  "native_gui": "PASS",
+  "installation": "currentUser, Chinese and space path",
+  "uninstall": "PASS, unrelated file and app data retained",
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "node": "v24.24.0",
+  "bundled_notices": {
+    "licenses/NotoSansSC-OFL.txt": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded",
+    "licenses/THIRD-PARTY-NOTICES.txt": "c88a92c650157456750f0796b524589e6aa28722d06c38e2e35a6f42225a1a19",
+    "licenses/dependencies.tsv": "4160781549b8cdd10e821e7283d43aa96f2233bd31f13fd38e8c878340ef218d",
+    "THIRD_PARTY.md": "1cdd073a9c81dfdf57ff6a8ca7d66357a867e39c11b7a473be1d0989f952e774"
+  },
+  "stub": {
+    "arch": "x86",
+    "authenticode_directory": false,
+    "sha256": "eedfa1cbba5fddbff5dd3ed171fe2d5b5c51df8f0018e3375d3519b468214702",
+    "bytes": 11171290
+  },
+  "payload": {
+    "arch": "x86_64",
+    "authenticode_directory": false,
+    "sha256": "fd6dbb970803dde9a988eb605e21a4650a180fe6fffa891eef258d0347174091",
+    "bytes": 35286016
+  },
+  "packager_change": "Tauri bundle type UNK to NSS only",
+  "build_payload_sha256": "3e27997131a5fd3c16f284988864f7c42b7fec040e879d412634c2bf103b6cb6",
+  "loader": "no separate DLL",
+  "signature": "unsigned",
+  "first": {
+    "arch": "x86_64",
+    "os": "windows",
+    "reopen": false,
+    "step": 9,
+    "version": "7.0.0"
+  },
+  "reopen": {
+    "arch": "x86_64",
+    "os": "windows",
+    "reopen": true,
+    "step": 9,
+    "version": "7.0.0"
+  },
+  "verified_counts": {
+    "revision": 5,
+    "component": 4,
+    "event_view": 1,
+    "task": 2,
+    "report": 1,
+    "artifact": 1
+  },
+  "schema": 8,
+  "pdf_sha256": "11a6f23f0226b6a8cf389be07a6687fdf76b2667dda1e229d0f0f2be376e3313",
+  "inspection": "PASS"
+}

@@ -3,23 +3,30 @@ BuildKit temporary Cargo CA, read-only root filesystem, non-root API
 Timestamps UTC, commit, license checks, image ID / architecture / UID:GID / bytes
 Service status, app role (superuser / create DB / create role / replication), migration verify
 HTTP and certificate-verified HTTPS health, unauthenticated HTTPS events, API notice, saved image
-Fri Jan  1 08:50:49 UTC 2027
-91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa
-licenses/THIRD-PARTY-NOTICES.txt: OK
-licenses/dependencies.tsv: OK
-licenses/NotoSansSC-OFL.txt: OK
-THIRD_PARTY.md: OK
-sha256:0f8be9ca34ddc1e0c48c790962c6b4fe3fca6687f8d498a15b9e3e299d4c21e1 linux/amd64 10001:10001 90503408
-Fri Jan  1 08:52:38 UTC 2027
+2027-01-01T11:00:54+00:00
+4c46eb103bd738f832ffbf0a178e11f1c7408bbd
+sha256:235ed0eb301db3c010a58bc4b493f2aeca4a065aca6de70540fe8ef5dd577c02 linux/amd64 10001:10001 90504232
+8a6451b7a8190a589943f7db4b682ebbdf28017eca983dd113812209e86752be Argus-7.0.0-team-linux-amd64.zip 41120377
 api running healthy 0
 db running healthy 0
 migrate exited  0
 tls running  0
 argus|f|f|f|f
-{"counts":{"audit":1,"component":0,"decision":0,"member":1,"meta":1,"note":0,"report":0,"report_ref":0,"revision":0,"source":0,"task":0,"workspace":1},"schema":1,"sha256":"e9355553fef4a4eba45ad1be7bfa7a39860f5d4bff52f3aefa5adb0ca09fc973"}
+{"counts":{"audit":1,"component":0,"decision":0,"member":1,"meta":1,"note":0,"report":0,"report_ref":0,"revision":0,"source":0,"task":0,"workspace":1},"schema":1,"sha256":"6f56a49c6ebd56491a8208d99dfa15e034e2139470e2513dbc80055ea95869e4"}
 {"schema":1,"status":"ok","version":"7.0.0"}
 {"schema":1,"status":"ok","version":"7.0.0"}
-{"code":"login_required","message_key":"errors.login_required","retryable":false,"trace_id":"5f6ec136-f0e1-4a84-8b38-a7054935688c"}
+strict-transport-security: max-age=31536000
+{"code":"login_required","message_key":"errors.login_required","retryable":false,"trace_id":"f1ab6959-4964-4aaa-821b-c4489f27909d"}
 401
-c88a92c650157456750f0796b524589e6aa28722d06c38e2e35a6f42225a1a19  /usr/share/doc/argus/licenses/THIRD-PARTY-NOTICES.txt
-305cbe1caa55c2cc2630f21a104829870025ea841837c28c5713da94bdab9b2d  artifacts/team/argus-team-7.0.0-linux-amd64.tar.gz
+licenses/THIRD-PARTY-NOTICES.txt: OK
+licenses/dependencies.tsv: OK
+licenses/NotoSansSC-OFL.txt: OK
+THIRD_PARTY.md: OK
+backup 545530f911c34937f9658513dfb1e25f7d06d8e1378a29f1699f74a8011922bd
+restore-empty 545530f911c34937f9658513dfb1e25f7d06d8e1378a29f1699f74a8011922bd
+PASS restoring into a non-empty database is refused
+{"counts":{"audit":1,"component":0,"decision":0,"member":1,"meta":1,"note":0,"report":0,"report_ref":0,"revision":0,"source":0,"task":0,"workspace":1},"schema":1,"sha256":"6f56a49c6ebd56491a8208d99dfa15e034e2139470e2513dbc80055ea95869e4"}
+PASS backup + isolated restore, exact inventory, audit, checksum and health match
+9c97e5b5d6af687106145556e14d4f514a67f095c7c2809002094add80b88b48  artifacts/team/argus-team-7.0.0-linux-amd64.tar.gz
+8a6451b7a8190a589943f7db4b682ebbdf28017eca983dd113812209e86752be  artifacts/team/Argus-7.0.0-team-linux-amd64.zip
+2027-01-01T11:03:11+00:00

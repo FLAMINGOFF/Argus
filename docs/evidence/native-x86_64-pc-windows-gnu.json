@@ -1,15 +1,15 @@
 {
   "version": "7.0.0",
   "identifier": "io.github.flamingoff.argus",
-  "checked_at": "2027-01-01T08:52:41.540453+00:00",
-  "commit": "91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa",
+  "checked_at": "2027-01-01T09:13:49.339301+00:00",
+  "commit": "8c4bdcd77060a6dd7e9b7036a8936a52f2843a9b",
   "tracked_changes": false,
   "target": "x86_64-pc-windows-gnu",
   "bundle": "nsis",
   "os": "Linux-6.18.64-x86_64-with-glibc2.41",
   "name": "Argus_7.0.0_x64-setup.exe",
-  "bytes": 13794427,
-  "sha256": "f9c8bd3bf46c0f931d2d93448774a70142d0c9e349dd0ef9fe2bfd9968942d92",
+  "bytes": 13796285,
+  "sha256": "4b1252b8563ac67124647b8b1e7db3b119be79d3d61c287f9f7cd286b3b2f64d",
   "native_gui": "NOT_RUN",
   "installation": "NOT_RUN",
   "uninstall": "NOT_RUN",
@@ -24,17 +24,17 @@
   "stub": {
     "arch": "x86",
     "authenticode_directory": false,
-    "sha256": "f9c8bd3bf46c0f931d2d93448774a70142d0c9e349dd0ef9fe2bfd9968942d92",
-    "bytes": 13794427
+    "sha256": "4b1252b8563ac67124647b8b1e7db3b119be79d3d61c287f9f7cd286b3b2f64d",
+    "bytes": 13796285
   },
   "payload": {
     "arch": "x86_64",
     "authenticode_directory": false,
-    "sha256": "6698ca45abb5c74dea704c774b826c178a0ee9546a1c2c24804fb5cb45ff6ef5",
-    "bytes": 42682368
+    "sha256": "e7f24855ac8f60f55cc577446bd80d3fc3b6726f0406c6f84f1033925767ae33",
+    "bytes": 42689024
   },
   "packager_change": "Tauri bundle type UNK to NSS only",
-  "build_payload_sha256": "76ce1781fd1f735986300496158177fb9be447af6bc112e8899b8bf5b35a3db4",
+  "build_payload_sha256": "ada56f869daed87f52ebfe7c069b868b53afa8005baa1b0b88240446bb74644f",
   "loader": "x64 dynamic",
   "signature": "unsigned",
   "inspection": "PASS"

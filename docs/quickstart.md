@@ -4,7 +4,7 @@ Use Argus to find what changed in an advisory and compare each supported platfor
 
 ## Open the demo
 
-Use a build from a trusted source. Check the package hash and the platform test record before installation. An unsigned test build belongs on an isolated evaluation machine. Follow the operating system's trust policy.
+Use a build from a trusted source. Check the package hash and the platform test record before installation. These are evaluation builds. The Windows installer is unsigned and the Apple Silicon application uses an ad hoc signature without Developer ID or notarization. Use an isolated evaluation machine and follow the operating system's trust policy.
 
 - On Windows x64, run the NSIS installer for your user account. The application needs Microsoft Edge WebView2 Runtime. Install the runtime first for an offline evaluation.
 - On Apple Silicon, use an arm64 DMG built on macOS. Copy Argus.app to Applications and launch it from there. See the [build and installation checks](build.md) for the current verification scope.

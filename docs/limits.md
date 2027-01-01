@@ -6,10 +6,11 @@
 
 ## 安装和升级
 
-- [GNU 交叉包](evidence/native-x86_64-pc-windows-gnu.json)是未签名的 Windows x64 测试包。已检查 NSIS 内容、应用与加载器架构、许可和构建对应关系。解包成功不能证明 Windows 系统的登录、凭据、路径、升级和卸载行为。
-- [Linux 断网自检](evidence/native-linux-container.json)使用真实 Tauri WebView 与独立用户资料，验证首启和重启。Windows 与 Apple Silicon 的原生记录须单独核对。本机交叉构建环境没有 Windows、macOS、Developer ID、公证或 Authenticode 签名材料。测试构建不得作为签名正式发行版。复验命令见[原生检查](build.md)。
+- [Windows MSVC 安装程序](evidence/native-x86_64-pc-windows-msvc.json)在 Windows Server 2025 的当前用户范围试装，路径含中文和空格。没有 Authenticode 签名。依赖系统的 WebView2。测试包括启动、重开、导出、卸载后保留资料与无关文件。早期的 [GNU 交叉包](evidence/native-x86_64-pc-windows-gnu.json)只用于结构核对。
+- [Apple Silicon DMG](evidence/native-aarch64-apple-darwin.json)在 macOS 15 上只读挂载，通过严格的应用包签名完整性检查。使用临时签名，没有 Developer ID 签名，未提交公证，未附公证票据。试装在临时目录，不能推断受管理系统或 Gatekeeper 会放行。
+- 两端原生试装关闭了应用联网与模型，运行器有网络。另以真实 Tauri WebView 在无外网网卡的 [Linux 容器](evidence/native-linux-container.json)中首启与重开。自检覆盖合成资料和固定的导出路径，未用真实密钥、原生文件选择器或生产身份。复验命令见[原生检查](build.md)。
 - 旧结构验收从合成的 SQLite 5 和 7 副本开始，检查升级及失败回退。原始仓库未提供已分发旧版安装程序或真实旧用户库。尚未执行客户现场的就地升级。
-- [容量测量](performance.md)使用受控 Linux、Chromium 和 release 应用核心。平台原生 WebView、系统输入法、读屏软件及不同显卡的完整组合需单独验证。
+- [容量测量](performance.md)使用各平台 Chromium 和 release 应用核心。平台原生 WebView、系统输入法、读屏软件及不同显卡的完整组合需单独验证。
 
 ## 来源、判断和处置
 
@@ -21,7 +22,7 @@
 
 ## 模型、文档与外部项目
 
-- 本机 HTTP 模型服务与云端分支使用受控响应进行契约和故障测试。未使用真实收费服务、用户项目凭据或已部署大模型来测质量。真实模型的可用性、语义质量和价格需在获准的组织账户中单独确认。[预算机制](decisions/003-models.md)限制本应用发起的请求，供应商账单是结算依据。
+- [本机实测](inference.md)在 llama.cpp 上使用 Qwen3 0.6B。8 次生成中 1 次被隔离，7 次通过校验。该样本无法衡量通用语义准确率。三类适配器、云端分支和故障使用可控响应校验。未发起收费调用或使用用户项目，未验证生产账户、实时价格及 Apple MLX、oMLX、Ollama 原生进程。[预算机制](decisions/003-models.md)限制本应用发起的请求，供应商账单是结算依据。
 - PDF 提取针对允许读取的文字层文档，上限 500 页、20 万对象、抽取文本 200 万字节，子进程设有超时。加密文档、扫描图像、特殊字体和复杂多栏可能无法识别。没有 OCR。请核对打印页、物理页、段落和原件。子进程隔离故障，不能取代操作系统安全沙箱。
 - DOCX 在 LibreOffice 上做了渲染检查。其他阅读器的字体和分页可能变化。PDF 内嵌字体子集，无法覆盖所有稀有文字。发布前检查输出与当前授权。
 - TraceGraph 7.0.0 已通过其实际读取模块和 CLI 导入虚构的两个单值指标。未更改目标仓库或操作真实案件。Aether 核实了公开的文件夹协议、PDF 与旁车索引，尚未在 Aether macOS 应用内打开。[交换说明](decisions/006-exchange.md)列出版本、支持字段和初次使用步骤。

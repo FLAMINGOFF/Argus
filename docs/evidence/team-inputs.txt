@@ -1,0 +1,11 @@
+2027-01-01T11:03:19+00:00
+4c46eb103bd738f832ffbf0a178e11f1c7408bbd
+Argus Team 7.0.0 | linux/amd64
+Git 4c46eb103bd738f832ffbf0a178e11f1c7408bbd
+Image argus-team:7.0.0 sha256:235ed0eb301db3c010a58bc4b493f2aeca4a065aca6de70540fe8ef5dd577c02
+Read deploy/README.md before installation. PostgreSQL and Caddy are separate images.
+Verify this ZIP against the separately supplied release checksum first.
+PASS 79 Git build and deployment inputs match the image commit and checkout byte for byte
+PASS 6 Docker layers, non-root identity and entrypoint, 81 checksums, 82 ZIP entries
+ZIP SHA-256 8a6451b7a8190a589943f7db4b682ebbdf28017eca983dd113812209e86752be
+2027-01-01T11:03:22+00:00

@@ -1,8 +1,7 @@
-2027-01-01T08:56:17+00:00
-Build commit 91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa
-Verified argus-team:7.0.0 sha256:0f8be9ca34ddc1e0c48c790962c6b4fe3fca6687f8d498a15b9e3e299d4c21e1 6 layers
-Verified 81 deployment files
-38138df1c6dc11f2e2d9623081a0f386d1e96a415c53ba34c8c6ef828b9b8828 Argus-7.0.0-team-linux-amd64.zip 41111525
+Build commit 4c46eb103bd738f832ffbf0a178e11f1c7408bbd
+Verified argus-team:7.0.0 sha256:235ed0eb301db3c010a58bc4b493f2aeca4a065aca6de70540fe8ef5dd577c02 6 layers
+Verified 82 deployment files
+8a6451b7a8190a589943f7db4b682ebbdf28017eca983dd113812209e86752be Argus-7.0.0-team-linux-amd64.zip 41120377
 .dockerignore: OK
 BUILD.txt: OK
 Cargo.lock: OK
@@ -52,6 +51,7 @@ crates/application/src/recovery.rs: OK
 crates/application/src/reports.rs: OK
 crates/application/src/research.rs: OK
 crates/application/src/review.rs: OK
+crates/application/src/sessions.rs: OK
 crates/application/src/sources.rs: OK
 crates/application/src/store.rs: OK
 crates/application/src/team_client.rs: OK
@@ -84,4 +84,3 @@ migrations/sqlite/007.sql: OK
 migrations/sqlite/008.sql: OK
 rust-toolchain.toml: OK
 PASS extracted Compose manifest including TLS
-2027-01-01T08:56:20+00:00

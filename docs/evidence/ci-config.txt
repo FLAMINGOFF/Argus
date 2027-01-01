@@ -1,12 +1,15 @@
-2027-01-01T09:04:02+00:00
-38d3c372f2cb0e013b19e95cd460e2de38ad2cf30dd6c9b399606cdf68c3b222  .github/workflows/verify.yml
+2027-01-01T10:57:59+00:00
+4c46eb103bd738f832ffbf0a178e11f1c7408bbd
+e0cc7e34e5ae8e3478d6df3cd5530975139184d77dcafff45d0d1dd074407921  .github/workflows/capacity.yml
+83c75421d25be8b6e9692c2f86f1c7e39af742b11770e2cdb8208e1f25720518  .github/workflows/verify.yml
 1.7.12
 installed by downloading from release page
 built with go1.26.1 compiler for linux/amd64
-PASS actionlint
-PASS identity guard, contents read, no repository write step
+PASS actionlint both workflows
+PASS capacity.yml contents read, credentials discarded, no repository write step
+PASS verify.yml contents read, credentials discarded, no repository write step
 actions/checkout d23441a48e516b6c34aea4fa41551a30e30af803 2026-07-16T19:43:33Z
 actions/setup-node 249970729cb0ef3589644e2896645e5dc5ba9c38 2026-07-14T02:48:03Z
 actions/setup-python ece7cb06caefa5fff74198d8649806c4678c61a1 2026-06-23T18:01:57Z
 actions/upload-artifact b7c566a772e6b6bfb58ed0dc250532a479d7789f 2025-12-12T17:58:04Z
-2027-01-01T09:04:04+00:00
+2027-01-01T10:58:00+00:00

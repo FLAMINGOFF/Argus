@@ -1,0 +1,287 @@
+{
+  "id": 53125552492,
+  "name": "Measure offline workloads",
+  "path": ".github/workflows/capacity.yml",
+  "event": "push",
+  "html_url": "https://github.com/FLAMINGOFF/Argus/actions/runs/53125552492",
+  "status": "completed",
+  "conclusion": "success",
+  "head_branch": "main",
+  "head_sha": "c45c125bb79ed2e8732a0c739c2b7f6452bd69f1",
+  "run_attempt": 1,
+  "run_started_at": "2027-01-01T10:27:10Z",
+  "updated_at": "2027-01-01T10:54:38Z",
+  "jobs": [
+    {
+      "id": 164510269492,
+      "name": "offline (macos-15)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/FLAMINGOFF/Argus/actions/runs/53125552492/job/164510269492",
+      "started_at": "2027-01-01T10:27:39Z",
+      "completed_at": "2027-01-01T10:39:19Z",
+      "labels": [
+        "macos-15"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:39Z",
+          "completed_at": "2027-01-01T10:27:40Z"
+        },
+        {
+          "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:40Z",
+          "completed_at": "2027-01-01T10:27:44Z"
+        },
+        {
+          "name": "Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:44Z",
+          "completed_at": "2027-01-01T10:27:45Z"
+        },
+        {
+          "name": "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:45Z",
+          "completed_at": "2027-01-01T10:27:45Z"
+        },
+        {
+          "name": "Install measurement dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:45Z",
+          "completed_at": "2027-01-01T10:28:02Z"
+        },
+        {
+          "name": "Build release UI",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:28:02Z",
+          "completed_at": "2027-01-01T10:28:11Z"
+        },
+        {
+          "name": "Isolate Apple Silicon Rust components",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:28:11Z",
+          "completed_at": "2027-01-01T10:28:11Z"
+        },
+        {
+          "name": "Build release IPC and fixture generator",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:28:11Z",
+          "completed_at": "2027-01-01T10:32:07Z"
+        },
+        {
+          "name": "Run all scenarios and enforce the documented thresholds",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:32:07Z",
+          "completed_at": "2027-01-01T10:39:12Z"
+        },
+        {
+          "name": "Recompute the sample mix and results from disk",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:39:12Z",
+          "completed_at": "2027-01-01T10:39:13Z"
+        },
+        {
+          "name": "Check tracked files",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:39:13Z",
+          "completed_at": "2027-01-01T10:39:13Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:39:13Z",
+          "completed_at": "2027-01-01T10:39:14Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:39:14Z",
+          "completed_at": "2027-01-01T10:39:14Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:39:14Z",
+          "completed_at": "2027-01-01T10:39:14Z"
+        },
+        {
+          "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:39:14Z",
+          "completed_at": "2027-01-01T10:39:14Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:39:14Z",
+          "completed_at": "2027-01-01T10:39:18Z"
+        }
+      ]
+    },
+    {
+      "id": 164510269692,
+      "name": "offline (windows-2025)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/FLAMINGOFF/Argus/actions/runs/53125552492/job/164510269692",
+      "started_at": "2027-01-01T10:27:13Z",
+      "completed_at": "2027-01-01T10:54:38Z",
+      "labels": [
+        "windows-2025"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:13Z",
+          "completed_at": "2027-01-01T10:27:14Z"
+        },
+        {
+          "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:15Z",
+          "completed_at": "2027-01-01T10:27:23Z"
+        },
+        {
+          "name": "Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:23Z",
+          "completed_at": "2027-01-01T10:27:27Z"
+        },
+        {
+          "name": "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:27Z",
+          "completed_at": "2027-01-01T10:27:27Z"
+        },
+        {
+          "name": "Install measurement dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:27Z",
+          "completed_at": "2027-01-01T10:27:53Z"
+        },
+        {
+          "name": "Build release UI",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:27:53Z",
+          "completed_at": "2027-01-01T10:28:01Z"
+        },
+        {
+          "name": "Isolate Apple Silicon Rust components",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2027-01-01T10:28:01Z",
+          "completed_at": "2027-01-01T10:28:01Z"
+        },
+        {
+          "name": "Build release IPC and fixture generator",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:28:01Z",
+          "completed_at": "2027-01-01T10:33:43Z"
+        },
+        {
+          "name": "Run all scenarios and enforce the documented thresholds",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:33:43Z",
+          "completed_at": "2027-01-01T10:54:32Z"
+        },
+        {
+          "name": "Recompute the sample mix and results from disk",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:54:32Z",
+          "completed_at": "2027-01-01T10:54:32Z"
+        },
+        {
+          "name": "Check tracked files",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:54:32Z",
+          "completed_at": "2027-01-01T10:54:33Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:54:33Z",
+          "completed_at": "2027-01-01T10:54:34Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:54:34Z",
+          "completed_at": "2027-01-01T10:54:34Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:54:34Z",
+          "completed_at": "2027-01-01T10:54:34Z"
+        },
+        {
+          "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:54:34Z",
+          "completed_at": "2027-01-01T10:54:37Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:54:37Z",
+          "completed_at": "2027-01-01T10:54:37Z"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 18396878521,
+      "name": "Argus-capacity-windows-2025-c45c125bb79ed2e8732a0c739c2b7f6452bd69f1",
+      "size_in_bytes": 130155,
+      "digest": "sha256:80eb0d31a35e8b568d654edc00bc4a28083ed25e133916c39781a7ecca1e7e88",
+      "created_at": "2027-01-01T10:54:34Z",
+      "expires_at": "2027-01-15T10:54:33Z"
+    },
+    {
+      "id": 18396696325,
+      "name": "Argus-capacity-macos-15-c45c125bb79ed2e8732a0c739c2b7f6452bd69f1",
+      "size_in_bytes": 182742,
+      "digest": "sha256:13fc8006b86bdc399620c0b8b31a766dd606ced9b40e3df434153aa1302c2542",
+      "created_at": "2027-01-01T10:39:14Z",
+      "expires_at": "2027-01-15T10:39:13Z"
+    }
+  ],
+  "read_at_utc": "2027-01-01T10:55:58.750254+00:00"
+}

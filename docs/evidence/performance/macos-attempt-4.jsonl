@@ -1,0 +1,380 @@
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 1, "elapsed_ms": 1876.447, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 481509376}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 2, "elapsed_ms": 736.073, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 489848832}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 3, "elapsed_ms": 939.603, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 492584960}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 4, "elapsed_ms": 968.541, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 494419968}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 5, "elapsed_ms": 678.877, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 493305856}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 6, "elapsed_ms": 573.783, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 491257856}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 7, "elapsed_ms": 467.546, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 502530048}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 8, "elapsed_ms": 594.566, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 496992256}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 9, "elapsed_ms": 503.338, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 505053184}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 10, "elapsed_ms": 596.162, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 494305280}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 11, "elapsed_ms": 682.925, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 502579200}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 12, "elapsed_ms": 674.472, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 506216448}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 13, "elapsed_ms": 576.617, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 497598464}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 14, "elapsed_ms": 413.214, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 475938816}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 15, "elapsed_ms": 823.625, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 508182528}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 16, "elapsed_ms": 628.485, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 483246080}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 17, "elapsed_ms": 629.501, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 497254400}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 18, "elapsed_ms": 793.292, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 501678080}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 19, "elapsed_ms": 761.084, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 512425984}
+{"scenario": "cold", "browser": "161.0.8219.4", "iteration": 20, "elapsed_ms": 642.174, "input": "personal", "rows": 18, "peak_tree_rss_bytes": 499089408}
+{"scenario": "search", "iteration": 1, "elapsed_ms": 107.66, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 538525696}
+{"scenario": "search", "iteration": 2, "elapsed_ms": 143.004, "input": "通告组56", "rows": 50, "peak_tree_rss_bytes": 539705344}
+{"scenario": "search", "iteration": 3, "elapsed_ms": 111.072, "input": "Release notes 21", "rows": 50, "peak_tree_rss_bytes": 549208064}
+{"scenario": "search", "iteration": 4, "elapsed_ms": 85.252, "input": "LAB-00414", "rows": 1, "peak_tree_rss_bytes": 550502400}
+{"scenario": "search", "iteration": 5, "elapsed_ms": 80.504, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 551878656}
+{"scenario": "search", "iteration": 6, "elapsed_ms": 179.331, "input": "通告组13", "rows": 50, "peak_tree_rss_bytes": 560398336}
+{"scenario": "search", "iteration": 7, "elapsed_ms": 156.444, "input": "Release notes 75", "rows": 50, "peak_tree_rss_bytes": 197459968}
+{"scenario": "search", "iteration": 8, "elapsed_ms": 168.969, "input": "LAB-00650", "rows": 1, "peak_tree_rss_bytes": 569016320}
+{"scenario": "search", "iteration": 9, "elapsed_ms": 185.836, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 570785792}
+{"scenario": "search", "iteration": 10, "elapsed_ms": 208.441, "input": "通告组67", "rows": 50, "peak_tree_rss_bytes": 572702720}
+{"scenario": "search", "iteration": 11, "elapsed_ms": 141.44, "input": "Release notes 32", "rows": 50, "peak_tree_rss_bytes": 573964288}
+{"scenario": "search", "iteration": 12, "elapsed_ms": 68.153, "input": "LAB-00886", "rows": 1, "peak_tree_rss_bytes": 574898176}
+{"scenario": "search", "iteration": 13, "elapsed_ms": 51.245, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 198098944}
+{"scenario": "search", "iteration": 14, "elapsed_ms": 224.796, "input": "通告组24", "rows": 50, "peak_tree_rss_bytes": 578109440}
+{"scenario": "search", "iteration": 15, "elapsed_ms": 317.449, "input": "Release notes 86", "rows": 50, "peak_tree_rss_bytes": 582516736}
+{"scenario": "search", "iteration": 16, "elapsed_ms": 205.828, "input": "LAB-01122", "rows": 1, "peak_tree_rss_bytes": 582746112}
+{"scenario": "search", "iteration": 17, "elapsed_ms": 212.446, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 583761920}
+{"scenario": "search", "iteration": 18, "elapsed_ms": 134.543, "input": "通告组78", "rows": 50, "peak_tree_rss_bytes": 585056256}
+{"scenario": "search", "iteration": 19, "elapsed_ms": 206.359, "input": "Release notes 43", "rows": 50, "peak_tree_rss_bytes": 586858496}
+{"scenario": "search", "iteration": 20, "elapsed_ms": 56.047, "input": "LAB-01358", "rows": 1, "peak_tree_rss_bytes": 198131712}
+{"scenario": "search", "iteration": 21, "elapsed_ms": 146.571, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 588562432}
+{"scenario": "search", "iteration": 22, "elapsed_ms": 90.915, "input": "通告组35", "rows": 50, "peak_tree_rss_bytes": 590118912}
+{"scenario": "search", "iteration": 23, "elapsed_ms": 109.189, "input": "Release notes 00", "rows": 50, "peak_tree_rss_bytes": 591249408}
+{"scenario": "search", "iteration": 24, "elapsed_ms": 66.151, "input": "LAB-01594", "rows": 1, "peak_tree_rss_bytes": 198131712}
+{"scenario": "search", "iteration": 25, "elapsed_ms": 291.363, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 592822272}
+{"scenario": "search", "iteration": 26, "elapsed_ms": 238.508, "input": "通告组89", "rows": 50, "peak_tree_rss_bytes": 594558976}
+{"scenario": "search", "iteration": 27, "elapsed_ms": 162.957, "input": "Release notes 54", "rows": 50, "peak_tree_rss_bytes": 596279296}
+{"scenario": "search", "iteration": 28, "elapsed_ms": 195.172, "input": "LAB-01830", "rows": 1, "peak_tree_rss_bytes": 596754432}
+{"scenario": "search", "iteration": 29, "elapsed_ms": 139, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 596951040}
+{"scenario": "search", "iteration": 30, "elapsed_ms": 141.4, "input": "通告组46", "rows": 50, "peak_tree_rss_bytes": 599851008}
+{"scenario": "search", "iteration": 31, "elapsed_ms": 132.348, "input": "Release notes 11", "rows": 50, "peak_tree_rss_bytes": 198492160}
+{"scenario": "search", "iteration": 32, "elapsed_ms": 100.116, "input": "LAB-02066", "rows": 1, "peak_tree_rss_bytes": 602193920}
+{"scenario": "search", "iteration": 33, "elapsed_ms": 96.994, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 198524928}
+{"scenario": "search", "iteration": 34, "elapsed_ms": 155.966, "input": "通告组03", "rows": 50, "peak_tree_rss_bytes": 604241920}
+{"scenario": "search", "iteration": 35, "elapsed_ms": 87.092, "input": "Release notes 65", "rows": 50, "peak_tree_rss_bytes": 606470144}
+{"scenario": "search", "iteration": 36, "elapsed_ms": 69.656, "input": "LAB-02302", "rows": 1, "peak_tree_rss_bytes": 607731712}
+{"scenario": "search", "iteration": 37, "elapsed_ms": 54.7, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 608976896}
+{"scenario": "search", "iteration": 38, "elapsed_ms": 130.922, "input": "通告组57", "rows": 50, "peak_tree_rss_bytes": 609271808}
+{"scenario": "search", "iteration": 39, "elapsed_ms": 263.235, "input": "Release notes 22", "rows": 50, "peak_tree_rss_bytes": 612646912}
+{"scenario": "search", "iteration": 40, "elapsed_ms": 59.067, "input": "LAB-02538", "rows": 1, "peak_tree_rss_bytes": 198557696}
+{"scenario": "search", "iteration": 41, "elapsed_ms": 36.579, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 613646336}
+{"scenario": "search", "iteration": 42, "elapsed_ms": 196.443, "input": "通告组14", "rows": 50, "peak_tree_rss_bytes": 616267776}
+{"scenario": "search", "iteration": 43, "elapsed_ms": 112.866, "input": "Release notes 76", "rows": 50, "peak_tree_rss_bytes": 198574080}
+{"scenario": "search", "iteration": 44, "elapsed_ms": 101.939, "input": "LAB-02774", "rows": 1, "peak_tree_rss_bytes": 621199360}
+{"scenario": "search", "iteration": 45, "elapsed_ms": 75.692, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 621068288}
+{"scenario": "search", "iteration": 46, "elapsed_ms": 127.295, "input": "通告组68", "rows": 50, "peak_tree_rss_bytes": 623247360}
+{"scenario": "search", "iteration": 47, "elapsed_ms": 104.236, "input": "Release notes 33", "rows": 50, "peak_tree_rss_bytes": 198639616}
+{"scenario": "search", "iteration": 48, "elapsed_ms": 52.834, "input": "LAB-03010", "rows": 1, "peak_tree_rss_bytes": 198639616}
+{"scenario": "search", "iteration": 49, "elapsed_ms": 54.181, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 626720768}
+{"scenario": "search", "iteration": 50, "elapsed_ms": 106.584, "input": "通告组25", "rows": 50, "peak_tree_rss_bytes": 198639616}
+{"scenario": "search", "iteration": 51, "elapsed_ms": 93.896, "input": "Release notes 87", "rows": 50, "peak_tree_rss_bytes": 628375552}
+{"scenario": "search", "iteration": 52, "elapsed_ms": 112.686, "input": "LAB-03246", "rows": 1, "peak_tree_rss_bytes": 630521856}
+{"scenario": "search", "iteration": 53, "elapsed_ms": 141.738, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 630521856}
+{"scenario": "search", "iteration": 54, "elapsed_ms": 205.179, "input": "通告组79", "rows": 50, "peak_tree_rss_bytes": 630849536}
+{"scenario": "search", "iteration": 55, "elapsed_ms": 203.413, "input": "Release notes 44", "rows": 50, "peak_tree_rss_bytes": 630964224}
+{"scenario": "search", "iteration": 56, "elapsed_ms": 106.957, "input": "LAB-03482", "rows": 1, "peak_tree_rss_bytes": 198639616}
+{"scenario": "search", "iteration": 57, "elapsed_ms": 97.663, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 630996992}
+{"scenario": "search", "iteration": 58, "elapsed_ms": 305.376, "input": "通告组36", "rows": 50, "peak_tree_rss_bytes": 630996992}
+{"scenario": "search", "iteration": 59, "elapsed_ms": 94.21, "input": "Release notes 01", "rows": 50, "peak_tree_rss_bytes": 198672384}
+{"scenario": "search", "iteration": 60, "elapsed_ms": 87.268, "input": "LAB-03718", "rows": 1, "peak_tree_rss_bytes": 631128064}
+{"scenario": "search", "iteration": 61, "elapsed_ms": 77.107, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 631177216}
+{"scenario": "search", "iteration": 62, "elapsed_ms": 184.021, "input": "通告组90", "rows": 50, "peak_tree_rss_bytes": 631406592}
+{"scenario": "search", "iteration": 63, "elapsed_ms": 110.353, "input": "Release notes 55", "rows": 50, "peak_tree_rss_bytes": 198852608}
+{"scenario": "search", "iteration": 64, "elapsed_ms": 67.367, "input": "LAB-03954", "rows": 1, "peak_tree_rss_bytes": 631586816}
+{"scenario": "search", "iteration": 65, "elapsed_ms": 159.435, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 631668736}
+{"scenario": "search", "iteration": 66, "elapsed_ms": 208.606, "input": "通告组47", "rows": 50, "peak_tree_rss_bytes": 632193024}
+{"scenario": "search", "iteration": 67, "elapsed_ms": 129.741, "input": "Release notes 12", "rows": 50, "peak_tree_rss_bytes": 632193024}
+{"scenario": "search", "iteration": 68, "elapsed_ms": 156.03, "input": "LAB-04190", "rows": 1, "peak_tree_rss_bytes": 632029184}
+{"scenario": "search", "iteration": 69, "elapsed_ms": 208.01, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 632111104}
+{"scenario": "search", "iteration": 70, "elapsed_ms": 304.376, "input": "通告组04", "rows": 50, "peak_tree_rss_bytes": 632209408}
+{"scenario": "search", "iteration": 71, "elapsed_ms": 199.545, "input": "Release notes 66", "rows": 50, "peak_tree_rss_bytes": 632619008}
+{"scenario": "search", "iteration": 72, "elapsed_ms": 201.004, "input": "LAB-04426", "rows": 1, "peak_tree_rss_bytes": 632651776}
+{"scenario": "search", "iteration": 73, "elapsed_ms": 264.579, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 632766464}
+{"scenario": "search", "iteration": 74, "elapsed_ms": 130.843, "input": "通告组58", "rows": 50, "peak_tree_rss_bytes": 632864768}
+{"scenario": "search", "iteration": 75, "elapsed_ms": 131.013, "input": "Release notes 23", "rows": 50, "peak_tree_rss_bytes": 633110528}
+{"scenario": "search", "iteration": 76, "elapsed_ms": 89.093, "input": "LAB-04662", "rows": 1, "peak_tree_rss_bytes": 633126912}
+{"scenario": "search", "iteration": 77, "elapsed_ms": 246.709, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 633389056}
+{"scenario": "search", "iteration": 78, "elapsed_ms": 209.563, "input": "通告组15", "rows": 50, "peak_tree_rss_bytes": 633765888}
+{"scenario": "search", "iteration": 79, "elapsed_ms": 206.872, "input": "Release notes 77", "rows": 50, "peak_tree_rss_bytes": 633077760}
+{"scenario": "search", "iteration": 80, "elapsed_ms": 202.802, "input": "LAB-04898", "rows": 1, "peak_tree_rss_bytes": 633094144}
+{"scenario": "search", "iteration": 81, "elapsed_ms": 204.46, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 633159680}
+{"scenario": "search", "iteration": 82, "elapsed_ms": 137.724, "input": "通告组69", "rows": 50, "peak_tree_rss_bytes": 633520128}
+{"scenario": "search", "iteration": 83, "elapsed_ms": 100.74, "input": "Release notes 34", "rows": 50, "peak_tree_rss_bytes": 200785920}
+{"scenario": "search", "iteration": 84, "elapsed_ms": 52.44, "input": "LAB-05134", "rows": 1, "peak_tree_rss_bytes": 633700352}
+{"scenario": "search", "iteration": 85, "elapsed_ms": 58.113, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 200867840}
+{"scenario": "search", "iteration": 86, "elapsed_ms": 108.929, "input": "通告组26", "rows": 50, "peak_tree_rss_bytes": 634028032}
+{"scenario": "search", "iteration": 87, "elapsed_ms": 119.081, "input": "Release notes 88", "rows": 50, "peak_tree_rss_bytes": 201211904}
+{"scenario": "search", "iteration": 88, "elapsed_ms": 52.987, "input": "LAB-05370", "rows": 1, "peak_tree_rss_bytes": 634273792}
+{"scenario": "search", "iteration": 89, "elapsed_ms": 80.911, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 201310208}
+{"scenario": "search", "iteration": 90, "elapsed_ms": 192.986, "input": "通告组80", "rows": 50, "peak_tree_rss_bytes": 634437632}
+{"scenario": "search", "iteration": 91, "elapsed_ms": 163.323, "input": "Release notes 45", "rows": 50, "peak_tree_rss_bytes": 634748928}
+{"scenario": "search", "iteration": 92, "elapsed_ms": 53.058, "input": "LAB-05606", "rows": 1, "peak_tree_rss_bytes": 634847232}
+{"scenario": "search", "iteration": 93, "elapsed_ms": 53.855, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 201736192}
+{"scenario": "search", "iteration": 94, "elapsed_ms": 136.843, "input": "通告组37", "rows": 50, "peak_tree_rss_bytes": 635371520}
+{"scenario": "search", "iteration": 95, "elapsed_ms": 102.728, "input": "Release notes 02", "rows": 50, "peak_tree_rss_bytes": 636059648}
+{"scenario": "search", "iteration": 96, "elapsed_ms": 70.271, "input": "LAB-05842", "rows": 1, "peak_tree_rss_bytes": 201900032}
+{"scenario": "search", "iteration": 97, "elapsed_ms": 92.804, "input": "维护", "rows": 50, "peak_tree_rss_bytes": 636289024}
+{"scenario": "search", "iteration": 98, "elapsed_ms": 120.761, "input": "通告组91", "rows": 50, "peak_tree_rss_bytes": 637419520}
+{"scenario": "search", "iteration": 99, "elapsed_ms": 106.063, "input": "Release notes 56", "rows": 50, "peak_tree_rss_bytes": 202326016}
+{"scenario": "search", "iteration": 100, "elapsed_ms": 181.641, "input": "LAB-06078", "rows": 1, "peak_tree_rss_bytes": 638533632}
+{"scenario": "detail", "iteration": 1, "elapsed_ms": 105.401, "input": "LAB-00395", "rows": 1, "timings": {"before_ipc_ms": 1.3, "ipc_ms": 6.5, "after_ipc_ms": 55.6, "pointer_to_paint_ms": 63.4, "driver_click_ms": 43.513}, "peak_tree_rss_bytes": 645578752}
+{"scenario": "detail", "iteration": 2, "elapsed_ms": 134.696, "input": "LAB-00792", "rows": 1, "timings": {"before_ipc_ms": 1.9, "ipc_ms": 11.9, "after_ipc_ms": 83.1, "pointer_to_paint_ms": 96.9, "driver_click_ms": 42.577}, "peak_tree_rss_bytes": 646430720}
+{"scenario": "detail", "iteration": 3, "elapsed_ms": 233.994, "input": "LAB-01189", "rows": 1, "timings": {"before_ipc_ms": 3.4, "ipc_ms": 13.2, "after_ipc_ms": 107.3, "pointer_to_paint_ms": 123.9, "driver_click_ms": 125.075}, "peak_tree_rss_bytes": 648314880}
+{"scenario": "detail", "iteration": 4, "elapsed_ms": 389.26, "input": "LAB-01586", "rows": 1, "timings": {"before_ipc_ms": 1.2, "ipc_ms": 6, "after_ipc_ms": 194, "pointer_to_paint_ms": 201.2, "driver_click_ms": 195.932}, "peak_tree_rss_bytes": 648216576}
+{"scenario": "detail", "iteration": 5, "elapsed_ms": 102.578, "input": "LAB-01983", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 7.9, "after_ipc_ms": 54.9, "pointer_to_paint_ms": 63.7, "driver_click_ms": 42.764}, "peak_tree_rss_bytes": 648347648}
+{"scenario": "detail", "iteration": 6, "elapsed_ms": 101.902, "input": "LAB-02380", "rows": 1, "timings": {"before_ipc_ms": 1.8, "ipc_ms": 5.4, "after_ipc_ms": 56, "pointer_to_paint_ms": 63.2, "driver_click_ms": 43.312}, "peak_tree_rss_bytes": 648364032}
+{"scenario": "detail", "iteration": 7, "elapsed_ms": 117.31, "input": "LAB-02777", "rows": 1, "timings": {"before_ipc_ms": 2.1, "ipc_ms": 7, "after_ipc_ms": 68.5, "pointer_to_paint_ms": 77.6, "driver_click_ms": 44.042}, "peak_tree_rss_bytes": 648511488}
+{"scenario": "detail", "iteration": 8, "elapsed_ms": 389.267, "input": "LAB-00174", "rows": 1, "timings": {"before_ipc_ms": 1.4, "ipc_ms": 165.9, "after_ipc_ms": 179.6, "pointer_to_paint_ms": 346.9, "driver_click_ms": 56.328}, "peak_tree_rss_bytes": 648626176}
+{"scenario": "detail", "iteration": 9, "elapsed_ms": 103.661, "input": "LAB-00571", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 7.5, "after_ipc_ms": 56.6, "pointer_to_paint_ms": 65.1, "driver_click_ms": 41.016}, "peak_tree_rss_bytes": 648724480}
+{"scenario": "detail", "iteration": 10, "elapsed_ms": 91.416, "input": "LAB-00968", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 7.9, "after_ipc_ms": 39.4, "pointer_to_paint_ms": 48.3, "driver_click_ms": 44.759}, "peak_tree_rss_bytes": 649232384}
+{"scenario": "detail", "iteration": 11, "elapsed_ms": 292.362, "input": "LAB-01365", "rows": 1, "timings": {"before_ipc_ms": 1.2, "ipc_ms": 12, "after_ipc_ms": 160.3, "pointer_to_paint_ms": 173.5, "driver_click_ms": 122.56}, "peak_tree_rss_bytes": 649641984}
+{"scenario": "detail", "iteration": 12, "elapsed_ms": 302.159, "input": "LAB-01762", "rows": 1, "timings": {"before_ipc_ms": 1.1, "ipc_ms": 26, "after_ipc_ms": 170.3, "pointer_to_paint_ms": 197.4, "driver_click_ms": 109.55}, "peak_tree_rss_bytes": 640253952}
+{"scenario": "detail", "iteration": 13, "elapsed_ms": 297.947, "input": "LAB-02159", "rows": 1, "timings": {"before_ipc_ms": 3.8, "ipc_ms": 8.9, "after_ipc_ms": 84.7, "pointer_to_paint_ms": 97.4, "driver_click_ms": 213.254}, "peak_tree_rss_bytes": 640761856}
+{"scenario": "detail", "iteration": 14, "elapsed_ms": 213.259, "input": "LAB-02556", "rows": 1, "timings": {"before_ipc_ms": 2, "ipc_ms": 44.3, "after_ipc_ms": 36.9, "pointer_to_paint_ms": 83.2, "driver_click_ms": 134.717}, "peak_tree_rss_bytes": 641204224}
+{"scenario": "detail", "iteration": 15, "elapsed_ms": 100.333, "input": "LAB-02953", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 9.5, "after_ipc_ms": 54.1, "pointer_to_paint_ms": 64.6, "driver_click_ms": 38.001}, "peak_tree_rss_bytes": 642056192}
+{"scenario": "detail", "iteration": 16, "elapsed_ms": 186.273, "input": "LAB-00350", "rows": 1, "timings": {"before_ipc_ms": 1.2, "ipc_ms": 8.7, "after_ipc_ms": 136.4, "pointer_to_paint_ms": 146.3, "driver_click_ms": 41.969}, "peak_tree_rss_bytes": 643399680}
+{"scenario": "detail", "iteration": 17, "elapsed_ms": 100.062, "input": "LAB-00747", "rows": 1, "timings": {"before_ipc_ms": 2.5, "ipc_ms": 8.7, "after_ipc_ms": 52.9, "pointer_to_paint_ms": 64.1, "driver_click_ms": 40.211}, "peak_tree_rss_bytes": 644595712}
+{"scenario": "detail", "iteration": 18, "elapsed_ms": 101.312, "input": "LAB-01144", "rows": 1, "timings": {"before_ipc_ms": 1.1, "ipc_ms": 7.2, "after_ipc_ms": 54.6, "pointer_to_paint_ms": 62.9, "driver_click_ms": 41.124}, "peak_tree_rss_bytes": 645513216}
+{"scenario": "detail", "iteration": 19, "elapsed_ms": 113.46, "input": "LAB-01541", "rows": 1, "timings": {"before_ipc_ms": 1.1, "ipc_ms": 8.1, "after_ipc_ms": 68.9, "pointer_to_paint_ms": 78.1, "driver_click_ms": 37.379}, "peak_tree_rss_bytes": 204062720}
+{"scenario": "detail", "iteration": 20, "elapsed_ms": 117.14, "input": "LAB-01938", "rows": 1, "timings": {"before_ipc_ms": 1.3, "ipc_ms": 5.8, "after_ipc_ms": 69.1, "pointer_to_paint_ms": 76.2, "driver_click_ms": 42.881}, "peak_tree_rss_bytes": 647692288}
+{"scenario": "detail", "iteration": 21, "elapsed_ms": 101.552, "input": "LAB-02335", "rows": 1, "timings": {"before_ipc_ms": 1.3, "ipc_ms": 7.8, "after_ipc_ms": 53.6, "pointer_to_paint_ms": 62.7, "driver_click_ms": 41.185}, "peak_tree_rss_bytes": 648675328}
+{"scenario": "detail", "iteration": 22, "elapsed_ms": 130.826, "input": "LAB-02732", "rows": 1, "timings": {"before_ipc_ms": 2.5, "ipc_ms": 8.8, "after_ipc_ms": 78.7, "pointer_to_paint_ms": 90, "driver_click_ms": 47.965}, "peak_tree_rss_bytes": 649543680}
+{"scenario": "detail", "iteration": 23, "elapsed_ms": 224.635, "input": "LAB-00129", "rows": 1, "timings": {"before_ipc_ms": 3.8, "ipc_ms": 10.7, "after_ipc_ms": 170.9, "pointer_to_paint_ms": 185.4, "driver_click_ms": 48.734}, "peak_tree_rss_bytes": 649740288}
+{"scenario": "detail", "iteration": 24, "elapsed_ms": 310.615, "input": "LAB-00526", "rows": 1, "timings": {"before_ipc_ms": 1.5, "ipc_ms": 8.4, "after_ipc_ms": 192.3, "pointer_to_paint_ms": 202.2, "driver_click_ms": 110.407}, "peak_tree_rss_bytes": 649822208}
+{"scenario": "detail", "iteration": 25, "elapsed_ms": 200.957, "input": "LAB-00923", "rows": 1, "timings": {"before_ipc_ms": 1.3, "ipc_ms": 9.4, "after_ipc_ms": 92.9, "pointer_to_paint_ms": 103.6, "driver_click_ms": 99.421}, "peak_tree_rss_bytes": 653164544}
+{"scenario": "detail", "iteration": 26, "elapsed_ms": 246.753, "input": "LAB-01320", "rows": 1, "timings": {"before_ipc_ms": 1.6, "ipc_ms": 11.9, "after_ipc_ms": 179.5, "pointer_to_paint_ms": 193, "driver_click_ms": 58.002}, "peak_tree_rss_bytes": 653295616}
+{"scenario": "detail", "iteration": 27, "elapsed_ms": 353.723, "input": "LAB-01717", "rows": 1, "timings": {"before_ipc_ms": 4, "ipc_ms": 16, "after_ipc_ms": 218.2, "pointer_to_paint_ms": 238.2, "driver_click_ms": 125.183}, "peak_tree_rss_bytes": 653836288}
+{"scenario": "detail", "iteration": 28, "elapsed_ms": 158.912, "input": "LAB-02114", "rows": 1, "timings": {"before_ipc_ms": 1.1, "ipc_ms": 5.1, "after_ipc_ms": 79.2, "pointer_to_paint_ms": 85.4, "driver_click_ms": 76.744}, "peak_tree_rss_bytes": 654147584}
+{"scenario": "detail", "iteration": 29, "elapsed_ms": 211.971, "input": "LAB-02511", "rows": 1, "timings": {"before_ipc_ms": 1.1, "ipc_ms": 48.1, "after_ipc_ms": 112.1, "pointer_to_paint_ms": 161.3, "driver_click_ms": 56.438}, "peak_tree_rss_bytes": 653967360}
+{"scenario": "detail", "iteration": 30, "elapsed_ms": 195.316, "input": "LAB-02908", "rows": 1, "timings": {"before_ipc_ms": 3.4, "ipc_ms": 8.9, "after_ipc_ms": 89.9, "pointer_to_paint_ms": 102.2, "driver_click_ms": 98.258}, "peak_tree_rss_bytes": 653934592}
+{"scenario": "detail", "iteration": 31, "elapsed_ms": 237.724, "input": "LAB-00305", "rows": 1, "timings": {"before_ipc_ms": 1.4, "ipc_ms": 6.8, "after_ipc_ms": 110.9, "pointer_to_paint_ms": 119.1, "driver_click_ms": 121.543}, "peak_tree_rss_bytes": 653967360}
+{"scenario": "detail", "iteration": 32, "elapsed_ms": 217.649, "input": "LAB-00702", "rows": 1, "timings": {"before_ipc_ms": 1.8, "ipc_ms": 9.7, "after_ipc_ms": 107.3, "pointer_to_paint_ms": 118.8, "driver_click_ms": 115.717}, "peak_tree_rss_bytes": 655130624}
+{"scenario": "detail", "iteration": 33, "elapsed_ms": 188.702, "input": "LAB-01099", "rows": 1, "timings": {"before_ipc_ms": 3.4, "ipc_ms": 17, "after_ipc_ms": 41.1, "pointer_to_paint_ms": 61.5, "driver_click_ms": 143.929}, "peak_tree_rss_bytes": 655491072}
+{"scenario": "detail", "iteration": 34, "elapsed_ms": 246.371, "input": "LAB-01496", "rows": 1, "timings": {"before_ipc_ms": 1.2, "ipc_ms": 12.5, "after_ipc_ms": 109.5, "pointer_to_paint_ms": 123.2, "driver_click_ms": 132.902}, "peak_tree_rss_bytes": 655572992}
+{"scenario": "detail", "iteration": 35, "elapsed_ms": 265.92, "input": "LAB-01893", "rows": 1, "timings": {"before_ipc_ms": 1.2, "ipc_ms": 4.4, "after_ipc_ms": 227.1, "pointer_to_paint_ms": 232.7, "driver_click_ms": 35.946}, "peak_tree_rss_bytes": 655638528}
+{"scenario": "detail", "iteration": 36, "elapsed_ms": 319.153, "input": "LAB-02290", "rows": 1, "timings": {"before_ipc_ms": 1.4, "ipc_ms": 6.2, "after_ipc_ms": 112.2, "pointer_to_paint_ms": 119.8, "driver_click_ms": 207.079}, "peak_tree_rss_bytes": 655720448}
+{"scenario": "detail", "iteration": 37, "elapsed_ms": 136.141, "input": "LAB-02687", "rows": 1, "timings": {"before_ipc_ms": 3.2, "ipc_ms": 8.3, "after_ipc_ms": 91.7, "pointer_to_paint_ms": 103.2, "driver_click_ms": 38.895}, "peak_tree_rss_bytes": 655867904}
+{"scenario": "detail", "iteration": 38, "elapsed_ms": 300.61, "input": "LAB-00084", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 4.2, "after_ipc_ms": 244.2, "pointer_to_paint_ms": 249.3, "driver_click_ms": 52.222}, "peak_tree_rss_bytes": 656097280}
+{"scenario": "detail", "iteration": 39, "elapsed_ms": 114.267, "input": "LAB-00481", "rows": 1, "timings": {"before_ipc_ms": 0.8, "ipc_ms": 4.3, "after_ipc_ms": 85.3, "pointer_to_paint_ms": 90.4, "driver_click_ms": 25.431}, "peak_tree_rss_bytes": 656359424}
+{"scenario": "detail", "iteration": 40, "elapsed_ms": 214.09, "input": "LAB-00878", "rows": 1, "timings": {"before_ipc_ms": 1.2, "ipc_ms": 7.2, "after_ipc_ms": 164.5, "pointer_to_paint_ms": 172.9, "driver_click_ms": 43.212}, "peak_tree_rss_bytes": 656408576}
+{"scenario": "detail", "iteration": 41, "elapsed_ms": 228.586, "input": "LAB-01275", "rows": 1, "timings": {"before_ipc_ms": 2.1, "ipc_ms": 5.2, "after_ipc_ms": 183.5, "pointer_to_paint_ms": 190.8, "driver_click_ms": 41.279}, "peak_tree_rss_bytes": 656441344}
+{"scenario": "detail", "iteration": 42, "elapsed_ms": 201.648, "input": "LAB-01672", "rows": 1, "timings": {"before_ipc_ms": 0.8, "ipc_ms": 3.5, "after_ipc_ms": 65.1, "pointer_to_paint_ms": 69.4, "driver_click_ms": 133.641}, "peak_tree_rss_bytes": 656474112}
+{"scenario": "detail", "iteration": 43, "elapsed_ms": 201.723, "input": "LAB-02069", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 4.3, "after_ipc_ms": 156.8, "pointer_to_paint_ms": 162, "driver_click_ms": 40.949}, "peak_tree_rss_bytes": 656490496}
+{"scenario": "detail", "iteration": 44, "elapsed_ms": 257.773, "input": "LAB-02466", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 3.9, "after_ipc_ms": 113.3, "pointer_to_paint_ms": 118.2, "driver_click_ms": 141.449}, "peak_tree_rss_bytes": 656556032}
+{"scenario": "detail", "iteration": 45, "elapsed_ms": 106.679, "input": "LAB-02863", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 3.5, "after_ipc_ms": 65.8, "pointer_to_paint_ms": 70.2, "driver_click_ms": 38.06}, "peak_tree_rss_bytes": 656556032}
+{"scenario": "detail", "iteration": 46, "elapsed_ms": 178.025, "input": "LAB-00260", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 3.3, "after_ipc_ms": 69.1, "pointer_to_paint_ms": 73.3, "driver_click_ms": 105.697}, "peak_tree_rss_bytes": 656621568}
+{"scenario": "detail", "iteration": 47, "elapsed_ms": 243.017, "input": "LAB-00657", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 3.5, "after_ipc_ms": 116.3, "pointer_to_paint_ms": 120.8, "driver_click_ms": 123.447}, "peak_tree_rss_bytes": 655720448}
+{"scenario": "detail", "iteration": 48, "elapsed_ms": 111.854, "input": "LAB-01054", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 4.4, "after_ipc_ms": 56.3, "pointer_to_paint_ms": 61.6, "driver_click_ms": 55.212}, "peak_tree_rss_bytes": 655802368}
+{"scenario": "detail", "iteration": 49, "elapsed_ms": 194.175, "input": "LAB-01451", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 28, "after_ipc_ms": 117.2, "pointer_to_paint_ms": 146.1, "driver_click_ms": 51.441}, "peak_tree_rss_bytes": 656703488}
+{"scenario": "detail", "iteration": 50, "elapsed_ms": 169.903, "input": "LAB-01848", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 5.7, "after_ipc_ms": 120.3, "pointer_to_paint_ms": 127, "driver_click_ms": 45.197}, "peak_tree_rss_bytes": 657227776}
+{"scenario": "detail", "iteration": 51, "elapsed_ms": 257.525, "input": "LAB-02245", "rows": 1, "timings": {"before_ipc_ms": 2.1, "ipc_ms": 14.5, "after_ipc_ms": 199.5, "pointer_to_paint_ms": 216.1, "driver_click_ms": 45.882}, "peak_tree_rss_bytes": 657391616}
+{"scenario": "detail", "iteration": 52, "elapsed_ms": 344.891, "input": "LAB-02642", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 108.6, "after_ipc_ms": 136.1, "pointer_to_paint_ms": 245.7, "driver_click_ms": 118.15}, "peak_tree_rss_bytes": 657473536}
+{"scenario": "detail", "iteration": 53, "elapsed_ms": 348.054, "input": "LAB-00039", "rows": 1, "timings": {"before_ipc_ms": 1.1, "ipc_ms": 22.8, "after_ipc_ms": 115.2, "pointer_to_paint_ms": 139.1, "driver_click_ms": 210.859}, "peak_tree_rss_bytes": 657473536}
+{"scenario": "detail", "iteration": 54, "elapsed_ms": 196.941, "input": "LAB-00436", "rows": 1, "timings": {"before_ipc_ms": 1.6, "ipc_ms": 51.6, "after_ipc_ms": 87.2, "pointer_to_paint_ms": 140.4, "driver_click_ms": 60.297}, "peak_tree_rss_bytes": 657457152}
+{"scenario": "detail", "iteration": 55, "elapsed_ms": 333.226, "input": "LAB-00833", "rows": 1, "timings": {"before_ipc_ms": 1.4, "ipc_ms": 35.2, "after_ipc_ms": 109, "pointer_to_paint_ms": 145.6, "driver_click_ms": 189.719}, "peak_tree_rss_bytes": 657375232}
+{"scenario": "detail", "iteration": 56, "elapsed_ms": 323.14, "input": "LAB-01230", "rows": 1, "timings": {"before_ipc_ms": 2.3, "ipc_ms": 30.8, "after_ipc_ms": 186.8, "pointer_to_paint_ms": 219.9, "driver_click_ms": 146.051}, "peak_tree_rss_bytes": 657457152}
+{"scenario": "detail", "iteration": 57, "elapsed_ms": 272.398, "input": "LAB-01627", "rows": 1, "timings": {"before_ipc_ms": 1.8, "ipc_ms": 6.8, "after_ipc_ms": 231.2, "pointer_to_paint_ms": 239.8, "driver_click_ms": 36.545}, "peak_tree_rss_bytes": 657489920}
+{"scenario": "detail", "iteration": 58, "elapsed_ms": 145.883, "input": "LAB-02024", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 6.1, "after_ipc_ms": 85.8, "pointer_to_paint_ms": 92.8, "driver_click_ms": 54.182}, "peak_tree_rss_bytes": 657522688}
+{"scenario": "detail", "iteration": 59, "elapsed_ms": 245.542, "input": "LAB-02421", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 6, "after_ipc_ms": 200.4, "pointer_to_paint_ms": 207.3, "driver_click_ms": 40.763}, "peak_tree_rss_bytes": 657555456}
+{"scenario": "detail", "iteration": 60, "elapsed_ms": 108.453, "input": "LAB-02818", "rows": 1, "timings": {"before_ipc_ms": 1.9, "ipc_ms": 8.7, "after_ipc_ms": 44.5, "pointer_to_paint_ms": 55.1, "driver_click_ms": 58.157}, "peak_tree_rss_bytes": 653393920}
+{"scenario": "detail", "iteration": 61, "elapsed_ms": 384.552, "input": "LAB-00215", "rows": 1, "timings": {"before_ipc_ms": 1.1, "ipc_ms": 15.6, "after_ipc_ms": 148.4, "pointer_to_paint_ms": 165.1, "driver_click_ms": 222.461}, "peak_tree_rss_bytes": 653410304}
+{"scenario": "detail", "iteration": 62, "elapsed_ms": 129.747, "input": "LAB-00612", "rows": 1, "timings": {"before_ipc_ms": 1.8, "ipc_ms": 10.5, "after_ipc_ms": 42.3, "pointer_to_paint_ms": 54.6, "driver_click_ms": 79.669}, "peak_tree_rss_bytes": 653426688}
+{"scenario": "detail", "iteration": 63, "elapsed_ms": 150.467, "input": "LAB-01009", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 58.2, "after_ipc_ms": 63.9, "pointer_to_paint_ms": 123.1, "driver_click_ms": 31.958}, "peak_tree_rss_bytes": 653459456}
+{"scenario": "detail", "iteration": 64, "elapsed_ms": 110.173, "input": "LAB-01406", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 10.1, "after_ipc_ms": 56.5, "pointer_to_paint_ms": 67.5, "driver_click_ms": 46.09}, "peak_tree_rss_bytes": 653459456}
+{"scenario": "detail", "iteration": 65, "elapsed_ms": 306.591, "input": "LAB-01803", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 8.1, "after_ipc_ms": 127.9, "pointer_to_paint_ms": 136.9, "driver_click_ms": 172.655}, "peak_tree_rss_bytes": 653475840}
+{"scenario": "detail", "iteration": 66, "elapsed_ms": 124.868, "input": "LAB-02200", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 5.1, "after_ipc_ms": 72.5, "pointer_to_paint_ms": 78.5, "driver_click_ms": 48.174}, "peak_tree_rss_bytes": 656457728}
+{"scenario": "detail", "iteration": 67, "elapsed_ms": 216.257, "input": "LAB-02597", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 4.8, "after_ipc_ms": 168.5, "pointer_to_paint_ms": 174.3, "driver_click_ms": 43.808}, "peak_tree_rss_bytes": 656801792}
+{"scenario": "detail", "iteration": 68, "elapsed_ms": 244.666, "input": "LAB-02994", "rows": 1, "timings": {"before_ipc_ms": 2.5, "ipc_ms": 7.2, "after_ipc_ms": 121.5, "pointer_to_paint_ms": 131.2, "driver_click_ms": 118.435}, "peak_tree_rss_bytes": 656801792}
+{"scenario": "detail", "iteration": 69, "elapsed_ms": 116.173, "input": "LAB-00391", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 4.5, "after_ipc_ms": 64.7, "pointer_to_paint_ms": 70.2, "driver_click_ms": 48.207}, "peak_tree_rss_bytes": 656801792}
+{"scenario": "detail", "iteration": 70, "elapsed_ms": 114.548, "input": "LAB-00788", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 4.5, "after_ipc_ms": 65.9, "pointer_to_paint_ms": 71.3, "driver_click_ms": 44.876}, "peak_tree_rss_bytes": 656621568}
+{"scenario": "detail", "iteration": 71, "elapsed_ms": 246.089, "input": "LAB-01185", "rows": 1, "timings": {"before_ipc_ms": 2.1, "ipc_ms": 5.4, "after_ipc_ms": 64.6, "pointer_to_paint_ms": 72.1, "driver_click_ms": 177.222}, "peak_tree_rss_bytes": 656687104}
+{"scenario": "detail", "iteration": 72, "elapsed_ms": 87.384, "input": "LAB-01582", "rows": 1, "timings": {"before_ipc_ms": 1.2, "ipc_ms": 5.5, "after_ipc_ms": 45.6, "pointer_to_paint_ms": 52.3, "driver_click_ms": 38.35}, "peak_tree_rss_bytes": 656310272}
+{"scenario": "detail", "iteration": 73, "elapsed_ms": 117.351, "input": "LAB-01979", "rows": 1, "timings": {"before_ipc_ms": 1.3, "ipc_ms": 4.8, "after_ipc_ms": 80.9, "pointer_to_paint_ms": 87, "driver_click_ms": 31.615}, "peak_tree_rss_bytes": 656326656}
+{"scenario": "detail", "iteration": 74, "elapsed_ms": 132.726, "input": "LAB-02376", "rows": 1, "timings": {"before_ipc_ms": 0.8, "ipc_ms": 4.2, "after_ipc_ms": 66, "pointer_to_paint_ms": 71, "driver_click_ms": 63.577}, "peak_tree_rss_bytes": 656326656}
+{"scenario": "detail", "iteration": 75, "elapsed_ms": 109.979, "input": "LAB-02773", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 20.1, "after_ipc_ms": 52, "pointer_to_paint_ms": 73, "driver_click_ms": 38.73}, "peak_tree_rss_bytes": 656326656}
+{"scenario": "detail", "iteration": 76, "elapsed_ms": 118.463, "input": "LAB-00170", "rows": 1, "timings": {"before_ipc_ms": 1.8, "ipc_ms": 4.6, "after_ipc_ms": 72.8, "pointer_to_paint_ms": 79.2, "driver_click_ms": 42.522}, "peak_tree_rss_bytes": 656441344}
+{"scenario": "detail", "iteration": 77, "elapsed_ms": 408.038, "input": "LAB-00567", "rows": 1, "timings": {"before_ipc_ms": 2.4, "ipc_ms": 4, "after_ipc_ms": 285.2, "pointer_to_paint_ms": 291.6, "driver_click_ms": 120.209}, "peak_tree_rss_bytes": 656474112}
+{"scenario": "detail", "iteration": 78, "elapsed_ms": 347.706, "input": "LAB-00964", "rows": 1, "timings": {"before_ipc_ms": 1.2, "ipc_ms": 3.9, "after_ipc_ms": 273.1, "pointer_to_paint_ms": 278.2, "driver_click_ms": 70.543}, "peak_tree_rss_bytes": 656474112}
+{"scenario": "detail", "iteration": 79, "elapsed_ms": 332.627, "input": "LAB-01361", "rows": 1, "timings": {"before_ipc_ms": 2.3, "ipc_ms": 9.1, "after_ipc_ms": 252.4, "pointer_to_paint_ms": 263.8, "driver_click_ms": 80.567}, "peak_tree_rss_bytes": 656506880}
+{"scenario": "detail", "iteration": 80, "elapsed_ms": 102.93, "input": "LAB-01758", "rows": 1, "timings": {"before_ipc_ms": 2.6, "ipc_ms": 7.6, "after_ipc_ms": 53.9, "pointer_to_paint_ms": 64.1, "driver_click_ms": 44.678}, "peak_tree_rss_bytes": 656605184}
+{"scenario": "detail", "iteration": 81, "elapsed_ms": 98.683, "input": "LAB-02155", "rows": 1, "timings": {"before_ipc_ms": 1.4, "ipc_ms": 5.3, "after_ipc_ms": 49.7, "pointer_to_paint_ms": 56.4, "driver_click_ms": 46.122}, "peak_tree_rss_bytes": 656621568}
+{"scenario": "detail", "iteration": 82, "elapsed_ms": 112.344, "input": "LAB-02552", "rows": 1, "timings": {"before_ipc_ms": 1.2, "ipc_ms": 5.7, "after_ipc_ms": 64.9, "pointer_to_paint_ms": 71.8, "driver_click_ms": 42.105}, "peak_tree_rss_bytes": 656621568}
+{"scenario": "detail", "iteration": 83, "elapsed_ms": 153.082, "input": "LAB-02949", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 3, "after_ipc_ms": 108.9, "pointer_to_paint_ms": 112.9, "driver_click_ms": 42.145}, "peak_tree_rss_bytes": 656637952}
+{"scenario": "detail", "iteration": 84, "elapsed_ms": 100.853, "input": "LAB-00346", "rows": 1, "timings": {"before_ipc_ms": 0.8, "ipc_ms": 5.6, "after_ipc_ms": 57.7, "pointer_to_paint_ms": 64.1, "driver_click_ms": 38.207}, "peak_tree_rss_bytes": 656637952}
+{"scenario": "detail", "iteration": 85, "elapsed_ms": 115.552, "input": "LAB-00743", "rows": 1, "timings": {"before_ipc_ms": 1.6, "ipc_ms": 6.5, "after_ipc_ms": 68.2, "pointer_to_paint_ms": 76.3, "driver_click_ms": 41.919}, "peak_tree_rss_bytes": 654016512}
+{"scenario": "detail", "iteration": 86, "elapsed_ms": 103.167, "input": "LAB-01140", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 5.1, "after_ipc_ms": 55.6, "pointer_to_paint_ms": 61.6, "driver_click_ms": 38.734}, "peak_tree_rss_bytes": 654016512}
+{"scenario": "detail", "iteration": 87, "elapsed_ms": 96.973, "input": "LAB-01537", "rows": 1, "timings": {"before_ipc_ms": 1.1, "ipc_ms": 4.8, "after_ipc_ms": 55, "pointer_to_paint_ms": 60.9, "driver_click_ms": 38.079}, "peak_tree_rss_bytes": 654016512}
+{"scenario": "detail", "iteration": 88, "elapsed_ms": 101.029, "input": "LAB-01934", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 3.7, "after_ipc_ms": 60.3, "pointer_to_paint_ms": 64.9, "driver_click_ms": 39.096}, "peak_tree_rss_bytes": 654049280}
+{"scenario": "detail", "iteration": 89, "elapsed_ms": 115.587, "input": "LAB-02331", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 2.9, "after_ipc_ms": 70.5, "pointer_to_paint_ms": 74.3, "driver_click_ms": 42.697}, "peak_tree_rss_bytes": 654098432}
+{"scenario": "detail", "iteration": 90, "elapsed_ms": 109.859, "input": "LAB-02728", "rows": 1, "timings": {"before_ipc_ms": 0.8, "ipc_ms": 3.2, "after_ipc_ms": 66.2, "pointer_to_paint_ms": 70.2, "driver_click_ms": 41.247}, "peak_tree_rss_bytes": 654245888}
+{"scenario": "detail", "iteration": 91, "elapsed_ms": 123.022, "input": "LAB-00125", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 3.8, "after_ipc_ms": 76, "pointer_to_paint_ms": 80.7, "driver_click_ms": 43.773}, "peak_tree_rss_bytes": 654295040}
+{"scenario": "detail", "iteration": 92, "elapsed_ms": 106.313, "input": "LAB-00522", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 3.9, "after_ipc_ms": 58.1, "pointer_to_paint_ms": 62.9, "driver_click_ms": 45.283}, "peak_tree_rss_bytes": 654327808}
+{"scenario": "detail", "iteration": 93, "elapsed_ms": 133.488, "input": "LAB-00919", "rows": 1, "timings": {"before_ipc_ms": 0.8, "ipc_ms": 4.5, "after_ipc_ms": 84.1, "pointer_to_paint_ms": 89.4, "driver_click_ms": 45.319}, "peak_tree_rss_bytes": 654065664}
+{"scenario": "detail", "iteration": 94, "elapsed_ms": 227.007, "input": "LAB-01316", "rows": 1, "timings": {"before_ipc_ms": 2.2, "ipc_ms": 5.3, "after_ipc_ms": 177.3, "pointer_to_paint_ms": 184.8, "driver_click_ms": 47.977}, "peak_tree_rss_bytes": 654098432}
+{"scenario": "detail", "iteration": 95, "elapsed_ms": 126.945, "input": "LAB-01713", "rows": 1, "timings": {"before_ipc_ms": 0.8, "ipc_ms": 9.3, "after_ipc_ms": 56.9, "pointer_to_paint_ms": 67, "driver_click_ms": 61.46}, "peak_tree_rss_bytes": 654213120}
+{"scenario": "detail", "iteration": 96, "elapsed_ms": 151.631, "input": "LAB-02110", "rows": 1, "timings": {"before_ipc_ms": 1, "ipc_ms": 3.7, "after_ipc_ms": 83.8, "pointer_to_paint_ms": 88.5, "driver_click_ms": 64.598}, "peak_tree_rss_bytes": 657637376}
+{"scenario": "detail", "iteration": 97, "elapsed_ms": 107.084, "input": "LAB-02507", "rows": 1, "timings": {"before_ipc_ms": 0.9, "ipc_ms": 5.9, "after_ipc_ms": 63.5, "pointer_to_paint_ms": 70.3, "driver_click_ms": 38.425}, "peak_tree_rss_bytes": 657948672}
+{"scenario": "detail", "iteration": 98, "elapsed_ms": 325.058, "input": "LAB-02904", "rows": 1, "timings": {"before_ipc_ms": 1.2, "ipc_ms": 5.3, "after_ipc_ms": 238.1, "pointer_to_paint_ms": 244.6, "driver_click_ms": 82.545}, "peak_tree_rss_bytes": 658128896}
+{"scenario": "detail", "iteration": 99, "elapsed_ms": 123.089, "input": "LAB-00301", "rows": 1, "timings": {"before_ipc_ms": 1.1, "ipc_ms": 4.5, "after_ipc_ms": 78.2, "pointer_to_paint_ms": 83.8, "driver_click_ms": 42.146}, "peak_tree_rss_bytes": 658210816}
+{"scenario": "detail", "iteration": 100, "elapsed_ms": 347.415, "input": "LAB-00698", "rows": 1, "timings": {"before_ipc_ms": 1.1, "ipc_ms": 4, "after_ipc_ms": 171.3, "pointer_to_paint_ms": 176.4, "driver_click_ms": 172.096}, "peak_tree_rss_bytes": 658341888}
+{"scenario": "graph", "iteration": 1, "elapsed_ms": 271.063, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 746651648}
+{"scenario": "graph", "iteration": 2, "elapsed_ms": 509.319, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 739328000}
+{"scenario": "graph", "iteration": 3, "elapsed_ms": 500.716, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 740081664}
+{"scenario": "graph", "iteration": 4, "elapsed_ms": 228.686, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 740802560}
+{"scenario": "graph", "iteration": 5, "elapsed_ms": 260.887, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 746242048}
+{"scenario": "graph", "iteration": 6, "elapsed_ms": 231.771, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 761544704}
+{"scenario": "graph", "iteration": 7, "elapsed_ms": 382.941, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 799211520}
+{"scenario": "graph", "iteration": 8, "elapsed_ms": 201.312, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 819249152}
+{"scenario": "graph", "iteration": 9, "elapsed_ms": 238.305, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 840318976}
+{"scenario": "graph", "iteration": 10, "elapsed_ms": 190.162, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 854343680}
+{"scenario": "graph", "iteration": 11, "elapsed_ms": 262.701, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 893190144}
+{"scenario": "graph", "iteration": 12, "elapsed_ms": 307.139, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 905183232}
+{"scenario": "graph", "iteration": 13, "elapsed_ms": 337.514, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 905183232}
+{"scenario": "graph", "iteration": 14, "elapsed_ms": 339.711, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 906625024}
+{"scenario": "graph", "iteration": 15, "elapsed_ms": 207.411, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 907640832}
+{"scenario": "graph", "iteration": 16, "elapsed_ms": 161.436, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 908853248}
+{"scenario": "graph", "iteration": 17, "elapsed_ms": 256.844, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 909721600}
+{"scenario": "graph", "iteration": 18, "elapsed_ms": 322.541, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 912146432}
+{"scenario": "graph", "iteration": 19, "elapsed_ms": 413.57, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 915832832}
+{"scenario": "graph", "iteration": 20, "elapsed_ms": 248.888, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 925614080}
+{"scenario": "graph", "iteration": 21, "elapsed_ms": 313.108, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 967491584}
+{"scenario": "graph", "iteration": 22, "elapsed_ms": 326.23, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 953925632}
+{"scenario": "graph", "iteration": 23, "elapsed_ms": 443.722, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 968933376}
+{"scenario": "graph", "iteration": 24, "elapsed_ms": 197.948, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 980762624}
+{"scenario": "graph", "iteration": 25, "elapsed_ms": 146.613, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 967622656}
+{"scenario": "graph", "iteration": 26, "elapsed_ms": 443.025, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 969621504}
+{"scenario": "graph", "iteration": 27, "elapsed_ms": 404.805, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1000521728}
+{"scenario": "graph", "iteration": 28, "elapsed_ms": 343.091, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 972800000}
+{"scenario": "graph", "iteration": 29, "elapsed_ms": 314.769, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 971030528}
+{"scenario": "graph", "iteration": 30, "elapsed_ms": 177.823, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 971243520}
+{"scenario": "graph", "iteration": 31, "elapsed_ms": 228.192, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 972570624}
+{"scenario": "graph", "iteration": 32, "elapsed_ms": 444.639, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 972636160}
+{"scenario": "graph", "iteration": 33, "elapsed_ms": 258.022, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 966459392}
+{"scenario": "graph", "iteration": 34, "elapsed_ms": 348.782, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 966918144}
+{"scenario": "graph", "iteration": 35, "elapsed_ms": 224.711, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 967671808}
+{"scenario": "graph", "iteration": 36, "elapsed_ms": 350.947, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 968425472}
+{"scenario": "graph", "iteration": 37, "elapsed_ms": 334.819, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 974127104}
+{"scenario": "graph", "iteration": 38, "elapsed_ms": 228.625, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 969031680}
+{"scenario": "graph", "iteration": 39, "elapsed_ms": 219.396, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 985579520}
+{"scenario": "graph", "iteration": 40, "elapsed_ms": 233.459, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 970866688}
+{"scenario": "graph", "iteration": 41, "elapsed_ms": 267.387, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 974209024}
+{"scenario": "graph", "iteration": 42, "elapsed_ms": 298.915, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 973176832}
+{"scenario": "graph", "iteration": 43, "elapsed_ms": 422.141, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 973701120}
+{"scenario": "graph", "iteration": 44, "elapsed_ms": 240.896, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 974307328}
+{"scenario": "graph", "iteration": 45, "elapsed_ms": 275.922, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 975323136}
+{"scenario": "graph", "iteration": 46, "elapsed_ms": 488.64, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 975634432}
+{"scenario": "graph", "iteration": 47, "elapsed_ms": 196.153, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 975814656}
+{"scenario": "graph", "iteration": 48, "elapsed_ms": 386.286, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 976027648}
+{"scenario": "graph", "iteration": 49, "elapsed_ms": 329.839, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 977158144}
+{"scenario": "graph", "iteration": 50, "elapsed_ms": 476.159, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 977436672}
+{"scenario": "graph", "iteration": 51, "elapsed_ms": 503.329, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1016610816}
+{"scenario": "graph", "iteration": 52, "elapsed_ms": 395.813, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 979550208}
+{"scenario": "graph", "iteration": 53, "elapsed_ms": 272.912, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 979992576}
+{"scenario": "graph", "iteration": 54, "elapsed_ms": 343.228, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 994967552}
+{"scenario": "graph", "iteration": 55, "elapsed_ms": 467.936, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1003716608}
+{"scenario": "graph", "iteration": 56, "elapsed_ms": 340.99, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1004257280}
+{"scenario": "graph", "iteration": 57, "elapsed_ms": 254.087, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1005207552}
+{"scenario": "graph", "iteration": 58, "elapsed_ms": 320.512, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1005273088}
+{"scenario": "graph", "iteration": 59, "elapsed_ms": 302.491, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1007288320}
+{"scenario": "graph", "iteration": 60, "elapsed_ms": 446.95, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1006747648}
+{"scenario": "graph", "iteration": 61, "elapsed_ms": 295.513, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1006665728}
+{"scenario": "graph", "iteration": 62, "elapsed_ms": 431.723, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1012350976}
+{"scenario": "graph", "iteration": 63, "elapsed_ms": 309.816, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1008091136}
+{"scenario": "graph", "iteration": 64, "elapsed_ms": 202.928, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1040842752}
+{"scenario": "graph", "iteration": 65, "elapsed_ms": 261.855, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1009057792}
+{"scenario": "graph", "iteration": 66, "elapsed_ms": 297.822, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1009811456}
+{"scenario": "graph", "iteration": 67, "elapsed_ms": 266.646, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1013530624}
+{"scenario": "graph", "iteration": 68, "elapsed_ms": 368.332, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1008910336}
+{"scenario": "graph", "iteration": 69, "elapsed_ms": 303.334, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1007337472}
+{"scenario": "graph", "iteration": 70, "elapsed_ms": 273.272, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 996786176}
+{"scenario": "graph", "iteration": 71, "elapsed_ms": 377.322, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 997130240}
+{"scenario": "graph", "iteration": 72, "elapsed_ms": 353.658, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 996638720}
+{"scenario": "graph", "iteration": 73, "elapsed_ms": 245.198, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 997064704}
+{"scenario": "graph", "iteration": 74, "elapsed_ms": 302.291, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 998227968}
+{"scenario": "graph", "iteration": 75, "elapsed_ms": 254.38, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1032159232}
+{"scenario": "graph", "iteration": 76, "elapsed_ms": 236.929, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 994770944}
+{"scenario": "graph", "iteration": 77, "elapsed_ms": 438.602, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 995704832}
+{"scenario": "graph", "iteration": 78, "elapsed_ms": 293.009, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 998506496}
+{"scenario": "graph", "iteration": 79, "elapsed_ms": 324.743, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 995819520}
+{"scenario": "graph", "iteration": 80, "elapsed_ms": 291.52, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 996589568}
+{"scenario": "graph", "iteration": 81, "elapsed_ms": 289.108, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 997130240}
+{"scenario": "graph", "iteration": 82, "elapsed_ms": 195.709, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 997146624}
+{"scenario": "graph", "iteration": 83, "elapsed_ms": 476.04, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 998883328}
+{"scenario": "graph", "iteration": 84, "elapsed_ms": 343.687, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1003749376}
+{"scenario": "graph", "iteration": 85, "elapsed_ms": 270.531, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1003634688}
+{"scenario": "graph", "iteration": 86, "elapsed_ms": 310.744, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 989659136}
+{"scenario": "graph", "iteration": 87, "elapsed_ms": 433.535, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 991395840}
+{"scenario": "graph", "iteration": 88, "elapsed_ms": 213.73, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 981630976}
+{"scenario": "graph", "iteration": 89, "elapsed_ms": 230.55, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 987955200}
+{"scenario": "graph", "iteration": 90, "elapsed_ms": 169.94, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 979107840}
+{"scenario": "graph", "iteration": 91, "elapsed_ms": 221.082, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 979353600}
+{"scenario": "graph", "iteration": 92, "elapsed_ms": 245.86, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 979189760}
+{"scenario": "graph", "iteration": 93, "elapsed_ms": 242.298, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 1011908608}
+{"scenario": "graph", "iteration": 94, "elapsed_ms": 369.222, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 980418560}
+{"scenario": "graph", "iteration": 95, "elapsed_ms": 197.378, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 980647936}
+{"scenario": "graph", "iteration": 96, "elapsed_ms": 190.417, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 984989696}
+{"scenario": "graph", "iteration": 97, "elapsed_ms": 188.52, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 985006080}
+{"scenario": "graph", "iteration": 98, "elapsed_ms": 362.161, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 987447296}
+{"scenario": "graph", "iteration": 99, "elapsed_ms": 450.447, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 989773824}
+{"scenario": "graph", "iteration": 100, "elapsed_ms": 492.479, "input": "LAB-00000", "rows": 240, "peak_tree_rss_bytes": 993656832}
+{"elapsed_ms": 7.874459, "iteration": 1, "scenario": "create", "peak_tree_rss_bytes": 7815168}
+{"elapsed_ms": 6.533667, "iteration": 1, "scenario": "migrate", "peak_tree_rss_bytes": 9682944}
+{"elapsed_ms": 8.505208999999999, "iteration": 2, "scenario": "create", "peak_tree_rss_bytes": 10256384}
+{"elapsed_ms": 7.539833, "iteration": 2, "scenario": "migrate", "peak_tree_rss_bytes": 10829824}
+{"elapsed_ms": 7.2412090000000005, "iteration": 3, "scenario": "create", "peak_tree_rss_bytes": 10829824}
+{"elapsed_ms": 6.946584, "iteration": 3, "scenario": "migrate", "peak_tree_rss_bytes": 11386880}
+{"elapsed_ms": 6.272417, "iteration": 4, "scenario": "create", "peak_tree_rss_bytes": 11386880}
+{"elapsed_ms": 6.115, "iteration": 4, "scenario": "migrate", "peak_tree_rss_bytes": 11419648}
+{"elapsed_ms": 5.96925, "iteration": 5, "scenario": "create", "peak_tree_rss_bytes": 11419648}
+{"elapsed_ms": 5.610292, "iteration": 5, "scenario": "migrate", "peak_tree_rss_bytes": 11452416}
+{"elapsed_ms": 5.875624999999999, "iteration": 6, "scenario": "create", "peak_tree_rss_bytes": 11452416}
+{"elapsed_ms": 6.339041, "iteration": 6, "scenario": "migrate", "peak_tree_rss_bytes": 11452416}
+{"elapsed_ms": 6.805791999999999, "iteration": 7, "scenario": "create", "peak_tree_rss_bytes": 11452416}
+{"elapsed_ms": 5.804791, "iteration": 7, "scenario": "migrate", "peak_tree_rss_bytes": 11468800}
+{"elapsed_ms": 5.780417000000001, "iteration": 8, "scenario": "create", "peak_tree_rss_bytes": 11468800}
+{"elapsed_ms": 6.595041999999999, "iteration": 8, "scenario": "migrate", "peak_tree_rss_bytes": 11468800}
+{"elapsed_ms": 5.828875, "iteration": 9, "scenario": "create", "peak_tree_rss_bytes": 11485184}
+{"elapsed_ms": 80.472459, "iteration": 9, "scenario": "migrate", "peak_tree_rss_bytes": 11485184}
+{"elapsed_ms": 18.305667, "iteration": 10, "scenario": "create", "peak_tree_rss_bytes": 11517952}
+{"elapsed_ms": 45.012416, "iteration": 10, "scenario": "migrate", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 45.439667, "iteration": 11, "scenario": "create", "peak_tree_rss_bytes": 11550720}
+{"elapsed_ms": 5.704708, "iteration": 11, "scenario": "migrate", "peak_tree_rss_bytes": 11550720}
+{"elapsed_ms": 6.145833, "iteration": 12, "scenario": "create", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 6.934125, "iteration": 12, "scenario": "migrate", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 7.687459, "iteration": 13, "scenario": "create", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 7.078792, "iteration": 13, "scenario": "migrate", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 7.181083, "iteration": 14, "scenario": "create", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 6.414874999999999, "iteration": 14, "scenario": "migrate", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 7.454917, "iteration": 15, "scenario": "create", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 6.140208, "iteration": 15, "scenario": "migrate", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 6.069375, "iteration": 16, "scenario": "create", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 6.7664159999999995, "iteration": 16, "scenario": "migrate", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 6.5545, "iteration": 17, "scenario": "create", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 6.553625, "iteration": 17, "scenario": "migrate", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 6.5385, "iteration": 18, "scenario": "create", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 7.77625, "iteration": 18, "scenario": "migrate", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 7.145167, "iteration": 19, "scenario": "create", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 9.204709, "iteration": 19, "scenario": "migrate", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 7.804125, "iteration": 20, "scenario": "create", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 8.458375, "iteration": 20, "scenario": "migrate", "peak_tree_rss_bytes": 11567104}
+{"elapsed_ms": 10180.783625, "events": 3000, "excluding_projection_ms": 5100.932625, "iteration": 1, "preview_ms": 87.768209, "projection_ms": 5079.851, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 27475968}
+{"elapsed_ms": 14952.059666000001, "events": 3000, "excluding_projection_ms": 7177.254291000001, "iteration": 2, "preview_ms": 76.098458, "projection_ms": 7774.805375, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 33931264}
+{"elapsed_ms": 15999.909416999999, "events": 3000, "excluding_projection_ms": 6866.842708999999, "iteration": 3, "preview_ms": 125.823, "projection_ms": 9133.066708, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 40288256}
+{"elapsed_ms": 9124.318916, "events": 3000, "excluding_projection_ms": 4522.315874000001, "iteration": 4, "preview_ms": 77.351625, "projection_ms": 4602.003041999999, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 40927232}
+{"elapsed_ms": 9908.967875, "events": 3000, "excluding_projection_ms": 4574.392333000001, "iteration": 5, "preview_ms": 83.548, "projection_ms": 5334.575542, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 44007424}
+{"elapsed_ms": 9619.625, "events": 3000, "excluding_projection_ms": 4718.516207999999, "iteration": 6, "preview_ms": 88.723667, "projection_ms": 4901.108792000001, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 46301184}
+{"elapsed_ms": 15463.939875, "events": 3000, "excluding_projection_ms": 6374.326499999999, "iteration": 7, "preview_ms": 107.189458, "projection_ms": 9089.613375, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 46366720}
+{"elapsed_ms": 13977.272584, "events": 3000, "excluding_projection_ms": 6430.370793, "iteration": 8, "preview_ms": 91.81275, "projection_ms": 7546.901791, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 46563328}
+{"elapsed_ms": 15459.600917, "events": 3000, "excluding_projection_ms": 6919.150833, "iteration": 9, "preview_ms": 80.832792, "projection_ms": 8540.450084, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 51429376}
+{"elapsed_ms": 14242.0635, "events": 3000, "excluding_projection_ms": 6455.597750000001, "iteration": 10, "preview_ms": 81.979708, "projection_ms": 7786.465749999999, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 56737792}
+{"elapsed_ms": 13830.733375, "events": 3000, "excluding_projection_ms": 6441.565084, "iteration": 11, "preview_ms": 85.20224999999999, "projection_ms": 7389.168291, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 56737792}
+{"elapsed_ms": 13193.0055, "events": 3000, "excluding_projection_ms": 6459.581958, "iteration": 12, "preview_ms": 86.520083, "projection_ms": 6733.4235419999995, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 56950784}
+{"elapsed_ms": 13744.302582999999, "events": 3000, "excluding_projection_ms": 6709.777707999999, "iteration": 13, "preview_ms": 82.482458, "projection_ms": 7034.524875, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 56950784}
+{"elapsed_ms": 14459.855042, "events": 3000, "excluding_projection_ms": 6683.481457999999, "iteration": 14, "preview_ms": 76.713584, "projection_ms": 7776.373584, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 56967168}
+{"elapsed_ms": 15830.358792, "events": 3000, "excluding_projection_ms": 7483.162292000001, "iteration": 15, "preview_ms": 72.131209, "projection_ms": 8347.1965, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 56967168}
+{"elapsed_ms": 12367.608457999999, "events": 3000, "excluding_projection_ms": 6597.935540999999, "iteration": 16, "preview_ms": 76.2405, "projection_ms": 5769.672917, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 56967168}
+{"elapsed_ms": 12132.07175, "events": 3000, "excluding_projection_ms": 6362.360082999999, "iteration": 17, "preview_ms": 75.178125, "projection_ms": 5769.7116670000005, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 59408384}
+{"elapsed_ms": 10788.699958000001, "events": 3000, "excluding_projection_ms": 4696.418625000001, "iteration": 18, "preview_ms": 98.127958, "projection_ms": 6092.281333, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 59408384}
+{"elapsed_ms": 13093.50475, "events": 3000, "excluding_projection_ms": 5833.020667000001, "iteration": 19, "preview_ms": 95.758666, "projection_ms": 7260.484082999999, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 59408384}
+{"elapsed_ms": 11790.391834, "events": 3000, "excluding_projection_ms": 6022.138875000001, "iteration": 20, "preview_ms": 82.12937500000001, "projection_ms": 5768.2529589999995, "rows": 10000, "scenario": "bulk", "peak_tree_rss_bytes": 64143360}

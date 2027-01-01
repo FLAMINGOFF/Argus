@@ -1,14 +1,14 @@
-Argus team contracts 2027-01-01T09:00:46.142048+00:00
+Argus team contracts 2027-01-01T11:00:11.130799+00:00
 PASS OIDC signature, issuer, audience, expiry, nonce, iat, single use, memberships
 PASS source queue, idempotent sync, cross-tenant denial, manual retry, cancellation
 PASS separate admin flags, forbidden writes, member/source/budget matrix, preview hash and idempotency
 PASS team scoping including identical identifiers, detail, search, counts, graph, projection, preview, export and files
 PASS simultaneous writes 1 accepted / 1 conflict, revoke, independent approval, pending until fixed evidence
 PASS annotations, scoped report export, grant revocation, revision guards, query and tenant cursor binding
-SAMPLE {"actor": "fc689af0b3610953a4edcb1c2afe31df", "at": "2027-01-01T20:00:47.844345+11:00", "id": "c27ece81-9f85-4cac-8e4b-91e75eeff795", "object": "91a378329171c1199965c57a2b5403da", "operation": "reports.export", "result": "access_denied"}
+SAMPLE {"actor": "3459c389d4e095b3ac908483ec74deda", "at": "2027-01-01T22:00:13.347115+11:00", "id": "d0e77acc-8798-4550-84e9-b9437e4885ee", "object": "535197603d8dd6150c4eb253b0f3387a", "operation": "reports.export", "result": "access_denied"}
 PASS audit retained, append-only trigger, redaction and session termination
 PASS 34 documented HTTP operations validated against OpenAPI 3.1
-PASS backup, clean restore, no overwrite, old session invalid, data digest {"counts": {"audit": 159, "component": 12, "decision": 3, "member": 6, "meta": 1, "note": 1, "report": 1, "report_ref": 1, "revision": 15, "source": 1, "task": 6, "workspace": 2}, "schema": 1, "sha256": "8d944af3eeaa336ec867e5076e9485fa3ce1d034524563de62a967768186492a"}
-    Finished `dev` profile [unoptimized] target(s) in 0.27s
+PASS backup, clean restore, no overwrite, old session invalid, data digest {"counts": {"audit": 159, "component": 12, "decision": 3, "member": 6, "meta": 1, "note": 1, "report": 1, "report_ref": 1, "revision": 15, "source": 1, "task": 6, "workspace": 2}, "schema": 1, "sha256": "e82fee73d2d4bb0b2096bdbc88a64fc4364d066f85290ad61b62334dc1b77a77"}
+    Finished `dev` profile [unoptimized] target(s) in 0.37s
 PASS team desktop / reviewer, admin and reader / compare, graph, note, review / explicit upload / redacted export / revoke / jobs / audit / mobile / no WebView network
 PASS PKCE loopback / cancellation / no session secrets in IPC / local preview / server commit / aggregate export / logout

@@ -1,2 +1,2 @@
-Linux 91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa native GUI PASS mode 755 12 files matched
-15651040 97d8ab74f55a446eab11b284d69d8cb040e97c04f93c3145ae19e8a337d53886 Argus-7.0.0-linux-x64-test.tar.gz
+Linux 4c46eb103bd738f832ffbf0a178e11f1c7408bbd native GUI PASS mode 755 12 files matched
+15671518 704a1f8e7d115cd6efb74b5c7ebeb9658e0d4e2f69ca61253e7f386753ef4205 Argus-7.0.0-linux-x64-test.tar.gz

@@ -1,0 +1,21 @@
+2027-01-01T10:57:58+00:00
+Archive commit 4c46eb103bd738f832ffbf0a178e11f1c7408bbd
+Argus-7.0.0.bundle is okay
+The bundle contains these 2 refs:
+4c46eb103bd738f832ffbf0a178e11f1c7408bbd HEAD
+4c46eb103bd738f832ffbf0a178e11f1c7408bbd refs/heads/work
+The bundle records a complete history.
+The bundle uses this hash algorithm: sha1
+OK: 13 checksums, 72 acceptance rows, 2 schemas, 5 replay checkpoints.
+Materials only. No application, API, installer, or GitHub verification was performed.
+Indexed 72 checks and 97 evidence files. Recorded statuses {'BLOCKED': 3, 'PASS': 69}.
+PASS full delta from original baseline matches tree d8aa051eb7291ef013aeadf6591e94ccc5e1e5e2
+PASS source ZIP byte comparison 317 tracked files
+PASS self-contained Git bundle clone and integrity 43 commits
+Argus-7.0.0-source.zip 16795627
+Argus-7.0.0.bundle 16505315
+Argus-7.0.0.patch 24292784
+7c36abe8b602d9e93a7a984e5537b628301429a9e351a06a1fc8d9bf1909108a  Argus-7.0.0-source.zip
+e3e8cae19087b8dc04e20a514f62daed8082b6567f59b4cd8d8acde05893cd7c  Argus-7.0.0.bundle
+59684050a8772bbc82f6a04cf2810b46960c5b06b384e7491f486e6ece7af12b  Argus-7.0.0.patch
+2027-01-01T10:58:05+00:00

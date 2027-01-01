@@ -6,6 +6,8 @@ Argus 7.0.0 · 应用标识 io.github.flamingoff.argus
 
 ## 安装测试包
 
+本批 [Windows 安装记录](evidence/native-x86_64-pc-windows-msvc.json)对应当前用户范围的 x64 MSVC 版本。它没有 Authenticode 签名。[Apple Silicon 安装记录](evidence/native-aarch64-apple-darwin.json)对应整包临时签名、没有 Developer ID 和公证票据的测试应用。这两份记录都有配套的[产物来源与摘要](DELIVERY.md)。
+
 使用受信任的来源和隔离的测试账户。将 SHA-256 与通过可信途径留存的清单比较。摘要可发现传输损坏，不能单独证明发布者身份。若系统安全策略拒绝包，请向管理员申请组织认可的构建。不要移除隔离标记或关闭系统防护。
 
 ### Windows
@@ -124,6 +126,6 @@ python scripts/verify_package.py x86_64-pc-windows-msvc nsis --install
 python3 scripts/verify_package.py aarch64-apple-darwin dmg --install
 ~~~
 
-[检查器](../scripts/verify_package.py)使用含中文和空格的独立路径。Windows 使用当前用户安装，放入一个无关标记文件，测试静默卸载后标记和应用数据仍在。macOS 只移除本次复制的临时应用。每次通过独立 UUID 在 install-checks 下创建合成资料。两次启动都要经过演示、选择历史、返回最新、搜索、报告及导出记录共九步，再由外部 Python 读取 SQLite 与 PDF 复核记录数、完整性和 SHA-256。
+[检查器](../scripts/verify_package.py)使用含中文和空格的独立路径。Windows 使用当前用户安装，放入一个无关标记文件，测试静默卸载后标记和应用数据仍在。macOS 只移除本次复制的临时应用。安装后使用两个独立 UUID，在 install-checks 下创建两套合成资料。每套都执行一次首启和一次重开。通过演示、选择历史、返回最新、搜索、报告及导出记录共九步，再由外部 Python 读取 SQLite 与 PDF 复核记录数、外键、完整性和 SHA-256。卸载后验证两个数据库文件仍在。附加的 Linux 断网检查只运行一套资料。
 
-自检期间使用测试目录代替原生保存对话框，应用联网和模型关闭。原生 CI 机器本身可能仍能访问网络。发放前另在受控断网系统上通过图形安装界面完成一次人工验收，包括文件选择、系统凭据、显示缩放、读屏与系统安全提示。失败时保留记录，换一台干净机器重试。[团队服务部署](../deploy/README.md)有独立流程。
+自检期间使用测试目录代替原生保存对话框，应用联网和模型关闭。窗口按 DOM 更新检查各步结果，额外记录探测次数和耗时。报告页先等待初始列表，再生成并核对 64 位十六进制摘要。原生 CI 机器本身可能仍能访问网络。发放前另在受控断网系统上通过图形安装界面完成一次人工验收，包括文件选择、系统凭据、显示缩放、读屏与系统安全提示。失败时保留记录，换一台干净机器重试。[团队服务部署](../deploy/README.md)有独立流程。

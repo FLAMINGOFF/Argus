@@ -1,39 +1,62 @@
-# Argus 7.0.0 交付核对
+# Argus 7.0.0 交付清单
 
-2027-01-01 UTC · [使用手册](manual-zh-CN.md) · [安装与卸载](build.md) · [服务部署](../deploy/README.md) · [适用范围](limits.md)
+[代码仓库](https://github.com/FLAMINGOFF/Argus) · 默认分支 `main` · 2027-01-01 UTC
 
-应用和镜像使用 [91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa](https://github.com/FLAMINGOFF/Argus/commit/91a5ad23a4dbcd2779a5a53a4df2157fce44d6fa)。构建时已跟踪输入无修改。文档、运行证据、验收工具和构建工作流可在后续提交更新。交付归档附有独立校验清单，源码 ZIP 由 Git 快照生成，排除用户目录、生成缓存和秘密文件。未发布 GitHub Release。
+**请先按系统选择安装包。** 这是受控环境的测试构建。macOS 应用使用临时签名，未作 Developer ID 签名或公证。Windows 安装包及应用均未签名。请核对可信来源、字节数与 SHA-256，并遵守系统安全策略。[安装和卸载步骤](build.md) · [中文手册](manual-zh-CN.md) · [English quick start](quickstart.md)
 
-## 运行产物
+以下程序均由 [4c46eb103bd738f832ffbf0a178e11f1c7408bbd](https://github.com/FLAMINGOFF/Argus/commit/4c46eb103bd738f832ffbf0a178e11f1c7408bbd) 构建。构建后只更新文档、验收记录和证据。最终源码 SHA 和完整归档的校验值见交付文件所附清单。源码仓库不保存安装程序或数据库。
 
-安装前先验证整包摘要。以下安装和服务文件在交付归档中单列，未提交到源码树。测试包未使用发布证书。生产部署需另行确认身份提供方、证书、数据许可和备份策略。
+## 安装与部署文件
 
-|文件|字节|SHA-256|检查结果|
-|---|---:|---|---|
-|Argus_7.0.0_x64-setup.exe|13794427|f9c8bd3bf46c0f931d2d93448774a70142d0c9e349dd0ef9fe2bfd9968942d92|[GNU 交叉 NSIS](evidence/native-x86_64-pc-windows-gnu.json)，未签名。7-Zip 解包并检查应用和加载器架构、变更标记、许可|
-|Argus-7.0.0-team-linux-amd64.zip|41111525|38138df1c6dc11f2e2d9623081a0f386d1e96a415c53ba34c8c6ef828b9b8828|[部署归档](evidence/team-archive.txt)，镜像、配置、迁移、OpenAPI、构建输入及许可共 81 项，已解压和复核|
-|argus-team-7.0.0-linux-amd64.tar.gz|34405173|305cbe1caa55c2cc2630f21a104829870025ea841837c28c5713da94bdab9b2d|[部署包内的镜像](evidence/container.txt)，6 层，运行用户 10001，镜像未签名|
-|Argus-7.0.0-linux-x64-test.tar.gz|15651040|97d8ab74f55a446eab11b284d69d8cb040e97c04f93c3145ae19e8a337d53886|[附加测试程序](evidence/linux-archive.txt)，Debian 13 x64，未签名，依赖 GTK 和 WebKitGTK，仅支持本机模型|
+|用途及文件|字节|SHA-256|
+|---|---:|---|
+|Apple Silicon · `Argus_7.0.0_aarch64.dmg`|15136459|`7c320a8ce43726bc80e49d9ad6a773a9ef904de72ef029d77bac1b9db45f4d72`|
+|Windows x64 · `Argus_7.0.0_x64-setup.exe`|11192132|`05e65f61a6d33b809dbcf5313e7b0bed238655fd460383104fa4c3bb3c14fe87`|
+|团队部署 · `Argus-7.0.0-team-linux-amd64.zip`|41120377|`8a6451b7a8190a589943f7db4b682ebbdf28017eca983dd113812209e86752be`|
+|部署包内镜像 · `argus-team-7.0.0-linux-amd64.tar.gz`|34407719|`9c97e5b5d6af687106145556e14d4f514a67f095c7c2809002094add80b88b48`|
+|附加 Linux 测试程序 · `Argus-7.0.0-linux-x64-test.tar.gz`|15671518|`704a1f8e7d115cd6efb74b5c7ebeb9658e0d4e2f69ca61253e7f386753ef4205`|
 
-服务镜像标识为 sha256:0f8be9ca34ddc1e0c48c790962c6b4fe3fca6687f8d498a15b9e3e299d4c21e1。同一主机下测试了无特权运行、单独数据库角色、HTTP 和受证书保护的 HTTPS。数据库和 Caddy 的固定版本镜像需单独取得。OIDC 联调使用合成签发方。[备份与恢复](evidence/team-contracts.txt)在测试实例进行，生产身份和配置未使用。
+### 原生环境实际运行
 
-本机构建环境为 Debian 13 amd64、Rust 1.94.0、Node 24.22.3、npm 11.19.1、Tauri 2、NSIS 3.11 和 Docker 29.9.2。详情见[构建记录](evidence/build.txt)、[依赖清单](../licenses/dependencies.tsv)和[第三方声明](../THIRD_PARTY.md)。[Linux 断网自检](evidence/native-linux-container.json)覆盖真实 Tauri WebView，首次打开和再次启动均完成 9 步自检，另以 SQLite 和 PDF 校验持久化。
+[构建与验证作业](https://github.com/FLAMINGOFF/Argus/actions/runs/53128776656)在三台不同的运行器上通过。见[运行编号、工件摘要及时间](evidence/ci-run.json)、[工作流权限检查](evidence/ci-config.txt)和[独立解包核对](evidence/native-crosscheck.txt)。两端编译器为 Rust 1.94.0，Node 24.24.0，Tauri 2，使用 [Cargo.lock](../Cargo.lock) 与 [package-lock.json](../apps/desktop/package-lock.json)。程序标识为 `io.github.flamingoff.argus`。包内 4 份许可与依赖声明和 Git 内容一致。
 
-## 验收依据
+每个平台各创建两套独立资料。每套执行首启与重开，均完成 9 步，包括演示、回放、返回最新、检索、生成简报与导出。退出后独立检查 SQLite 8 的外键、完整性和数据计数。每套有 5 个修订、4 条组件记录、1 个主事件、2 个任务、1 份报告及 1 项导出记录。自检用指定目录保存文件，未调用原生保存对话框。下表为自检脚本的步骤耗时，含导出，与容量测试的冷启动指标分开。
 
-[原始用例](../acceptance/verification.csv)和[运行记录](../acceptance/results.csv)按 id 关联。后者含实际观察、命令、环境、时间、提交、证据路径及未通过原因。执行环境及准备步骤见[验证手册](testing.md)。检查工具只校验编号、引用、提交和数据格式，不能代替对真实通过条件的判断。
+|原生记录|环境及路径|第一套首启 / 重开 ms|第二套首启 / 重开 ms|卸载结果|
+|---|---|---:|---:|---|
+|[macOS](evidence/native-aarch64-apple-darwin.json)|15.8.3 arm64，只读挂载并复制应用到含中文及空格的临时路径|4041 / 2808|2886 / 2852|移除临时应用，两个数据库保留|
+|[Windows](evidence/native-x86_64-pc-windows-msvc.json)|Server 2025 x64，MSVC，NSIS 当前用户安装，路径含中文及空格|1055 / 365|1460 / 318|卸载后两个数据库和无关标记文件保留|
 
-- 应用回归通过 84 项 Rust 测试、11 项 Python 单元测试、6 组界面流程、34 项已记录的 HTTP 操作。另跑离线原生检查、容器、回放、PDF 子进程、性能和交换校验。以上测试数量与 72 个基准验收项分开统计。
-- [回归日志](evidence/regression.txt)保留 Python、Rust、界面、服务、文件与独立读取器的输出，省略依赖编译行和机器上的仓库绝对路径。界面测试使用真实前端产物与应用核心，浏览器和原生窗口的结果分别列出。
-- [分批回放](evidence/replay.jsonl)包括 SC-042 四个主线时点、08:27、独立 M1、补录 4.8.3、Linux 五个边界值、优先级及虚构 ASD 导入。领域测试另跑 5040 种排列和重复。
-- [交互截图](evidence/ui)和[图谱录屏](evidence/ui/graph-budget.mp4)来自合成资料。示例可打开 [PDF](evidence/samples/reports/Argus-2026-12.pdf)、[DOCX](evidence/samples/reports/Argus-2026-12.docx)、[Markdown](evidence/samples/reports/Argus-2026-12.md) 及[文件交接](evidence/samples/exchange)查看。TraceGraph 7.0.0 经实际导入模块读取。Aether 验至文件夹和索引协议，未打开其原生应用。
-- [性能](performance.md)四轮各 380 项计时。候选在受控 Linux 上达到全部五个阈值。冷启动、检索、详情、图谱 P95 依次为 918.478、211.010、100.675、242.534 毫秒。20 批万行导入最慢 11259.394 毫秒。
-- [来源验证](source-checks.md)区分内置直连、出口代理和离线样本。模型测试采用受控回环 HTTP 与模拟计费，未调用真实收费服务。团队端提供授权预览和预算配置，不执行云端推理。
+- macOS 目标最低版本为 12.0。本次严格检查了应用包签名和资源，发现的是临时签名，未附公证票据。Windows 的 NSIS 引导程序为 x86，应用为 x64，依赖 WebView2。额外的[三遍并发测试](evidence/windows-overlap.txt)在两种连接条件下各完成 36 轮，每轮同时发起六项读取或生成操作。
+- 两端试装关闭了应用联网和模型，运行器本身能联网。另在无网络、只读根文件系统的 Debian 13 amd64 容器中使用 WebKitGTK 2.54.5，通过一套资料的[真实窗口首启和重开](evidence/native-linux-container.json)。[Linux 包](evidence/linux-archive.txt)未签名，依赖 GTK 与 WebKitGTK，不提供云端凭据存储。
+- [早期 GNU 交叉检查](evidence/native-x86_64-pc-windows-gnu.json)仅作结构对照，未随本次安装程序交付。其提交为 `8c4bdcd77060a6dd7e9b7036a8936a52f2843a9b`，同名文件 Argus_7.0.0_x64-setup.exe 为 13796285 字节，SHA-256 为 `4b1252b8563ac67124647b8b1e7db3b119be79d3d61c287f9f7cd286b3b2f64d`。请以本页首表的 MSVC 包为准。
 
-## 首批远端交付与核验
+### 团队环境
 
-[FLAMINGOFF/Argus](https://github.com/FLAMINGOFF/Argus) 的默认分支为 main。[首次推送](https://github.com/FLAMINGOFF/Argus/commit/ee66bfe5306770d03e17162479c256dec2e840e3)从 6ef5a51d06ed08e4bfa38311a9e04b62e3adc8c1 快进至 ee66bfe5306770d03e17162479c256dec2e840e3。[起始审计](evidence/baseline.txt)、[交付前复查](evidence/identity.txt)和[GitHub 逐提交记录](evidence/github.txt)包含登录账户、分支规则、接收时间、提交映射与贡献者快照。30 个新增提交的 author.login 和 committer.login 均为 FLAMINGOFF。web-flow 仅为原始签名网页上传的提交者。
+按照[部署手册](../deploy/README.md)使用 Linux amd64。ZIP 包含应用镜像、Compose、TLS 配置、数据库工具、迁移、[API 契约](../contracts/team-v1.openapi.yaml)、构建输入及许可，共 82 项。PostgreSQL 与 Caddy 镜像另行准备。不要把测试配置或示例域名直接用于真实组织。
 
-09:04 UTC，包含匿名项的贡献者分页仅有 User FLAMINGOFF，贡献计数仍为初始的 1，分支已含 31 个提交。统计更新前将 V0-09 按待核验记录。在完整检出中运行 git fetch origin main 和 python3 scripts/identity.py --delivered 可对当前 HEAD 复查。该命令要求 HEAD 与远端 main 相同。
+- 镜像 `argus-team:7.0.0` 的 ID 为 `sha256:235ed0eb301db3c010a58bc4b493f2aeca4a065aca6de70540fe8ef5dd577c02`。未签名，使用 UID 和 GID 10001。核对了 [6 层镜像、79 份 Git 输入](evidence/team-inputs.txt)以及[包内的 81 个校验值](evidence/team-archive.txt)。
+- 从解压目录重新载入镜像，在独立 PostgreSQL 上完成迁移。验证了 API 和数据库健康、按证书检查 HTTPS、匿名请求 401，并在空白实例恢复。摘要和健康响应一致，再次恢复拒绝覆盖。[容器记录](evidence/container.txt)
+- 另使用两个含合成数据的工作区验证租户、成员、并发、撤权、审批、审计、报告、恢复和旧会话失效。[服务契约](evidence/team-contracts.txt)包含 34 项 HTTP 操作。身份提供方使用本机替身，未连接生产账号。团队版导出 Markdown，不执行云端推理。
 
-[首批归档检查](evidence/archive.txt)覆盖源码 ZIP、基线补丁与完整历史包，后续文档和流程提交会改变源码归档，使用交付文件旁的新清单复查。[CI 静态检查](evidence/ci-config.txt)核对只读权限、固定依赖及语法。该项不能证明远端运行成功。当前 Linux 主机未在 Windows 上安装 GNU 包，无法制作 Apple Silicon DMG。两个平台均提供[原生构建及验证步骤](build.md)。实际状态以与目标提交匹配的原生记录为准。
+## 验收记录
+
+[需求映射](requirements.md) · [72 项原始预期](../acceptance/verification.csv) · [逐项实际结果](../acceptance/results.csv) · [复验命令](testing.md)
+
+- 72 项基础用例均有命令、环境、UTC 时间、提交和证据。各项依据其声明的条件判定。签名资质、外部服务账号及生产环境未验证部分见[使用限制](limits.md)。
+- [全量回归](evidence/regression.txt)通过 99 项 Rust 测试、17 项 Python 单元测试、7 组浏览器流程。另有 5040 种顺序与重复输入、[SC-042 的五个检查点](evidence/replay.jsonl)、独立 Linux 样本、迁移和故障恢复。浏览器回归使用真实 Rust 应用层与临时 SQLite，原生运行独立记录。
+- [性能报告](performance.md)列出三平台原始值、P95、中位数和内存。离线生成 10 万修订、2 万组件、30 万边。每端计时 380 次，使用 release 应用核心与 Chromium。各环境规格和早期超标均保留。
+- [公开来源](source-checks.md)逐项请求一页，最近一次九个入口均有真实写入。RSS 另有一项超限隔离。[本机推理](inference.md)在两套虚构资料上用 Qwen3 0.6B 生成八次，七次通过校验，一次因版本依据不足被隔离。未使用真实收费接口。
+- [文档检查](evidence/reports.txt)覆盖 [PDF](evidence/samples/reports/Argus-2026-12.pdf)、[DOCX](evidence/samples/reports/Argus-2026-12.docx) 和 [Markdown](evidence/samples/reports/Argus-2026-12.md)。[交换检查](evidence/exchange.txt)使用 TraceGraph 7.0.0 实际导入两个单值指标。Aether 按文件夹协议核对 PDF 及旁车，未在目标应用中打开。
+
+### 为什么重做安装检查
+
+[第一轮](evidence/previous-ci/round-1/run.json)的 macOS 应用能启动，但签名没有覆盖完整应用包，现已改为整包临时签名并强制检查。[第二轮](evidence/previous-ci/round-2/run.json)至[第四轮](evidence/previous-ci/round-4/run.json)的 Windows 自检暴露出页面等待和并发访问问题，包含[第三轮](evidence/previous-ci/round-3/run.json)的导出预览中断。现按页面实际内容等待并采集进度。[第五轮并发复现](evidence/previous-ci/round-5/windows-overlap.txt)在没有常驻连接时出现存储错误。应用现保留活动工作区连接，最后一个使用者离开后再释放。此后[第六轮](evidence/previous-ci/round-6/run.json)、[第七轮](evidence/previous-ci/round-7/run.json)及本次两端原生作业均通过。详见[取舍与边界](decisions/0001-boundaries.md)和[工作记录](../PROGRESS.md)。
+
+## 源码与身份
+
+远端为 `https://github.com/FLAMINGOFF/Argus.git`，保留[最初上传](evidence/baseline.txt)的 GitHub 签名和提交者。对 4c46eb1 的[推送前检查](evidence/identity-candidate.txt)与[推送后全历史核验](evidence/github-build.txt)分开保存。截至 11:24:58 UTC，构建提交对应 43 条历史记录，新增 42 次提交的 GitHub 作者和提交者均映射到 FLAMINGOFF。遍历所有贡献者分页并包含匿名条目后，唯一返回项是 User FLAMINGOFF，贡献数为 43。历史上存在[统计延迟](evidence/github.txt)，缓存未覆盖最新提交时不判定已核验。
+
+[构建提交的源码归档复查](evidence/archive-candidate.txt)逐字节比对 317 个文件，以基线补丁还原同一 Git 树，并通过完整 Git 包独立克隆与一致性检查。该快照保留当时尚未更新的阶段验收表。交付包另附更新后的验收表、源码 ZIP、完整历史包、从原始基线起的二进制补丁、最终提交和贡献者复核记录。最终归档与核验发生在文档提交以后，具体 SHA 以交付包所附记录为准。
+
+[第三方授权说明](../THIRD_PARTY.md) · [依赖清单](../licenses/dependencies.tsv) · [第三方声明](../licenses/THIRD-PARTY-NOTICES.txt) · [构建校验值](evidence/build.txt)

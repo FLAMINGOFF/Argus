@@ -1,0 +1,131 @@
+{
+  "platform": "Windows-2025Server-10.0.26100-SP0",
+  "cpu": "AMD EPYC 9V45 96-Core Processor",
+  "machine": "AMD64",
+  "host_logical_cpus": 4,
+  "host_ram": 17174360064,
+  "cpu_max": null,
+  "memory_max": null,
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "node": "v24.24.0",
+  "browser": "Playwright",
+  "commit": "4c46eb103bd738f832ffbf0a178e11f1c7408bbd",
+  "tracked_changes": false,
+  "started": "2027-01-01T11:02:10.717883+00:00",
+  "sample_ms": 50,
+  "psutil": "7.2.2",
+  "fixture": {
+    "bytes": 680321024,
+    "counts": {
+      "component": 20000,
+      "edge": 300000,
+      "event_view": 20000,
+      "revision": 100000,
+      "search": 100000,
+      "task": 3000
+    },
+    "date": "2026-12-01T08:00:00+11:00",
+    "graph": [
+      120,
+      240
+    ],
+    "online": false,
+    "seed": 764203,
+    "workspace": "c6e12ecc-5c4d-52b6-9d66-8f49f73c82c2"
+  },
+  "chromium_version": "161.0.8219.4",
+  "detail_trace": "pointerdown-ipc-paint-v1",
+  "results": {
+    "cold": {
+      "count": 20,
+      "median_ms": 371.007,
+      "p95_ms": 415.272,
+      "max_ms": 928.999,
+      "target_ms": 5000,
+      "max_rss_bytes": 388055040,
+      "passed": true
+    },
+    "search": {
+      "count": 100,
+      "median_ms": 50.174,
+      "p95_ms": 66.868,
+      "max_ms": 67.823,
+      "target_ms": 500,
+      "max_rss_bytes": 507838464,
+      "passed": true
+    },
+    "detail": {
+      "count": 100,
+      "median_ms": 100.09,
+      "p95_ms": 100.913,
+      "max_ms": 101.996,
+      "target_ms": 350,
+      "max_rss_bytes": 521904128,
+      "passed": true
+    },
+    "graph": {
+      "count": 100,
+      "median_ms": 146.303,
+      "p95_ms": 169.306,
+      "max_ms": 208.025,
+      "target_ms": 2000,
+      "max_rss_bytes": 988463104,
+      "passed": true
+    },
+    "bulk": {
+      "count": 20,
+      "median_ms": 29738.123,
+      "p95_ms": 31230.126,
+      "max_ms": 32163.88,
+      "target_ms": 90000,
+      "max_rss_bytes": 22614016,
+      "passed": true
+    },
+    "preview_ms": {
+      "count": 20,
+      "median_ms": 84.11,
+      "p95_ms": 88.635,
+      "max_ms": 90.374,
+      "target_ms": null,
+      "max_rss_bytes": 22614016,
+      "passed": null
+    },
+    "projection_ms": {
+      "count": 20,
+      "median_ms": 3630.09,
+      "p95_ms": 4312.721,
+      "max_ms": 4511.147,
+      "target_ms": null,
+      "max_rss_bytes": 22614016,
+      "passed": null
+    },
+    "excluding_projection_ms": {
+      "count": 20,
+      "median_ms": 25759.602,
+      "p95_ms": 27738.82,
+      "max_ms": 28675.587,
+      "target_ms": null,
+      "max_rss_bytes": 22614016,
+      "passed": null
+    },
+    "create": {
+      "count": 20,
+      "median_ms": 49.725,
+      "p95_ms": 54.285,
+      "max_ms": 58.444,
+      "target_ms": null,
+      "max_rss_bytes": 8196096,
+      "passed": null
+    },
+    "migrate": {
+      "count": 20,
+      "median_ms": 58.011,
+      "p95_ms": 65.36,
+      "max_ms": 67.322,
+      "target_ms": null,
+      "max_rss_bytes": 8548352,
+      "passed": null
+    }
+  },
+  "finished": "2027-01-01T11:19:09.011549+00:00"
+}

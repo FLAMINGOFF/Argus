@@ -1,0 +1,11 @@
+[('package/artifacts/weights.part', 80000000)]
+tripilot-model-qwen-part-1 0.1.0-alpha.1 80000000 79cdb8b5a9289d809a115dbb7438b99323b958a143a594a85c1f503c78366995 OK
+[('package/artifacts/weights.part', 80000000)]
+tripilot-model-qwen-part-2 0.1.0-alpha.1 80000000 ae1fe1632f35dfd5f6faacf260ec8b970bfbec6c86224d7d992270ed05faeaf9 OK
+[('package/artifacts/weights.part', 80000000)]
+tripilot-model-qwen-part-3 0.1.0-alpha.1 80000000 54f4278690385e5727083e2785b0a48fb586c1c7da73443dee2fd433e6485284 OK
+[('package/artifacts/weights.part', 80000000)]
+tripilot-model-qwen-part-4 0.1.0-alpha.1 80000000 275e558514f9760af4d5c3d6aba695387d4a9b2bec2c241e31bd861a8c288b0d OK
+[('package/artifacts/weights.part', 76705472)]
+tripilot-model-qwen-part-5 0.1.0-alpha.1 76705472 4797e05d23ab6796132b092f6c16fad8bd8184340cb3b159f7cfffefd814a7c9 OK
+Qwen3-0.6B-Q4_K_M.gguf ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a 396705472 complete

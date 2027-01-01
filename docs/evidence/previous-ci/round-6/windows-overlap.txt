@@ -1,0 +1,27 @@
+Windows x64 MSVC · Release · GitHub Actions job 164502939984
+https://github.com/FLAMINGOFF/Argus/actions/runs/53123212364/job/164502939984
+cargo test --locked --release --target x86_64-pc-windows-msvc -p argus-application --test parallel_views -- --nocapture
+Operation indexes: 0 publication, 1 artifacts, 2 report_index, 3 report, 4 home, 5 generate. Iterations start at 0.
+Filtered operation names, iterations and status codes. No payloads.
+
+2027-01-01T10:15:57.9593451Z      Running tests\parallel_views.rs (target\x86_64-pc-windows-msvc\release\deps\parallel_views-df04d61988904c1d.exe)
+2027-01-01T10:15:59.6971807Z test leaving_and_deleting_release_the_last_connection ... ok
+2027-01-01T10:16:00.3675805Z PASS 36 rounds x 6 concurrent desktop requests, one report, fixed public preview, open reader=false
+2027-01-01T10:16:00.3736078Z PASS 36 rounds x 6 concurrent desktop requests, one report, fixed public preview, open reader=true
+2027-01-01T10:16:00.4543581Z test report_preview_survives_overlapping_window_requests ... ok
+2027-01-01T10:16:00.4556181Z test report_preview_with_an_open_reader ... ok
+2027-01-01T10:16:00.4557413Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.48s
+2027-01-01T10:16:00.9076684Z      Running tests\parallel_views.rs (target\x86_64-pc-windows-msvc\release\deps\parallel_views-df04d61988904c1d.exe)
+2027-01-01T10:16:01.7904355Z test leaving_and_deleting_release_the_last_connection ... ok
+2027-01-01T10:16:02.3685564Z PASS 36 rounds x 6 concurrent desktop requests, one report, fixed public preview, open reader=true
+2027-01-01T10:16:02.4085799Z PASS 36 rounds x 6 concurrent desktop requests, one report, fixed public preview, open reader=false
+2027-01-01T10:16:02.4507312Z test report_preview_with_an_open_reader ... ok
+2027-01-01T10:16:02.4520126Z test report_preview_survives_overlapping_window_requests ... ok
+2027-01-01T10:16:02.4521216Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+2027-01-01T10:16:02.9029724Z      Running tests\parallel_views.rs (target\x86_64-pc-windows-msvc\release\deps\parallel_views-df04d61988904c1d.exe)
+2027-01-01T10:16:03.6355631Z test leaving_and_deleting_release_the_last_connection ... ok
+2027-01-01T10:16:04.1748340Z PASS 36 rounds x 6 concurrent desktop requests, one report, fixed public preview, open reader=true
+2027-01-01T10:16:04.2047651Z PASS 36 rounds x 6 concurrent desktop requests, one report, fixed public preview, open reader=false
+2027-01-01T10:16:04.2538798Z test report_preview_with_an_open_reader ... ok
+2027-01-01T10:16:04.2550786Z test report_preview_survives_overlapping_window_requests ... ok
+2027-01-01T10:16:04.2551663Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s

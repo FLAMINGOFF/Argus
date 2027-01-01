@@ -1,0 +1,10 @@
+2027-01-01T11:12:32+00:00
+7-Zip 25.01 (x64) : Copyright (c) 1999-2025 Igor Pavlov : 2025-08-03
+Archive OK 4c46eb103bd738f832ffbf0a178e11f1c7408bbd Argus_7.0.0_aarch64.dmg 7c320a8ce43726bc80e49d9ad6a773a9ef904de72ef029d77bac1b9db45f4d72 15136459
+Apple arm64 Mach-O io.github.flamingoff.argus 7.0.0 e6e709c43e601b14974d5a7221d50f855b7c01bc7e3bc2b00e7ce71c08a5029e
+CodeResources SHA-256 matches packaged icon and notices
+PASS 4 license files match Git inputs
+Archive OK 4c46eb103bd738f832ffbf0a178e11f1c7408bbd Argus_7.0.0_x64-setup.exe 05e65f61a6d33b809dbcf5313e7b0bed238655fd460383104fa4c3bb3c14fe87 11192132
+Windows x64 PE 97fe92d85fbfe31202397744750a7e57d453684abcc78586ccd0e1a8e77e310f no separate DLL
+PASS 4 license files match Git inputs
+2027-01-01T11:12:34+00:00

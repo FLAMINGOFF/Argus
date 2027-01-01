@@ -1,0 +1,12 @@
+2027-01-01T09:33:30+00:00
+76c1c3798cbce45172eebe159e7048ff05d3617a
+737c2df3c493ab43ab5d20447b84d4040fc741a0fb6f950204c7872c658bdf4d  target/debug/examples/ipc
+266631b5aab71b89e304cb4acd2a44b883b352a24258be0ad13a9fd969d9cd98  6b25a0e:selfcheck.js
+857666564df6810a9ed0f8c77fe170a8c4c9d7bff721ba3fa0e0c79aeb406806  apps/desktop/src-tauri/src/selfcheck.js
+Test adapter only: use the prebuilt IPC executable. Legacy script loaded as an anonymous function. Timer delay 15100 ms. Data is synthetic.
+Legacy script reproduced timeout after step 5. Rendered report: SHA-256 · 04486a2061e05e3675c5f1e64e1b1c129740e0aa2215136b58d8e062ba9e80a8
+{ step: 5 }
+Reopen false { step: 9, probe: 18 }
+Reopen true { step: 9, probe: 15 }
+PASS native installation script, first open and reopen with delayed report index and detail over real application IPC.
+2027-01-01T09:33:51+00:00

@@ -1,0 +1,378 @@
+{
+  "version": "7.0.0",
+  "identifier": "io.github.flamingoff.argus",
+  "checked_at": "2027-01-01T09:55:08.006769+00:00",
+  "commit": "090a107b2f93c47cb03c984f4e746a2e48619528",
+  "tracked_changes": false,
+  "target": "x86_64-pc-windows-msvc",
+  "bundle": "nsis",
+  "os": "Windows-2025Server-10.0.26100-SP0",
+  "name": "Argus_7.0.0_x64-setup.exe",
+  "bytes": 11178403,
+  "sha256": "bd9d75ed1cc570d44b75a6bb6c26da412c68d5f4aea4625e67394282d2d4af9b",
+  "native_gui": "PASS",
+  "installation": "currentUser, Chinese and space path",
+  "uninstall": "NOT_RUN",
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "node": "v24.24.0",
+  "bundled_notices": {
+    "licenses/NotoSansSC-OFL.txt": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded",
+    "licenses/THIRD-PARTY-NOTICES.txt": "c88a92c650157456750f0796b524589e6aa28722d06c38e2e35a6f42225a1a19",
+    "licenses/dependencies.tsv": "4160781549b8cdd10e821e7283d43aa96f2233bd31f13fd38e8c878340ef218d",
+    "THIRD_PARTY.md": "1cdd073a9c81dfdf57ff6a8ca7d66357a867e39c11b7a473be1d0989f952e774"
+  },
+  "stub": {
+    "arch": "x86",
+    "authenticode_directory": false,
+    "sha256": "bd9d75ed1cc570d44b75a6bb6c26da412c68d5f4aea4625e67394282d2d4af9b",
+    "bytes": 11178403
+  },
+  "payload": {
+    "arch": "x86_64",
+    "authenticode_directory": false,
+    "sha256": "d357984e403fc33f039638676b4da8fe3b44c37b122e152de8136c4003c81ec0",
+    "bytes": 35307008
+  },
+  "packager_change": "Tauri bundle type UNK to NSS only",
+  "build_payload_sha256": "09ff092b33c2b9c966034a9bc7a658de0c78144f8469f04cc27f618168eaefa5",
+  "loader": "no separate DLL",
+  "signature": "unsigned",
+  "first": {
+    "arch": "x86_64",
+    "elapsed_ms": 1075,
+    "ipc": [
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "report_index",
+        "ok"
+      ],
+      [
+        "generate",
+        "ok"
+      ],
+      [
+        "report_index",
+        "ok"
+      ],
+      [
+        "report",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ],
+      [
+        "publication",
+        "ok"
+      ],
+      [
+        "artifacts",
+        "ok"
+      ],
+      [
+        "export_report",
+        "ok"
+      ],
+      [
+        "publication",
+        "ok"
+      ],
+      [
+        "artifacts",
+        "ok"
+      ],
+      [
+        "report_index",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ]
+    ],
+    "os": "windows",
+    "probe": 18,
+    "reopen": false,
+    "signals": 15,
+    "step": 9,
+    "version": "7.0.0"
+  },
+  "reopen": {
+    "arch": "x86_64",
+    "elapsed_ms": 396,
+    "ipc": [
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "report_index",
+        "ok"
+      ],
+      [
+        "report",
+        "ok"
+      ],
+      [
+        "publication",
+        "ok"
+      ],
+      [
+        "artifacts",
+        "ok"
+      ]
+    ],
+    "os": "windows",
+    "probe": 15,
+    "reopen": true,
+    "signals": 15,
+    "step": 9,
+    "version": "7.0.0"
+  },
+  "verified_counts": {
+    "revision": 5,
+    "component": 4,
+    "event_view": 1,
+    "task": 2,
+    "report": 1,
+    "artifact": 1
+  },
+  "schema": 8,
+  "pdf_sha256": "11a6f23f0226b6a8cf389be07a6687fdf76b2667dda1e229d0f0f2be376e3313",
+  "second_profile": {
+    "bundle": "nsis",
+    "first": {
+      "arch": "x86_64",
+      "elapsed_ms": 25751,
+      "ipc": [
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "home",
+          "ok"
+        ],
+        [
+          "home",
+          "ok"
+        ],
+        [
+          "detail",
+          "storage"
+        ],
+        [
+          "detail",
+          "ok"
+        ],
+        [
+          "events",
+          "storage"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ]
+      ],
+      "os": "windows",
+      "probe": 4,
+      "reopen": false,
+      "signals": 0,
+      "step": 2,
+      "version": "7.0.0"
+    }
+  },
+  "inspection": "FAIL"
+}

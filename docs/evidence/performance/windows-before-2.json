@@ -1,0 +1,130 @@
+{
+  "platform": "Windows-2025Server-10.0.26100-SP0",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "machine": "AMD64",
+  "host_logical_cpus": 4,
+  "host_ram": 17174360064,
+  "cpu_max": null,
+  "memory_max": null,
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "node": "v24.24.0",
+  "browser": "Playwright",
+  "commit": "76c1c3798cbce45172eebe159e7048ff05d3617a",
+  "tracked_changes": false,
+  "started": "2027-01-01T09:37:32.541366+00:00",
+  "sample_ms": 50,
+  "psutil": "7.2.2",
+  "fixture": {
+    "bytes": 680321024,
+    "counts": {
+      "component": 20000,
+      "edge": 300000,
+      "event_view": 20000,
+      "revision": 100000,
+      "search": 100000,
+      "task": 3000
+    },
+    "date": "2026-12-01T08:00:00+11:00",
+    "graph": [
+      120,
+      240
+    ],
+    "online": false,
+    "seed": 764203,
+    "workspace": "c6e12ecc-5c4d-52b6-9d66-8f49f73c82c2"
+  },
+  "chromium_version": "161.0.8219.4",
+  "results": {
+    "cold": {
+      "count": 20,
+      "median_ms": 445.192,
+      "p95_ms": 555.751,
+      "max_ms": 1174.599,
+      "target_ms": 5000,
+      "max_rss_bytes": 390049792,
+      "passed": true
+    },
+    "search": {
+      "count": 100,
+      "median_ms": 77.758,
+      "p95_ms": 283.51,
+      "max_ms": 309.74,
+      "target_ms": 500,
+      "max_rss_bytes": 681697280,
+      "passed": true
+    },
+    "detail": {
+      "count": 100,
+      "median_ms": 100.108,
+      "p95_ms": 101.128,
+      "max_ms": 101.713,
+      "target_ms": 350,
+      "max_rss_bytes": 609955840,
+      "passed": true
+    },
+    "graph": {
+      "count": 100,
+      "median_ms": 164.382,
+      "p95_ms": 227.126,
+      "max_ms": 256.094,
+      "target_ms": 2000,
+      "max_rss_bytes": 978849792,
+      "passed": true
+    },
+    "bulk": {
+      "count": 20,
+      "median_ms": 46539.308,
+      "p95_ms": 65024.611,
+      "max_ms": 70976.91,
+      "target_ms": 90000,
+      "max_rss_bytes": 21970944,
+      "passed": true
+    },
+    "preview_ms": {
+      "count": 20,
+      "median_ms": 99.3,
+      "p95_ms": 104.84,
+      "max_ms": 119.054,
+      "target_ms": null,
+      "max_rss_bytes": 21970944,
+      "passed": null
+    },
+    "projection_ms": {
+      "count": 20,
+      "median_ms": 5102.486,
+      "p95_ms": 5380.988,
+      "max_ms": 5406.258,
+      "target_ms": null,
+      "max_rss_bytes": 21970944,
+      "passed": null
+    },
+    "excluding_projection_ms": {
+      "count": 20,
+      "median_ms": 41403.846,
+      "p95_ms": 60013.102,
+      "max_ms": 65874.338,
+      "target_ms": null,
+      "max_rss_bytes": 21970944,
+      "passed": null
+    },
+    "create": {
+      "count": 20,
+      "median_ms": 121.632,
+      "p95_ms": 351.524,
+      "max_ms": 392.217,
+      "target_ms": null,
+      "max_rss_bytes": 8245248,
+      "passed": null
+    },
+    "migrate": {
+      "count": 20,
+      "median_ms": 129.84,
+      "p95_ms": 313.452,
+      "max_ms": 378.585,
+      "target_ms": null,
+      "max_rss_bytes": 8548352,
+      "passed": null
+    }
+  },
+  "finished": "2027-01-01T10:06:06.403313+00:00"
+}

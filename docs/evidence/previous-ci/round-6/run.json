@@ -1,0 +1,470 @@
+{
+  "id": 53123212364,
+  "name": "Verify Argus",
+  "path": ".github/workflows/verify.yml",
+  "event": "push",
+  "html_url": "https://github.com/FLAMINGOFF/Argus/actions/runs/53123212364",
+  "status": "completed",
+  "conclusion": "success",
+  "head_branch": "main",
+  "head_sha": "753bb679e9991b991fad45df9f7f9a28d2c4d943",
+  "run_attempt": 1,
+  "run_started_at": "2027-01-01T10:05:09Z",
+  "updated_at": "2027-01-01T10:16:10Z",
+  "jobs": [
+    {
+      "id": 164502939583,
+      "name": "native (macos-15, aarch64-apple-darwin, dmg)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/FLAMINGOFF/Argus/actions/runs/53123212364/job/164502939583",
+      "started_at": "2027-01-01T10:05:12Z",
+      "completed_at": "2027-01-01T10:11:35Z",
+      "labels": [
+        "macos-15"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:12Z",
+          "completed_at": "2027-01-01T10:05:14Z"
+        },
+        {
+          "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:14Z",
+          "completed_at": "2027-01-01T10:05:17Z"
+        },
+        {
+          "name": "Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:17Z",
+          "completed_at": "2027-01-01T10:05:18Z"
+        },
+        {
+          "name": "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:18Z",
+          "completed_at": "2027-01-01T10:05:18Z"
+        },
+        {
+          "name": "Isolate Apple Silicon Rust components",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:18Z",
+          "completed_at": "2027-01-01T10:05:18Z"
+        },
+        {
+          "name": "Run rustup target add aarch64-apple-darwin",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:18Z",
+          "completed_at": "2027-01-01T10:05:27Z"
+        },
+        {
+          "name": "Run npm ci",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:27Z",
+          "completed_at": "2027-01-01T10:05:31Z"
+        },
+        {
+          "name": "Ad hoc signing for the macOS test application",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:31Z",
+          "completed_at": "2027-01-01T10:05:31Z"
+        },
+        {
+          "name": "Build native test package",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:31Z",
+          "completed_at": "2027-01-01T10:11:08Z"
+        },
+        {
+          "name": "Inspect, install, exercise, reopen and uninstall",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:11:08Z",
+          "completed_at": "2027-01-01T10:11:28Z"
+        },
+        {
+          "name": "Exercise overlapping archive, preview and report requests",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2027-01-01T10:11:28Z",
+          "completed_at": "2027-01-01T10:11:28Z"
+        },
+        {
+          "name": "Check tracked files",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:11:28Z",
+          "completed_at": "2027-01-01T10:11:29Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:11:29Z",
+          "completed_at": "2027-01-01T10:11:31Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:11:31Z",
+          "completed_at": "2027-01-01T10:11:31Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:11:31Z",
+          "completed_at": "2027-01-01T10:11:31Z"
+        },
+        {
+          "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:11:31Z",
+          "completed_at": "2027-01-01T10:11:32Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:11:32Z",
+          "completed_at": "2027-01-01T10:11:33Z"
+        }
+      ]
+    },
+    {
+      "id": 164502939939,
+      "name": "source",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/FLAMINGOFF/Argus/actions/runs/53123212364/job/164502939939",
+      "started_at": "2027-01-01T10:05:12Z",
+      "completed_at": "2027-01-01T10:12:24Z",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:13Z",
+          "completed_at": "2027-01-01T10:05:14Z"
+        },
+        {
+          "name": "Initialize containers",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:14Z",
+          "completed_at": "2027-01-01T10:05:30Z"
+        },
+        {
+          "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:30Z",
+          "completed_at": "2027-01-01T10:05:32Z"
+        },
+        {
+          "name": "Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:32Z",
+          "completed_at": "2027-01-01T10:05:32Z"
+        },
+        {
+          "name": "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:32Z",
+          "completed_at": "2027-01-01T10:05:32Z"
+        },
+        {
+          "name": "Install Linux and contract prerequisites",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:32Z",
+          "completed_at": "2027-01-01T10:06:20Z"
+        },
+        {
+          "name": "Check handoff, OpenAPI and attribution guard",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:06:20Z",
+          "completed_at": "2027-01-01T10:06:29Z"
+        },
+        {
+          "name": "Type-check and build",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:06:29Z",
+          "completed_at": "2027-01-01T10:06:41Z"
+        },
+        {
+          "name": "Run python3 scripts/licenses.py --check",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:06:41Z",
+          "completed_at": "2027-01-01T10:06:46Z"
+        },
+        {
+          "name": "Run cargo clippy --locked --workspace --all-targets -- -D warnings",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:06:46Z",
+          "completed_at": "2027-01-01T10:08:19Z"
+        },
+        {
+          "name": "Run cargo test --workspace --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:08:19Z",
+          "completed_at": "2027-01-01T10:09:57Z"
+        },
+        {
+          "name": "Check the production service and local IPC",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:09:57Z",
+          "completed_at": "2027-01-01T10:11:28Z"
+        },
+        {
+          "name": "Test desktop interactions and controlled transports",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:11:28Z",
+          "completed_at": "2027-01-01T10:12:10Z"
+        },
+        {
+          "name": "Check each fixed public endpoint once",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:12:10Z",
+          "completed_at": "2027-01-01T10:12:18Z"
+        },
+        {
+          "name": "Ensure tracked inputs stayed unchanged",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:12:18Z",
+          "completed_at": "2027-01-01T10:12:18Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:12:18Z",
+          "completed_at": "2027-01-01T10:12:20Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:12:20Z",
+          "completed_at": "2027-01-01T10:12:20Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:12:20Z",
+          "completed_at": "2027-01-01T10:12:20Z"
+        },
+        {
+          "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:12:20Z",
+          "completed_at": "2027-01-01T10:12:21Z"
+        },
+        {
+          "name": "Stop containers",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:12:21Z",
+          "completed_at": "2027-01-01T10:12:21Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:12:21Z",
+          "completed_at": "2027-01-01T10:12:21Z"
+        }
+      ]
+    },
+    {
+      "id": 164502939984,
+      "name": "native (windows-2025, x86_64-pc-windows-msvc, nsis)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/FLAMINGOFF/Argus/actions/runs/53123212364/job/164502939984",
+      "started_at": "2027-01-01T10:05:11Z",
+      "completed_at": "2027-01-01T10:16:10Z",
+      "labels": [
+        "windows-2025"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:12Z",
+          "completed_at": "2027-01-01T10:05:13Z"
+        },
+        {
+          "name": "Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:13Z",
+          "completed_at": "2027-01-01T10:05:24Z"
+        },
+        {
+          "name": "Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:24Z",
+          "completed_at": "2027-01-01T10:05:32Z"
+        },
+        {
+          "name": "Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:32Z",
+          "completed_at": "2027-01-01T10:05:32Z"
+        },
+        {
+          "name": "Isolate Apple Silicon Rust components",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2027-01-01T10:05:32Z",
+          "completed_at": "2027-01-01T10:05:32Z"
+        },
+        {
+          "name": "Run rustup target add x86_64-pc-windows-msvc",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:32Z",
+          "completed_at": "2027-01-01T10:05:43Z"
+        },
+        {
+          "name": "Run npm ci",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:43Z",
+          "completed_at": "2027-01-01T10:05:55Z"
+        },
+        {
+          "name": "Ad hoc signing for the macOS test application",
+          "status": "completed",
+          "conclusion": "skipped",
+          "started_at": "2027-01-01T10:05:55Z",
+          "completed_at": "2027-01-01T10:05:55Z"
+        },
+        {
+          "name": "Build native test package",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:05:55Z",
+          "completed_at": "2027-01-01T10:13:02Z"
+        },
+        {
+          "name": "Inspect, install, exercise, reopen and uninstall",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:13:02Z",
+          "completed_at": "2027-01-01T10:13:18Z"
+        },
+        {
+          "name": "Exercise overlapping archive, preview and report requests",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:13:18Z",
+          "completed_at": "2027-01-01T10:16:04Z"
+        },
+        {
+          "name": "Check tracked files",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:16:04Z",
+          "completed_at": "2027-01-01T10:16:04Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:16:04Z",
+          "completed_at": "2027-01-01T10:16:06Z"
+        },
+        {
+          "name": "Post Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:16:06Z",
+          "completed_at": "2027-01-01T10:16:06Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:16:06Z",
+          "completed_at": "2027-01-01T10:16:07Z"
+        },
+        {
+          "name": "Post Run actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:16:07Z",
+          "completed_at": "2027-01-01T10:16:08Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2027-01-01T10:16:08Z",
+          "completed_at": "2027-01-01T10:16:08Z"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 18395463658,
+      "name": "Argus-x86_64-pc-windows-msvc-753bb679e9991b991fad45df9f7f9a28d2c4d943",
+      "size_in_bytes": 11168401,
+      "digest": "sha256:2406d80177a69619351c37389d1a6db4fa3c781e99684b4c68f7d90b1327de11",
+      "created_at": "2027-01-01T10:16:06Z",
+      "expires_at": "2027-01-15T10:16:04Z"
+    },
+    {
+      "id": 18395311567,
+      "name": "Argus-aarch64-apple-darwin-753bb679e9991b991fad45df9f7f9a28d2c4d943",
+      "size_in_bytes": 15067841,
+      "digest": "sha256:3b9b55640c1f7d1ef245a90118ffe69e854a316f3d0c376ea9c94823d355425e",
+      "created_at": "2027-01-01T10:11:31Z",
+      "expires_at": "2027-01-15T10:11:29Z"
+    },
+    {
+      "id": 18395298692,
+      "name": "Argus-checks-753bb679e9991b991fad45df9f7f9a28d2c4d943",
+      "size_in_bytes": 5993388,
+      "digest": "sha256:78defb9e34ed9c8967c06d008bc00659f0d30533bdf3f1b97d24bad2be291655",
+      "created_at": "2027-01-01T10:12:20Z",
+      "expires_at": "2027-01-15T10:12:18Z"
+    }
+  ],
+  "read_at_utc": "2027-01-01T10:21:12.354638+00:00"
+}

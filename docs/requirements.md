@@ -22,7 +22,7 @@
 |业务数据、乱序、去重、双时间、缺版本分支|[独立 IPC 断言](../tests/replay_contract.py) · [逐点结果](evidence/replay.jsonl) · [领域测试](../crates/domain/tests/replay.rs)|
 |无网络、无模型或密钥、重启与升级|[断网原生记录](evidence/native-linux-container.json) · [恢复断言](../crates/application/tests/recovery.rs) · [数据处理](data.md)|
 |解析异常、取消、租约过期与强制退出|[来源测试](../crates/application/tests/feeds.rs) · [导入取消](../crates/application/tests/import_job.rs) · [全量日志](evidence/regression.txt)|
-|模型字段授权、撤销、成本与故障|[模型契约](../crates/application/tests/models.rs) · [回环界面测试](../apps/desktop/tests/models.mjs) · [账本](../crates/application/src/budget.rs)|
+|模型字段授权、撤销、成本与故障|[模型契约](../crates/application/tests/models.rs) · [回环界面测试](../apps/desktop/tests/models.mjs) · [本机实测](inference.md) · [账本](../crates/application/src/budget.rs)|
 |团队租户、并发、审计、恢复|[OpenAPI](../contracts/team-v1.openapi.yaml) · [服务与界面](evidence/team-contracts.txt) · [证书及数据库](evidence/container.txt)|
 |实测范围和非功能要求|[容量和延时](performance.md) · [来源实测](source-checks.md) · [安装与构建](build.md) · [交付清单](DELIVERY.md)|
 

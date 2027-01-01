@@ -1,0 +1,59 @@
+{
+  "version": "7.0.0",
+  "identifier": "io.github.flamingoff.argus",
+  "checked_at": "2027-01-01T09:20:46.630579+00:00",
+  "commit": "6b25a0eb4320694dfc5a94500881d1cceeb46421",
+  "tracked_changes": false,
+  "target": "aarch64-apple-darwin",
+  "bundle": "dmg",
+  "os": "macOS-15.8.3-arm64-arm-64bit",
+  "name": "Argus_7.0.0_aarch64.dmg",
+  "bytes": 15105062,
+  "sha256": "4f29c54e6b8f832c62dafd54afb90266ddf27d3739971bf56fbbb598a2267c1a",
+  "native_gui": "PASS",
+  "installation": "read-only DMG, copied .app to temporary Chinese and space path",
+  "uninstall": "PASS, temporary app removed and app data retained",
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "node": "v24.24.0",
+  "bundled_notices": {
+    "licenses/NotoSansSC-OFL.txt": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded",
+    "licenses/THIRD-PARTY-NOTICES.txt": "c88a92c650157456750f0796b524589e6aa28722d06c38e2e35a6f42225a1a19",
+    "licenses/dependencies.tsv": "4160781549b8cdd10e821e7283d43aa96f2233bd31f13fd38e8c878340ef218d",
+    "THIRD_PARTY.md": "1cdd073a9c81dfdf57ff6a8ca7d66357a867e39c11b7a473be1d0989f952e774"
+  },
+  "payload": {
+    "arch": "arm64",
+    "sha256": "b8abe08b439fee75c93fc405657f9983f4d29601d177da83b22d79eb3e2c4dc8",
+    "bytes": 30779056,
+    "minimum": "12.0"
+  },
+  "signature": "ad hoc",
+  "signature_integrity": true,
+  "stapled_ticket": false,
+  "notarization": "not independently verified",
+  "first": {
+    "arch": "aarch64",
+    "os": "macos",
+    "reopen": false,
+    "step": 9,
+    "version": "7.0.0"
+  },
+  "reopen": {
+    "arch": "aarch64",
+    "os": "macos",
+    "reopen": true,
+    "step": 9,
+    "version": "7.0.0"
+  },
+  "verified_counts": {
+    "revision": 5,
+    "component": 4,
+    "event_view": 1,
+    "task": 2,
+    "report": 1,
+    "artifact": 1
+  },
+  "schema": 8,
+  "pdf_sha256": "11a6f23f0226b6a8cf389be07a6687fdf76b2667dda1e229d0f0f2be376e3313",
+  "inspection": "PASS"
+}

@@ -1,0 +1,555 @@
+{
+  "version": "7.0.0",
+  "identifier": "io.github.flamingoff.argus",
+  "checked_at": "2027-01-01T10:31:30.532393+00:00",
+  "commit": "c45c125bb79ed2e8732a0c739c2b7f6452bd69f1",
+  "tracked_changes": false,
+  "target": "aarch64-apple-darwin",
+  "bundle": "dmg",
+  "os": "macOS-15.8.3-arm64-arm-64bit",
+  "name": "Argus_7.0.0_aarch64.dmg",
+  "bytes": 15109562,
+  "sha256": "470a9b38107f64cc1a1ea40daead91722d178fbfec21895abd6f8ead56622ed3",
+  "native_gui": "PASS",
+  "installation": "read-only DMG, copied .app to temporary Chinese and space path",
+  "uninstall": "PASS, temporary app removed and app data retained",
+  "rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "node": "v24.24.0",
+  "bundled_notices": {
+    "licenses/NotoSansSC-OFL.txt": "babcfe66c8a098b2fa279bc724a3a342f8124f77ce18941fbcc1bbb39823cded",
+    "licenses/THIRD-PARTY-NOTICES.txt": "c88a92c650157456750f0796b524589e6aa28722d06c38e2e35a6f42225a1a19",
+    "licenses/dependencies.tsv": "4160781549b8cdd10e821e7283d43aa96f2233bd31f13fd38e8c878340ef218d",
+    "THIRD_PARTY.md": "1cdd073a9c81dfdf57ff6a8ca7d66357a867e39c11b7a473be1d0989f952e774"
+  },
+  "payload": {
+    "arch": "arm64",
+    "sha256": "c8f2d1f437603978049fa8ee6ed9a32718c7fdf2a42a55fb51d4cd46157856ae",
+    "bytes": 30795392,
+    "minimum": "12.0"
+  },
+  "signature": "ad hoc",
+  "signature_integrity": true,
+  "stapled_ticket": false,
+  "notarization": "not independently verified",
+  "first": {
+    "arch": "aarch64",
+    "elapsed_ms": 3828,
+    "ipc": [
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "report_index",
+        "ok"
+      ],
+      [
+        "generate",
+        "ok"
+      ],
+      [
+        "report_index",
+        "ok"
+      ],
+      [
+        "report",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ],
+      [
+        "publication",
+        "ok"
+      ],
+      [
+        "artifacts",
+        "ok"
+      ],
+      [
+        "export_report",
+        "ok"
+      ],
+      [
+        "publication",
+        "ok"
+      ],
+      [
+        "report_index",
+        "ok"
+      ],
+      [
+        "artifacts",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ]
+    ],
+    "os": "macos",
+    "probe": 18,
+    "reopen": false,
+    "signals": 15,
+    "step": 9,
+    "version": "7.0.0"
+  },
+  "reopen": {
+    "arch": "aarch64",
+    "elapsed_ms": 2421,
+    "ipc": [
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ],
+      [
+        "home",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "detail",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "other",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "events",
+        "ok"
+      ],
+      [
+        "report_index",
+        "ok"
+      ],
+      [
+        "report",
+        "ok"
+      ],
+      [
+        "publication",
+        "ok"
+      ],
+      [
+        "artifacts",
+        "ok"
+      ]
+    ],
+    "os": "macos",
+    "probe": 15,
+    "reopen": true,
+    "signals": 15,
+    "step": 9,
+    "version": "7.0.0"
+  },
+  "verified_counts": {
+    "revision": 5,
+    "component": 4,
+    "event_view": 1,
+    "task": 2,
+    "report": 1,
+    "artifact": 1
+  },
+  "schema": 8,
+  "pdf_sha256": "11a6f23f0226b6a8cf389be07a6687fdf76b2667dda1e229d0f0f2be376e3313",
+  "second_profile": {
+    "bundle": "dmg",
+    "first": {
+      "arch": "aarch64",
+      "elapsed_ms": 2473,
+      "ipc": [
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "home",
+          "ok"
+        ],
+        [
+          "home",
+          "ok"
+        ],
+        [
+          "detail",
+          "ok"
+        ],
+        [
+          "detail",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "detail",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "detail",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "report_index",
+          "ok"
+        ],
+        [
+          "generate",
+          "ok"
+        ],
+        [
+          "report_index",
+          "ok"
+        ],
+        [
+          "report",
+          "ok"
+        ],
+        [
+          "home",
+          "ok"
+        ],
+        [
+          "publication",
+          "ok"
+        ],
+        [
+          "artifacts",
+          "ok"
+        ],
+        [
+          "export_report",
+          "ok"
+        ],
+        [
+          "publication",
+          "ok"
+        ],
+        [
+          "artifacts",
+          "ok"
+        ],
+        [
+          "report_index",
+          "ok"
+        ],
+        [
+          "home",
+          "ok"
+        ]
+      ],
+      "os": "macos",
+      "probe": 18,
+      "reopen": false,
+      "signals": 15,
+      "step": 9,
+      "version": "7.0.0"
+    },
+    "reopen": {
+      "arch": "aarch64",
+      "elapsed_ms": 3243,
+      "ipc": [
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "home",
+          "ok"
+        ],
+        [
+          "home",
+          "ok"
+        ],
+        [
+          "detail",
+          "ok"
+        ],
+        [
+          "detail",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "detail",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "detail",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "other",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "events",
+          "ok"
+        ],
+        [
+          "report_index",
+          "ok"
+        ],
+        [
+          "report",
+          "ok"
+        ],
+        [
+          "publication",
+          "ok"
+        ],
+        [
+          "artifacts",
+          "ok"
+        ]
+      ],
+      "os": "macos",
+      "probe": 15,
+      "reopen": true,
+      "signals": 15,
+      "step": 9,
+      "version": "7.0.0"
+    },
+    "verified_counts": {
+      "revision": 5,
+      "component": 4,
+      "event_view": 1,
+      "task": 2,
+      "report": 1,
+      "artifact": 1
+    },
+    "schema": 8,
+    "pdf_sha256": "11a6f23f0226b6a8cf389be07a6687fdf76b2667dda1e229d0f0f2be376e3313",
+    "native_gui": "PASS"
+  },
+  "inspection": "PASS"
+}
