@@ -1,0 +1,4 @@
+# Python 3.11+ acceptance tooling, not installed by the product.
+jsonschema==4.26.0
+PyYAML==6.0.5
+openapi-spec-validator==0.8.5

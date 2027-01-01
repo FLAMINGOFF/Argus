@@ -1,0 +1,21 @@
+Linux amd64 / BuildKit with ephemeral Cargo CA / read-only 10001:10001 / Compose TLS test
+Fri Jan  1 08:16:42 UTC 2027
+1c04325bc704b9825eca91924a2cea3f9b53a538
+licenses/THIRD-PARTY-NOTICES.txt: OK
+licenses/dependencies.tsv: OK
+licenses/NotoSansSC-OFL.txt: OK
+THIRD_PARTY.md: OK
+sha256:ddecdca93a50a2ee7659864ded897d2f6d610ceb4807e701959e224908e7e52f linux/amd64 10001:10001 90504576
+Fri Jan  1 08:17:14 UTC 2027
+api running healthy 0
+db running healthy 0
+migrate exited  0
+tls running  0
+argus|f|f|f|f
+{"counts":{"audit":1,"component":0,"decision":0,"member":1,"meta":1,"note":0,"report":0,"report_ref":0,"revision":0,"source":0,"task":0,"workspace":1},"schema":1,"sha256":"e9355553fef4a4eba45ad1be7bfa7a39860f5d4bff52f3aefa5adb0ca09fc973"}
+{"schema":1,"status":"ok","version":"7.0.0"}
+{"schema":1,"status":"ok","version":"7.0.0"}
+{"code":"login_required","message_key":"errors.login_required","retryable":false,"trace_id":"1e4db5f0-f92b-47a7-b302-c6e50500dbd5"}
+401
+c88a92c650157456750f0796b524589e6aa28722d06c38e2e35a6f42225a1a19  /usr/share/doc/argus/licenses/THIRD-PARTY-NOTICES.txt
+16859f6c5a16f63643586c593480391a71d52dc37155b68654126402fa768c14  artifacts/team/argus-team-7.0.0-linux-amd64.tar.gz

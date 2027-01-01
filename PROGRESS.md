@@ -142,3 +142,8 @@
 - 第 21 章两轮各 380 个样本均通过。详见 docs/performance.md 与 docs/evidence/performance。数字适用于 Linux 受控环境。V7-06、07 原生试装另计。
 - 在 b68ada9 以 Tauri 2 和锁定工具链构建。Windows x64 NSIS 未签名，解包检查、二进制比对和许可摘要通过。Linux 原生 WebKit 在断网、只读容器实跑两次，首启和重启均完成九步，SQLite 8、记录数与 PDF 摘要通过。详见 docs/evidence/native-*.json。
 - V7-05 镜像曾继承目录过严的文件权限。改为显式设置只读许可与可遍历目录，使用 UID 10001 在只读、无网络容器逐一比对四份声明的 SHA-256 通过。构建时允许临时挂载 Cargo 信任链，见 deploy/README.md。下一步用同一 Dockerfile 复跑部署验收。
+
+### 团队容器复测与身份门禁
+
+- 1c04325 使用仓库 Dockerfile、可选 BuildKit 证书包和锁定依赖重建。服务部署后，迁移退出 0、API 与数据库健康，HTTP、带证书校验的 HTTPS 和未登录 401 符合预期，服务用户能够读取声明。归档镜像及摘要见 docs/evidence/container.txt。已停止隔离栈，保留测试数据卷。
+- V0-01 至 07。新增远端映射模拟、提交 ID 和邮箱复查、缓存滞后有限重试。发现额外身份直接停止，保留本地交付。python3 -m unittest discover -s tests -v 共 11 项通过。python3 scripts/identity.py --remote 再查 GitHub 仍为原始基线和单一贡献者。远端终验独立进行。下一步检查入门样例和来源过滤。
