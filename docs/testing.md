@@ -4,7 +4,7 @@
 
 ## 准备
 
-按[构建说明](build.md)安装锁定工具链和 WebView 依赖。以下命令面向 Linux，使用 Bash、Python 3.11+、本机 Chromium 或 Google Chrome。保持 Python 断言开启。若浏览器不在 /usr/bin/chromium 或 /usr/bin/google-chrome，使用 CHROME_BIN 指定可执行文件。录屏需要 FFmpeg。测试依赖与个人版运行环境相互独立。
+按[构建说明](build.md)安装锁定工具链和 WebView 依赖。以下命令面向 Linux，使用 Bash、Python 3.11+、本机 Chromium 或 Google Chrome。为使截图中的汉字可读，请安装中文字体，Ubuntu 验证作业使用 `fonts-noto-cjk`。保持 Python 断言开启。若浏览器不在 /usr/bin/chromium 或 /usr/bin/google-chrome，使用 CHROME_BIN 指定可执行文件。录屏需要 FFmpeg。测试依赖与个人版运行环境相互独立。
 
 ~~~sh
 python3 -m venv .venv

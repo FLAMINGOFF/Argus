@@ -48,7 +48,7 @@ jobs:
       - name: Install Linux and contract prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev postgresql-client-16
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev postgresql-client-16 fonts-noto-cjk
           python3 -m pip install -r tests/requirements-ci.txt
           "$CHROME_BIN" --version
       - name: Check acceptance data, fixtures, OpenAPI and attribution
