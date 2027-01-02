@@ -465,7 +465,25 @@ impl Desktop {
                 json!(status)
             }
             Command::Snapshots { offset } => store.snapshots(at, offset)?,
-            Command::Detail { id, current_rules } => json!(store.detail(&id, at, current_rules)?),
+            Command::Detail { id, current_rules } => {
+                let mut detail = json!(store.detail(&id, at, current_rules)?);
+                // The model_scope index covers this check. Do not transfer the history
+                // unless there is a run visible at this exact observation time.
+                let has_analyses: bool = db
+                    .prepare_cached(
+                        "SELECT EXISTS(SELECT 1 FROM model_run WHERE event_id=? AND at<=?)",
+                    )?
+                    .query_row(params![id, at.timestamp_micros()], |r| r.get(0))?;
+                detail["has_analyses"] = json!(has_analyses);
+                // Browsing evidence needs only the selector labels. The settings page
+                // still checks the OS keychain and loads the full budget separately.
+                if as_of.is_none() {
+                    detail["model_options"] = json!(store.model_config().ok().map(|c| json!({
+                        "mode": c.mode, "local": c.local, "review": c.review, "cloud": c.cloud
+                    })));
+                }
+                detail
+            }
             Command::Inventory {
                 filter,
                 offset,

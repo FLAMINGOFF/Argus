@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpDown,
@@ -38,7 +38,9 @@ import {
   TaskTable,
   Title,
   useData,
+  useEventPage,
   useUI,
+  type UI,
   Version,
 } from "./ui";
 
@@ -226,6 +228,51 @@ export function Today() {
   );
 }
 
+// Opening a detail or dragging its divider should not rebuild every row and
+// reformat every timestamp across all the loaded pages.
+const AdvisoryRow = memo(function AdvisoryRow({
+  item,
+  active,
+  go,
+  asOf,
+  format,
+  t,
+}: Pick<UI, "go" | "asOf" | "format" | "t"> & {
+  item: EventRow;
+  active: boolean;
+}) {
+  return (
+    <button
+      className={"event-row " + (active ? "active" : "")}
+      onClick={() => go("feed", item.id, asOf)}
+    >
+      <strong>{item.title}</strong>
+      <time>{format(item.latest, true)}</time>
+      <span>
+        <span className="ref">{item.id}</span>
+        {item.product && <span>{item.product}</span>}
+        <small>
+          {item.origins} {t("组来源", noun(item.origins, "origin"))}
+          {item.reprints > 0 &&
+            " · " +
+              item.reprints +
+              " " +
+              t("篇转载", noun(item.reprints, "reprint"))}
+        </small>
+      </span>
+      <span>
+        {item.withdrawn && <Badge state="withdrawn" />}
+        {item.signals.kev && <span className="tag bad">KEV</span>}
+        {item.signals.cvss != null && (
+          <span className="score">
+            CVSS <b>{item.signals.cvss}</b>
+          </span>
+        )}
+      </span>
+    </button>
+  );
+});
+
 export function Feed() {
   const {
     call,
@@ -248,13 +295,11 @@ export function Feed() {
     [timeline, expand] = useState(!!asOf),
     [width, resize] = useState(540);
   const container = useRef<HTMLDivElement>(null);
-  const results = useData(
-    () => call("events", { query: q }, asOf),
-    [q, cycle, asOf],
-  );
+  const results = useEventPage(q);
   const sources = useData(
-    () => (filters ? call("event_sources", {}, asOf) : Promise.resolve([])),
-    [filters, cycle, asOf],
+    () => call("event_sources", {}, asOf),
+    [cycle, asOf],
+    filters,
   );
   const items = [...previous, ...(results.data?.items ?? [])];
   const full = Boolean(selected && timeline);
@@ -441,7 +486,7 @@ export function Feed() {
             </form>
           </Modal>
         )}
-        {results.error || (results.loading && !results.data) ? (
+        {results.error || (!results.data && !previous.length) ? (
           <Load {...results} />
         ) : !items.length ? (
           <Empty title={t("没有符合条件的公告", "No matching advisories")}>
@@ -463,37 +508,15 @@ export function Feed() {
             }}
           >
             {items.map((item) => (
-              <button
+              <AdvisoryRow
                 key={item.id}
-                className={
-                  "event-row " + (selected === item.id ? "active" : "")
-                }
-                onClick={() => go("feed", item.id, asOf)}
-              >
-                <strong>{item.title}</strong>
-                <time>{format(item.latest, true)}</time>
-                <span>
-                  <span className="ref">{item.id}</span>
-                  {item.product && <span>{item.product}</span>}
-                  <small>
-                    {item.origins} {t("组来源", noun(item.origins, "origin"))}
-                    {item.reprints > 0 &&
-                      " · " +
-                        item.reprints +
-                        " " +
-                        t("篇转载", noun(item.reprints, "reprint"))}
-                  </small>
-                </span>
-                <span>
-                  {item.withdrawn && <Badge state="withdrawn" />}
-                  {item.signals.kev && <span className="tag bad">KEV</span>}
-                  {item.signals.cvss != null && (
-                    <span className="score">
-                      CVSS <b>{item.signals.cvss}</b>
-                    </span>
-                  )}
-                </span>
-              </button>
+                item={item}
+                active={selected === item.id}
+                go={go}
+                asOf={asOf}
+                format={format}
+                t={t}
+              />
             ))}
           </div>
         )}
@@ -567,10 +590,7 @@ function Details({
 }) {
   const { call, t, cycle, asOf, setTime, format, home, go, notify } = useUI();
   // Only a historical frame needs a separate live response for its timeline.
-  const live = useData(
-    async () => (asOf ? call("detail", { id }) : undefined),
-    [cycle, id, !!asOf],
-  );
+  const live = useData(() => call("detail", { id }), [cycle, id], !!asOf);
   const view = useData(
     async () => ({
       asOf,
@@ -984,7 +1004,7 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
       )}
       <AnalysisPanel
         id={id}
-        articles={d.articles}
+        detail={d}
         open={(article, passage) => setOpen({ ...article, passage })}
       />
       <section className="detail-section">
@@ -1017,6 +1037,7 @@ function EventPanel({ d, id }: { d: Detail; id: string }) {
           >
             <textarea
               value={note}
+              data-draft={note ? "" : undefined}
               maxLength={8192}
               onChange={(e) => setNote(e.target.value)}
               placeholder={t(

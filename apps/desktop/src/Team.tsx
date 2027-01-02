@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { Tail } from "./Brand";
-import { errorLabel, Modal, useData, type T } from "./ui";
+import { errorLabel, Modal, useData, useNavigationDrawer, type T } from "./ui";
 import {
   type Identity,
   type Space,
@@ -316,9 +316,14 @@ function Board({
   const [page, setPage] = useState<TeamPage>("events"),
     [selected, select] = useState<string>(),
     [cycle, bump] = useState(0),
-    [mobile, menu] = useState(false),
     [switching, show] = useState(false),
     [message, setMessage] = useState("");
+  const {
+    open: mobile,
+    setOpen: menu,
+    trigger,
+    sidebar,
+  } = useNavigationDrawer();
   useEffect(() => {
     if (message) {
       const timeout = setTimeout(() => setMessage(""), 5000);
@@ -388,6 +393,8 @@ function Board({
         <header>
           <button
             className="icon hamburger"
+            ref={trigger}
+            aria-expanded={mobile}
             onClick={() => menu(!mobile)}
             aria-label={t("导航", "Navigation")}
           >
@@ -425,7 +432,7 @@ function Board({
             aria-label={t("关闭导航", "Close navigation")}
           />
         )}
-        <aside className={"sidebar " + (mobile ? "reveal" : "")}>
+        <aside ref={sidebar} className={"sidebar " + (mobile ? "reveal" : "")}>
           <nav>
             <p>{t("团队工作区", "Team workspace")}</p>
             {nav.map(
@@ -465,7 +472,7 @@ function Board({
             </div>
           </div>
         </aside>
-        <main key={page + selected}>
+        <main key={page + selected} inert={mobile}>
           <section className="scroll padded team-page">
             {page === "events" && <TeamEvents />}
             {page === "tasks" && <TeamTasks />}

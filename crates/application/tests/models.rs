@@ -36,6 +36,10 @@ fn config() -> ModelConfig {
 }
 fn db(path: &Path) -> Store {
     let mut db = Store::open(path).unwrap();
+    seed(&mut db);
+    db
+}
+fn seed(db: &mut Store) {
     let mut batch = offline_example().unwrap();
     for a in &mut batch.articles {
         if a.kind == Kind::Advisory {
@@ -58,7 +62,6 @@ fn db(path: &Path) -> Store {
         at(),
     )
     .unwrap();
-    db
 }
 fn brief() -> Value {
     serde_json::from_str(include_str!("../../../fixtures/ai-brief.json")).unwrap()
@@ -100,6 +103,59 @@ fn run(db: &mut Store, m: &Mock, id: &str, slot: Slot) -> Result<Analysis> {
     let key = db.plan(&args, at())?.preview_key;
     db.analyze(id, &args, &key, at(), m)
 }
+
+#[test]
+fn reading_detail_never_opens_the_vault_and_respects_the_history_cutoff() {
+    struct NoVault;
+    impl Host for NoVault {
+        fn now(&self) -> Time {
+            at()
+        }
+        fn api_key(&self, _: &str) -> Result<zeroize::Zeroizing<String>> {
+            panic!("reading an advisory must not check credentials")
+        }
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let root = WorkspaceRoot::new(temp.path()).unwrap();
+    let w = root.create("test", "Offline", false, at()).unwrap();
+    let mut store = root.open(&w.id).unwrap();
+    seed(&mut store);
+    let app = Desktop::new(root, std::sync::Arc::new(NoVault));
+    let detail = |as_of| {
+        app.execute(Request {
+            workspace: w.id.clone(),
+            request_id: String::new(),
+            as_of,
+            command: Command::Detail {
+                id: "SC-042".into(),
+                current_rules: false,
+            },
+        })
+        .unwrap()
+    };
+    let empty = detail(None);
+    assert_eq!(empty["has_analyses"], false);
+    assert_eq!(empty["model_options"]["mode"], "off");
+    store.configure_models("setup", config(), at()).unwrap();
+    let m = Mock::new(vec![valid()]);
+    assert_eq!(
+        run(&mut store, &m, "example", Slot::Cloud).unwrap().status,
+        "accepted"
+    );
+    let live = detail(None);
+    assert_eq!(live["has_analyses"], true);
+    assert_eq!(
+        live["model_options"],
+        json!({
+            "mode":"public_cloud", "local":"local-a", "review":"local-b", "cloud":"cloud-c"
+        })
+    );
+    let before = detail(Some(at() - chrono::Duration::seconds(1)));
+    assert_eq!(before["has_analyses"], false);
+    assert!(before.get("model_options").is_none());
+    assert_eq!(detail(Some(at()))["has_analyses"], true);
+}
+
 #[test]
 fn allowed_fields_cache_and_independent_review() {
     let mut db = db(Path::new(":memory:"));

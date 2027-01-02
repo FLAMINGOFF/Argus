@@ -325,6 +325,7 @@ i.verified {
 
 .event-row > span {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
   min-width: 0;
@@ -342,7 +343,8 @@ i.verified {
 }
 
 .event-row > span > .ref {
-  flex: 0 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .event-row > span:last-child {
@@ -957,10 +959,6 @@ blockquote + .tools {
   .event-row time {
     align-self: start;
     padding-top: 2px;
-  }
-
-  .event-row > span {
-    flex-wrap: wrap;
   }
 
   .detail,

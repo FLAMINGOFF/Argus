@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { AlertCircle, LoaderCircle, RefreshCw, X } from "lucide-react";
-import type { Call, Failure, Home, Task, Rule } from "./api";
+import type { Call, Failure, Home, Query, Task, Rule } from "./api";
 import { Rest } from "./Brand";
 export type T = (zh: string, en: string) => string;
 export type Page =
@@ -42,6 +42,47 @@ export type UI = {
 };
 export const AppContext = createContext<UI | null>(null);
 export const useUI = () => useContext(AppContext)!;
+// WebKit can clear isComposing before dispatching the IME's final keydown.
+export function composing(event: KeyboardEvent) {
+  return event.isComposing || event.keyCode === 229;
+}
+
+export function useNavigationDrawer() {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    sidebar.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.focus();
+    const narrow = window.matchMedia("(max-width: 1279px)");
+    const onResize = () => {
+      if (!narrow.matches) setOpen(false);
+    };
+    const dismiss = (event: KeyboardEvent) => {
+      if (
+        event.key !== "Escape" ||
+        event.repeat ||
+        event.defaultPrevented ||
+        composing(event) ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      event.preventDefault();
+      setOpen(false);
+      trigger.current?.focus();
+    };
+    narrow.addEventListener("change", onResize);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      narrow.removeEventListener("change", onResize);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, [open]);
+  return { open, setOpen, trigger, sidebar };
+}
+
 const failures: Readonly<Record<string, readonly string[]>> = messages;
 
 export function errorLabel(t: T, error: unknown, includeCode = false) {
@@ -57,15 +98,23 @@ export function errorLabel(t: T, error: unknown, includeCode = false) {
   return code && (includeCode || !pair) ? message + " · " + code : message;
 }
 
-export function useData<TValue>(load: () => Promise<TValue>, deps: unknown[]) {
+export function useData<TValue>(
+  load: () => Promise<TValue>,
+  deps: unknown[],
+  enabled = true,
+) {
   const [data, set] = useState<TValue>(),
     [error, fail] = useState<unknown>(),
     [tick, retry] = useState(0),
-    [loading, wait] = useState(true);
+    [loading, wait] = useState(enabled);
   useEffect(() => {
     let current = true;
     fail(undefined);
-    wait(true);
+    wait(enabled);
+    if (!enabled) {
+      set(undefined);
+      return;
+    }
     load()
       .then((v) => {
         if (current) set(v);
@@ -79,9 +128,34 @@ export function useData<TValue>(load: () => Promise<TValue>, deps: unknown[]) {
     return () => {
       current = false;
     };
-  }, [...deps, tick]);
-  return { data, error, loading, retry: () => retry((x) => x + 1) };
+  }, [...deps, tick, enabled]);
+  return {
+    data: enabled ? data : undefined,
+    error,
+    loading,
+    retry: () => retry((x) => x + 1),
+  };
 }
+
+// Other panels keep their previous response on refresh. Search must never
+// offer that response for selection under a different filter or replay time.
+export function useEventPage(query: Query) {
+  const { call, asOf, cycle } = useUI();
+  const result = useData(
+    async () => ({
+      query,
+      asOf,
+      page: await call("events", { query }, asOf),
+    }),
+    [call, query, asOf, cycle],
+  );
+  const data =
+    result.data?.query === query && result.data.asOf === asOf
+      ? result.data.page
+      : undefined;
+  return { ...result, data };
+}
+
 export function Load({
   error,
   retry,

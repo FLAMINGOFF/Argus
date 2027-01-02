@@ -539,7 +539,12 @@ export function TeamAudit() {
           <Busy {...log} />
         ) : (
           <>
-            <div className="tablewrap">
+            <div
+              className="tablewrap"
+              role="region"
+              aria-label={t("审计记录", "Audit log")}
+              tabIndex={0}
+            >
               <table className="spread">
                 <thead>
                   <tr>

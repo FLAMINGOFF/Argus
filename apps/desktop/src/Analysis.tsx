@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { KeyRound, Eye, SlidersHorizontal, Network } from "lucide-react";
 import { useUI, useData, Load, Modal, errorLabel, Group } from "./ui";
-import type { Article } from "./api";
+import type { Article, Detail, ModelOptions } from "./api";
 
 type Price = {
   model: string;
@@ -13,13 +13,9 @@ type Price = {
   cached_input: number;
   output: number;
 };
-type Config = {
-  mode: "off" | "local" | "public_cloud";
+type Config = ModelOptions & {
   provider: "ollama" | "mlx" | "omlx";
   endpoint: string;
-  local: string;
-  review: string;
-  cloud: string;
   template: number;
   caps: { period: number; day: number; request: number };
   price?: Price;
@@ -95,20 +91,21 @@ const dollars = (v: number) => "$" + (v / 1e6).toFixed(6);
 const micros = (v: string) => Math.round(Number(v) * 1e6);
 export function AnalysisPanel({
   id,
-  articles,
+  detail,
   open,
 }: {
   id: string;
-  articles: Article[];
+  detail: Detail;
   open: (a: Article, passage: CitedExcerpt) => void;
 }) {
   const { call, cycle, t, format, asOf, go, refresh, fail, notify } = useUI();
+  const { articles, model_options: config } = detail;
   const [selected, selectRun] = useState<string>();
   const history = useData(
     () => call("analyses", { event_id: id, selected }, asOf),
     [cycle, id, asOf, selected],
+    detail.has_analyses,
   );
-  const model = useData(() => call("models", {}), [cycle]);
   const [args, set] = useState<Args>({
     event_id: id,
     slot: "local",
@@ -117,7 +114,6 @@ export function AnalysisPanel({
   const [plan, preview] = useState<Plan>(),
     [busy, wait] = useState(false),
     [error, setError] = useState<unknown>();
-  const config = model.data?.config;
   const accepted =
     history.data?.filter((v) => v.status === "accepted" && v.brief) ?? [];
   const recent = accepted.find((run) => run.id === selected) ?? accepted[0];
@@ -220,6 +216,15 @@ export function AnalysisPanel({
           </button>
         )}
       </div>
+      {!asOf && !config && (
+        <small role="alert">
+          {t(
+            "无法读取模型设置，仍可核对本地证据。",
+            "Model settings unavailable. Local evidence is still available.",
+          )}
+        </small>
+      )}
+      {history.error ? <Load {...history} /> : null}
       {!asOf &&
         (config?.mode === "off" ? (
           <small>

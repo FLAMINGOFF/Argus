@@ -722,6 +722,11 @@ dialog::backdrop {
   overflow-wrap: anywhere;
 }
 
+/* Leave room for the sticky dialog heading when navigating back up. */
+#quick-results .list-row {
+  scroll-margin-top: 68px;
+}
+
 .modal-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -76,7 +76,7 @@ async function runInstallationCheck(second) {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     };
     set("ZZZ-NONMATCH-000");
-    await wait(() => el("dialog .placeholder") && !el("dialog .list-row"));
+    await wait(() => el("dialog .placeholder h3") && !el("dialog .list-row"));
     set(code);
     (
       await wait(() =>
@@ -87,6 +87,32 @@ async function runInstallationCheck(second) {
     ).click();
     await wait(
       () => !el("dialog") && el(".event-head code")?.textContent === code,
+    );
+    // Also exercise the installed WebView's keyboard handler. Synthetic
+    // keydowns do not activate the restored opener, so check cancellation too.
+    const overview = await button("nav button", "今日概览");
+    overview.click();
+    await wait(() => overview.getAttribute("aria-current") === "page");
+    overview.focus();
+    el(".global-search").click();
+    const field = await wait(() => el("dialog input"));
+    await wait(() => el("dialog .list-row.active .ref")?.textContent === code);
+    const enter = (isComposing) =>
+      field.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          isComposing,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    if (document.activeElement !== field || !enter(true) || enter(false))
+      throw Error("unexpected quick search activation");
+    await wait(
+      () =>
+        !el("dialog") &&
+        el(".event-head code")?.textContent === code &&
+        el(".detail blockquote")?.textContent === original,
     );
     step = 5;
     (await button("nav button", "安全简报")).click();

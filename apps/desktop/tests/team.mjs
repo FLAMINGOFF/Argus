@@ -134,6 +134,10 @@ try {
   await see("cancelled");
   await nav("Audit log");
   await see("reports.export");
+  const audit = page.getByRole("region", { name: "Audit log" });
+  await button("Export audit page").focus();
+  await page.keyboard.press("Tab");
+  assert(await audit.evaluate((el) => el === document.activeElement));
   await click("Export audit page");
   await see("Audit page saved");
   await shot("team-audit");
@@ -161,6 +165,12 @@ try {
       .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
   );
   await shot("team-compact");
+  await click("Navigation");
+  await page.locator("aside.reveal").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator("aside.reveal").waitFor({ state: "detached" });
+  await page.locator(".hamburger:focus").waitFor();
+  await page.locator(".team-article").waitFor();
   await click("Navigation");
   await nav("Task review");
   await page.locator(".list-row").filter({ hasText: "macos" }).first().click();

@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArchiveRestore,
   ArrowLeft,
@@ -47,11 +47,14 @@ import { TeamConnect, TeamShell } from "./Team";
 import type { Identity } from "./teamApi";
 import {
   AppContext,
+  composing,
   Empty,
   errorLabel,
   Load,
   Modal,
   useData,
+  useEventPage,
+  useNavigationDrawer,
   useUI,
   type Page,
   type T,
@@ -294,14 +297,17 @@ function Launcher({ enter }: { enter: (p: Workspace) => void }) {
 }
 
 function SearchBox({ close }: { close: () => void }) {
-  const { call, t, go, asOf } = useUI();
+  const { t, go, asOf } = useUI();
   const [q, setQ] = useState(""),
     [index, focus] = useState(0);
-  const results = useData(
-    () => call("events", { query: { q, limit: 12 } }, asOf),
-    [q, asOf],
-  );
-  const matches = results.data?.items ?? [];
+  const active = useRef<HTMLButtonElement>(null);
+  const query = useMemo(() => ({ q, limit: 12 }), [q]);
+  const results = useEventPage(query);
+  const current = results.loading || results.error ? undefined : results.data;
+  const matches = current?.items ?? [];
+  useEffect(() => {
+    active.current?.scrollIntoView({ block: "nearest" });
+  }, [index, current]);
   function select(id: string) {
     close();
     go("feed", id, asOf);
@@ -311,8 +317,17 @@ function SearchBox({ close }: { close: () => void }) {
       <div
         className="stack"
         onKeyDown={(e) => {
+          if (composing(e.nativeEvent)) return;
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
+            if (e.target instanceof HTMLButtonElement) {
+              const next =
+                e.key === "ArrowDown"
+                  ? e.target.nextElementSibling
+                  : e.target.previousElementSibling;
+              if (next instanceof HTMLButtonElement) next.focus();
+              return;
+            }
             focus((x) =>
               Math.max(
                 0,
@@ -323,16 +338,23 @@ function SearchBox({ close }: { close: () => void }) {
               ),
             );
           }
-          if (
-            e.key === "Enter" &&
-            matches[index] &&
-            e.target instanceof HTMLInputElement
-          )
-            select(matches[index].id);
+          if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+            // Closing the dialog restores focus before the browser activates Enter.
+            e.preventDefault();
+            if (matches[index]) select(matches[index].id);
+          }
         }}
       >
         <input
           data-focus
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={matches.length > 0}
+          aria-controls={matches.length ? "quick-results" : undefined}
+          aria-activedescendant={
+            matches[index] ? "quick-result-" + index : undefined
+          }
+          aria-label={t("快速搜索", "Quick search")}
           placeholder={t(
             "输入公告编号、产品或关键词",
             "Advisory, product or keyword",
@@ -343,15 +365,24 @@ function SearchBox({ close }: { close: () => void }) {
             focus(0);
           }}
         />
-        {results.error ? (
+        {!current ? (
           <Load {...results} />
         ) : (
           matches.length > 0 && (
-            <div>
+            <div
+              id="quick-results"
+              role="listbox"
+              aria-label={t("匹配公告", "Matching advisories")}
+            >
               {matches.map((item, i) => (
                 <button
                   className={"list-row " + (index === i ? "active" : "")}
                   key={item.id}
+                  ref={index === i ? active : null}
+                  id={"quick-result-" + i}
+                  role="option"
+                  aria-selected={index === i}
+                  onFocus={() => focus(i)}
                   onClick={() => select(item.id)}
                 >
                   <span>
@@ -364,7 +395,7 @@ function SearchBox({ close }: { close: () => void }) {
             </div>
           )
         )}
-        {!matches.length && !results.loading && (
+        {current && !matches.length && (
           <Empty title={t("未找到相关公告", "No matching advisories")} />
         )}
       </div>
@@ -392,12 +423,27 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
     [selected, select] = useState<string>(),
     [asOf, setTime] = useState<string>();
   const [overlay, show] = useState<"import" | "search" | "alerts">(),
-    [formatId, setFormatId] = useState("stream"),
-    [mobile, setMobile] = useState(false);
+    [formatId, setFormatId] = useState("stream");
+  const {
+    open: mobile,
+    setOpen: setMobile,
+    trigger,
+    sidebar,
+  } = useNavigationDrawer();
   const [toast, message] = useState(""),
     [bad, setBad] = useState(false),
     first = useRef(true);
-  const t: T = (zh, en) => (home?.preferences.locale === "en" ? en : zh);
+  const locale = home?.preferences.locale;
+  const t = useCallback<T>((zh, en) => (locale === "en" ? en : zh), [locale]);
+  const go = useCallback<UI["go"]>(
+    (next, id, at) => {
+      setMobile(false);
+      setPage(next);
+      select(id);
+      setTime(at);
+    },
+    [setMobile],
+  );
   function notify(s: string) {
     setBad(false);
     message(s);
@@ -477,26 +523,38 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
       if (
-        (e.ctrlKey || e.metaKey) &&
-        e.key.toLowerCase() === "k" &&
-        !document.querySelector("dialog[open]")
-      ) {
+        e.defaultPrevented ||
+        e.repeat ||
+        composing(e) ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         show("search");
       }
-      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
-        setMobile(false);
-        if (selected) {
-          select(undefined);
-          setTime(undefined);
+      if (e.key === "Escape" && selected && !mobile) {
+        if (
+          e.target instanceof HTMLElement &&
+          (e.target.isContentEditable ||
+            e.target.matches("input, textarea, select"))
+        )
+          return;
+        const draft = document.querySelector<HTMLTextAreaElement>(
+          ".detail textarea[data-draft]",
+        );
+        if (draft) {
+          draft.focus();
+          return;
         }
+        select(undefined);
+        setTime(undefined);
       }
     };
     window.addEventListener("keydown", fn);
     return () => window.removeEventListener("keydown", fn);
-  }, [selected]);
+  }, [selected, mobile]);
   // Keep both display formats for this workspace until its locale or zone changes.
-  const locale = home?.preferences.locale;
   const timeZone = home?.preferences.timezone;
   const format = useMemo<UI["format"]>(() => {
     if (!locale || !timeZone) return () => "—";
@@ -549,12 +607,6 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
   const workspaceLabel = profile.demo
     ? t("演示工作区", "Demo workspace")
     : profile.name;
-  const go: UI["go"] = (next, id, at) => {
-    setMobile(false);
-    setPage(next);
-    select(id);
-    setTime(at);
-  };
   const ui: UI = {
     leave,
     workspaceName: profile.name,
@@ -612,6 +664,8 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
         <header>
           <button
             className="icon hamburger"
+            ref={trigger}
+            aria-expanded={mobile}
             onClick={() => setMobile(!mobile)}
             aria-label={t("导航", "Navigation")}
           >
@@ -664,7 +718,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
           </button>
         </header>
         {mobile && <div className="scrim" onClick={() => setMobile(false)} />}
-        <aside className={"sidebar " + (mobile ? "reveal" : "")}>
+        <aside ref={sidebar} className={"sidebar " + (mobile ? "reveal" : "")}>
           <nav>
             <p>{t("工作区", "Workspace")}</p>
             {link("today")}
@@ -695,7 +749,7 @@ function Shell({ profile, leave }: { profile: Workspace; leave: () => void }) {
             </div>
           </div>
         </aside>
-        <main>
+        <main inert={mobile}>
           {bootError != null && <Load error={bootError} retry={ui.refresh} />}
           {asOf && (
             <section className="history-banner">

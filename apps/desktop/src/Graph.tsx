@@ -466,7 +466,7 @@ function EdgeTable({ graph, focus, inspect }: Display) {
                 <Badge state={e.status} />
               </td>
               <td>
-                <time>{format(e.observed_at, true)}</time>
+                <time dateTime={e.observed_at}>{format(e.observed_at)}</time>
               </td>
             </tr>
           ))}

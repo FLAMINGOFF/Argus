@@ -112,11 +112,9 @@ export function SourceReview({
     [busy, wait] = useState(false);
   const event = detail.frame.events[0];
   const result = useData(
-    () =>
-      show
-        ? call("crosscheck", { event_id: event.id }, asOf)
-        : Promise.resolve(undefined),
-    [show, cycle, event.id, asOf],
+    () => call("crosscheck", { event_id: event.id }, asOf),
+    [cycle, event.id, asOf],
+    show,
   );
   const d = result.data;
   const article = (id: string) =>

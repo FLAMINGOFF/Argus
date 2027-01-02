@@ -26,6 +26,8 @@ Go to **Tasks** and open lab-red to see the decision history. Importing the earl
 
 Press **Ctrl+K** or **Cmd+K** and type LM-017. In **Intelligence**, try **Filters** with source vendor/LumenLab and product Lumen Memo. Publication dates use UTC, inclusive at the start and exclusive at the end. Choose the row with **Enter**, return with **Esc**, and clear the filters with **Reset**.
 
+Quick search follows the highlighted row as you move with the arrow keys. While a new query loads, the previous results are unavailable. **Esc** dismisses the open dialog or navigation drawer first. It keeps a private note in the editor. Save the note before changing advisories or closing the detail pane.
+
 ## Reports and data
 
 - Open **Reports** and use **Generate** for the last due period. A report can be empty when the evidence was first seen after its cutoff. The next launch catches up on missed periods. Review the public preview and exclusions before saving a PDF, editable DOCX or Markdown file. The exercise omits redistribution rights intentionally.

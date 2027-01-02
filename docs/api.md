@@ -32,6 +32,8 @@
 
 events 的 q 和 topic 作为文本，source 为来源 ID，product 为产品子串，after 含起点、before 不含终点，按来源标注的发布时间筛选。as_of 是系统已知证据的截止时刻。所有时间使用明确时区的 RFC 3339。默认每页 50 条，最大 200 条。next 非空时用相同条件加 cursor 继续。切换工作区、排序、时间或资料版本后重新开始。graph 支持 event_id、focus、asset、compact、current_rules 和 cursor，单页最多 120 个节点及 240 条边。truncated 和 next 指示还有结果。
 
+详情命令 `detail` 的 `has_analyses` 表示该公告在本次查询时点是否已有分析记录，包含失败记录。为真时按原有 `analyses` 命令读取历史。最新详情另带 `model_options`，仅含模式及本机、复核和云端模型名。设置无法解析时该项为 null，证据仍可查看。历史详情省略该项。完整预算和系统凭据状态仍通过设置页的 `models` 命令读取。分析预览、授权、缓存和预算校验保持不变。
+
 ### 最小回放实验
 
 下面的 Linux 或 macOS 命令将三次请求送入同一个临时测试宿主。驱动会自动清理测试库，不读取真实用户目录。测试桥每行返回 Ok 或 Err 包装的 JSON，正式前端使用 Promise 的成功值或异常对象。

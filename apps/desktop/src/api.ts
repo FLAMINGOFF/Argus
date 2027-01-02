@@ -149,7 +149,15 @@ export type Frame = {
   history: Task[];
   alerts: Alert[];
 };
+export type ModelOptions = {
+  mode: "off" | "local" | "public_cloud";
+  local: string;
+  review: string;
+  cloud: string;
+};
 export type Detail = {
+  has_analyses: boolean;
+  model_options?: ModelOptions | null;
   articles: Article[];
   components: ComponentRow[];
   frame: Frame;
