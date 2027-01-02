@@ -104,8 +104,8 @@ export function useData<TValue>(
   deps: unknown[],
   {
     enabled = true,
-    syncFirst = false,
-  }: { enabled?: boolean; syncFirst?: boolean } = {},
+    syncRefresh = false,
+  }: { enabled?: boolean; syncRefresh?: boolean } = {},
 ) {
   const [data, set] = useState<TValue>(),
     [error, fail] = useState<unknown>(),
@@ -119,27 +119,25 @@ export function useData<TValue>(
       set(undefined);
       return;
     }
-    load()
-      .then((v) => {
-        if (!current) return;
-        const publish = () => {
-          set(v);
-          wait(false);
-        };
-        // A click can resolve before the next paint. Only the newly opened
-        // panel opts in. Refreshes and background work stay interruptible.
-        if (syncFirst && data === undefined) flushSync(publish);
-        else publish();
-      })
-      .catch((e) => {
-        if (!current) return;
-        fail(e);
+    // Paint a new view or search result in the turn that delivered it.
+    // A background refresh can keep its visible value while React schedules it.
+    const settle = (answer: () => void) => {
+      if (!current) return;
+      const publish = () => {
+        answer();
         wait(false);
-      });
+      };
+      if (data === undefined || syncRefresh) flushSync(publish);
+      else publish();
+    };
+    load().then(
+      (v) => settle(() => set(v)),
+      (e) => settle(() => fail(e)),
+    );
     return () => {
       current = false;
     };
-  }, [...deps, tick, enabled, syncFirst]);
+  }, [...deps, tick, enabled, syncRefresh]);
   return {
     data: enabled ? data : undefined,
     error,
@@ -159,6 +157,7 @@ export function useEventPage(query: Query) {
       page: await call("events", { query }, asOf),
     }),
     [call, query, asOf, cycle],
+    { syncRefresh: true },
   );
   const data =
     result.data?.query === query && result.data.asOf === asOf

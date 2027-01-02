@@ -187,7 +187,28 @@ try {
     .locator("nav")
     .getByRole("button", { name: /情报流/ })
     .click();
+  // An answer is drawn in the turn that delivers it. Left to a later task, the
+  // browser could paint a loading state first.
+  const drawn = page.evaluate(
+    () =>
+      new Promise((done) => {
+        const bridge = window.__TAURI_INTERNALS__;
+        const { invoke } = bridge;
+        bridge.invoke = (name, args) => {
+          const answer = invoke(name, args);
+          if (args.input.op === "detail") {
+            bridge.invoke = invoke;
+            answer.then(async () => {
+              for (let i = 0; i < 100; i++) await null;
+              done(document.querySelector(".detail h1")?.textContent);
+            });
+          }
+          return answer;
+        };
+      }),
+  );
   await page.locator(".event-row").first().click();
+  assert.equal(await drawn, "已验证修复");
   await see("已验证修复");
   await page.locator(".detail-section button.list-row").last().click();
   await page

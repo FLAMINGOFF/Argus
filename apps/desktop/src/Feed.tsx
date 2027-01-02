@@ -602,7 +602,6 @@ const Details = memo(function Details({
       detail: await call("detail", { id }, asOf),
     }),
     [id, asOf, cycle],
-    { syncFirst: true },
   );
   useEffect(() => {
     let current = true;
