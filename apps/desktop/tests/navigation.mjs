@@ -91,6 +91,10 @@ try {
       if (["models", "analyses", "detail"].includes(request.op))
         window.opened.push([request.op, request.id]);
       const reply = await call(request);
+      if (request.op === "detail" && request.id === window.deferDetail) {
+        window.deferDetail = null;
+        await new Promise((done) => (window.resumeDetail = done));
+      }
       if (
         request.op === "events" &&
         request.query.q === window.hold &&
@@ -150,6 +154,34 @@ try {
       ["detail", second],
     ]);
   }
+
+  // A slower earlier click must not replace the new detail or its draft.
+  // Filtering while it is open must not fetch either detail again.
+  await rows.filter({ hasText: first }).waitFor();
+  await page.evaluate((id) => {
+    window.opened = [];
+    window.deferDetail = id;
+  }, first);
+  await rows.filter({ hasText: first }).click();
+  await page.waitForFunction(() => !!window.resumeDetail);
+  assert.equal(await detail.count(), 0);
+  await rows.filter({ hasText: second }).click();
+  await opened(second);
+  await note.fill("复核第二条公告");
+  await page.evaluate(() => window.resumeDetail());
+  const filter = el(".stream .searchbox input");
+  await filter.fill("DOC-1001");
+  await el(".event-row:only-child").filter({ hasText: first }).waitFor();
+  await filter.fill("");
+  await rows.nth(13).waitFor();
+  assert.equal(await detail.textContent(), second);
+  assert.equal(await note.inputValue(), "复核第二条公告");
+  await note.fill("");
+  assert.deepEqual(await page.evaluate(() => window.opened), [
+    ["detail", first],
+    ["detail", second],
+  ]);
+
   await search("nav");
   await input.dispatchEvent("keydown", { key: "Enter", isComposing: true });
   await input.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });

@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpDown,
@@ -299,7 +299,7 @@ export function Feed() {
   const sources = useData(
     () => call("event_sources", {}, asOf),
     [cycle, asOf],
-    filters,
+    { enabled: filters },
   );
   const items = [...previous, ...(results.data?.items ?? [])];
   const full = Boolean(selected && timeline);
@@ -315,10 +315,10 @@ export function Feed() {
   useEffect(() => {
     if (asOf) expand(true);
   }, [asOf]);
-  function back() {
+  const back = useCallback(() => {
     expand(false);
     go("feed");
-  }
+  }, [go]);
   return (
     <div
       className={"feed " + (selected ? "selected " : "") + (full ? "full" : "")}
@@ -577,7 +577,10 @@ export function Feed() {
     </div>
   );
 }
-function Details({
+
+// Typing in the list or resizing a column leaves the open evidence unchanged.
+// Workspace updates and replay time still reach the panel through its context.
+const Details = memo(function Details({
   id,
   full,
   expand,
@@ -590,13 +593,16 @@ function Details({
 }) {
   const { call, t, cycle, asOf, setTime, format, home, go, notify } = useUI();
   // Only a historical frame needs a separate live response for its timeline.
-  const live = useData(() => call("detail", { id }), [cycle, id], !!asOf);
+  const live = useData(() => call("detail", { id }), [cycle, id], {
+    enabled: !!asOf,
+  });
   const view = useData(
     async () => ({
       asOf,
       detail: await call("detail", { id }, asOf),
     }),
     [id, asOf, cycle],
+    { syncFirst: true },
   );
   useEffect(() => {
     let current = true;
@@ -721,7 +727,7 @@ function Details({
       </section>
     </>
   );
-}
+});
 function EventPanel({ d, id }: { d: Detail; id: string }) {
   const { t, format, call, asOf, go, refresh, fail, home } = useUI();
   const [diff, toggleDiff] = useState(false);

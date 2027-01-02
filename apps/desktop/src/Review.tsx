@@ -114,7 +114,7 @@ export function SourceReview({
   const result = useData(
     () => call("crosscheck", { event_id: event.id }, asOf),
     [cycle, event.id, asOf],
-    show,
+    { enabled: show },
   );
   const d = result.data;
   const article = (id: string) =>

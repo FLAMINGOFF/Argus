@@ -466,6 +466,9 @@ impl Desktop {
             }
             Command::Snapshots { offset } => store.snapshots(at, offset)?,
             Command::Detail { id, current_rules } => {
+                // Use one WAL snapshot for the evidence, task and model queries.
+                // A concurrent import must not change the view between reads.
+                let consistent = db.unchecked_transaction()?;
                 let mut detail = json!(store.detail(&id, at, current_rules)?);
                 // The model_scope index covers this check. Do not transfer the history
                 // unless there is a run visible at this exact observation time.
@@ -482,6 +485,7 @@ impl Desktop {
                         "mode": c.mode, "local": c.local, "review": c.review, "cloud": c.cloud
                     })));
                 }
+                consistent.commit()?;
                 detail
             }
             Command::Inventory {

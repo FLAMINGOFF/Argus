@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { AlertCircle, LoaderCircle, RefreshCw, X } from "lucide-react";
 import type { Call, Failure, Home, Query, Task, Rule } from "./api";
 import { Rest } from "./Brand";
@@ -101,7 +102,10 @@ export function errorLabel(t: T, error: unknown, includeCode = false) {
 export function useData<TValue>(
   load: () => Promise<TValue>,
   deps: unknown[],
-  enabled = true,
+  {
+    enabled = true,
+    syncFirst = false,
+  }: { enabled?: boolean; syncFirst?: boolean } = {},
 ) {
   const [data, set] = useState<TValue>(),
     [error, fail] = useState<unknown>(),
@@ -117,18 +121,25 @@ export function useData<TValue>(
     }
     load()
       .then((v) => {
-        if (current) set(v);
+        if (!current) return;
+        const publish = () => {
+          set(v);
+          wait(false);
+        };
+        // A click can resolve before the next paint. Only the newly opened
+        // panel opts in. Refreshes and background work stay interruptible.
+        if (syncFirst && data === undefined) flushSync(publish);
+        else publish();
       })
       .catch((e) => {
-        if (current) fail(e);
-      })
-      .finally(() => {
-        if (current) wait(false);
+        if (!current) return;
+        fail(e);
+        wait(false);
       });
     return () => {
       current = false;
     };
-  }, [...deps, tick, enabled]);
+  }, [...deps, tick, enabled, syncFirst]);
   return {
     data: enabled ? data : undefined,
     error,

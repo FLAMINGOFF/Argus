@@ -205,6 +205,12 @@ i.verified {
   grid-template-columns: 292px minmax(0, 1fr);
 }
 
+/* A result or evidence change only needs layout and paint in its scroll pane. */
+.feed > .stream,
+.feed > .detail {
+  contain: layout paint;
+}
+
 .stream {
   padding: 0 max(28px, calc((100% - 1120px) / 2)) 48px;
 }

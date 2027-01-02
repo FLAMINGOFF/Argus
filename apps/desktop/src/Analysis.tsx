@@ -104,7 +104,7 @@ export function AnalysisPanel({
   const history = useData(
     () => call("analyses", { event_id: id, selected }, asOf),
     [cycle, id, asOf, selected],
-    detail.has_analyses,
+    { enabled: detail.has_analyses },
   );
   const [args, set] = useState<Args>({
     event_id: id,
